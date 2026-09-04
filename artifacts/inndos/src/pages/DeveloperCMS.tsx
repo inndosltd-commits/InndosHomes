@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ExternalLink, Eye, FileText, Loader2, LogOut, Monitor, Plus, Save, Send, ShieldAlert, Smartphone, Undo2 } from "lucide-react";
+import { ExternalLink, Eye, FileText, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
 import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
 import {
   getGetCmsPageQueryKey,
@@ -11,7 +11,7 @@ import {
   useUnpublishCmsPage,
   useUpdateCmsPage,
 } from "@workspace/api-client-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/lib/auth";
 import { queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
@@ -75,25 +75,9 @@ function DraftPreview({ document }: { document: CmsDocument }) {
   );
 }
 
-function AccessDenied({ signedIn }: { signedIn: boolean }) {
-  return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-[#f1efe9] px-6">
-      <div className="w-full max-w-md border border-[#d7d2c7] bg-[#fbfaf6] p-8 text-center shadow-[0_18px_50px_rgba(38,32,22,0.09)]">
-        <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center border border-[#b8b1a5] bg-[#eeebe3]"><ShieldAlert className="h-5 w-5 text-[#3a3833]" /></div>
-        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#80786d]">INNDOS / restricted area</p>
-        <h1 className="mt-3 text-3xl font-black tracking-[-0.04em] text-[#1b1b1b]">Developer access required</h1>
-        <p className="mt-4 text-sm leading-6 text-[#676157]">{signedIn ? "This control room is reserved for developer accounts. Your account can continue using the public marketplace." : "Sign in with an approved developer account to edit and publish website content."}</p>
-        <div className="mt-7 flex justify-center gap-3">
-          <Link href={signedIn ? "/" : "/login"} className="inline-flex min-h-9 items-center gap-2 border border-[#1b1b1b] bg-[#1b1b1b] px-4 py-2 text-sm font-semibold text-[#f8f7f2]" data-testid="link-cms-access-back">{signedIn ? "Back to INNDOS" : "Go to sign in"}<ArrowLeft className="h-4 w-4" /></Link>
-          {!signedIn && <Link href="/" className="inline-flex min-h-9 items-center border border-[#c9c3b8] px-4 py-2 text-sm font-semibold text-[#3a3833]" data-testid="link-cms-access-home">Public site</Link>}
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function DeveloperCMS() {
   const { user, isLoading: authLoading, logout } = useAuth();
+  const [, setLocation] = useLocation();
   const [selectedSlug, setSelectedSlug] = useState("");
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -104,6 +88,15 @@ export default function DeveloperCMS() {
   const saveMutation = useUpdateCmsPage();
   const publishMutation = usePublishCmsPage();
   const unpublishMutation = useUnpublishCmsPage();
+
+  useEffect(() => {
+    if (authLoading) return;
+    if (!user) {
+      setLocation("/login");
+    } else if (user.role !== "developer") {
+      setLocation("/dashboard");
+    }
+  }, [authLoading, setLocation, user]);
 
   useEffect(() => {
     if (pagesQuery.data?.length && !selectedSlug) setSelectedSlug(pagesQuery.data[0].slug);
@@ -120,7 +113,7 @@ export default function DeveloperCMS() {
   if (authLoading) {
     return <div className="min-h-[100dvh] bg-[#f1efe9] p-8"><div className="mx-auto max-w-7xl animate-pulse space-y-5"><div className="h-16 bg-[#dfdbd1]" /><div className="h-[500px] bg-[#dfdbd1]" /></div></div>;
   }
-  if (!user || user.role !== "developer") return <AccessDenied signedIn={!!user} />;
+  if (!user || user.role !== "developer") return null;
 
   const pages = pagesQuery.data ?? [];
   const selectedPage = pages.find((page) => page.slug === selectedSlug) ?? pageQuery.data;
