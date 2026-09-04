@@ -33,7 +33,7 @@ function errorMessage(error: unknown) {
 }
 
 function draftSection(type: CmsSection["type"]): CmsSection {
-  const id = `${type}-${Date.now()}`;
+  const id = `${type}-${Date.now()}-${crypto.randomUUID()}`;
   return {
     id,
     type,
@@ -118,8 +118,18 @@ export default function DeveloperCMS() {
   const pages = pagesQuery.data ?? [];
   const selectedPage = pages.find((page) => page.slug === selectedSlug) ?? pageQuery.data;
   const updateDocument = <K extends keyof CmsDocument>(key: K, value: CmsDocument[K]) => setDocument((current) => current ? { ...current, [key]: value } : current);
-  const updateSection = (section: CmsSection) => updateDocument("sections", document?.sections.map((item) => item.id === section.id ? section : item) ?? []);
-  const deleteSection = (id: string) => updateDocument("sections", document?.sections.filter((section) => section.id !== id) ?? []);
+  const updateSection = (section: CmsSection) => setDocument((current) => current ? {
+    ...current,
+    sections: current.sections.map((item) => item.id === section.id ? section : item),
+  } : current);
+  const deleteSection = (id: string) => setDocument((current) => current ? {
+    ...current,
+    sections: current.sections.filter((section) => section.id !== id),
+  } : current);
+  const addSection = (type: CmsSection["type"]) => setDocument((current) => current ? {
+    ...current,
+    sections: [...current.sections, draftSection(type)],
+  } : current);
   const reorderSection = (sourceId: string, targetId: string) => {
     if (!document || sourceId === targetId) return;
     const sections = [...document.sections];
@@ -236,7 +246,7 @@ export default function DeveloperCMS() {
                       </div>
                     </section>
                     <section>
-                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => updateDocument("sections", [...document.sections, draftSection("content")])} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => updateDocument("sections", [...document.sections, draftSection("feature")])} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></div></div>
+                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></div></div>
                       <div className="space-y-4">
                         {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => <div key={section.id} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const source = event.dataTransfer.getData("text/cms-section-id"); reorderSection(source, section.id); }}><CmsSectionEditor section={section} index={index} onChange={updateSection} onDelete={() => deleteSection(section.id)} /></div>)}
                       </div>

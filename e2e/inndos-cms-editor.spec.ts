@@ -204,4 +204,77 @@ test.describe("Developer CMS editor", () => {
     await expect(title).toHaveValue("Keep this unsaved change");
     await expect(liveStatus(page)).toHaveText("Draft only");
   });
+
+  test("edits section content, keeps add/delete state consistent, and saves the complete document", async ({ page }) => {
+    const api = await mockCmsApi(page);
+    await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
+    await page.goto("/#/developer/cms");
+
+    const heroSection = page.getByTestId("editor-section-contact-hero");
+    await heroSection.getByTestId("input-section-label-contact-hero").fill("Support hero");
+    await heroSection.getByTestId("input-section-title-contact-hero").fill("We make every stay clearer.");
+    await heroSection.getByTestId("textarea-section-body-contact-hero").fill("Get direct help before, during, and after your stay.");
+    await heroSection.getByTestId("button-toggle-section-contact-hero").click();
+    await expect(heroSection.getByTestId("button-toggle-section-contact-hero")).toHaveText("Hidden");
+
+    await page.getByTestId("button-add-feature-section").click();
+    await page.getByTestId("button-add-content-section").click();
+    await expect(page.locator('[data-testid^="editor-section-"]')).toHaveCount(3);
+
+    const featureSection = page.locator('[data-testid^="editor-section-feature-"]');
+    await expect(featureSection).toHaveCount(1);
+    const featureSectionId = await featureSection.getAttribute("data-testid");
+    expect(featureSectionId).toBeTruthy();
+    const featureId = featureSectionId!.replace("editor-section-", "");
+    await featureSection.getByTestId(`input-section-label-${featureId}`).fill("Trust signals");
+    await featureSection.getByTestId(`input-section-title-${featureId}`).fill("Built for confident decisions.");
+    await featureSection.getByTestId(`textarea-section-body-${featureId}`).fill("Keep important details visible at every step.");
+    await featureSection.getByTestId(`input-item-title-${featureId}-0`).fill("Direct communication");
+    await featureSection.getByTestId(`input-item-body-${featureId}-0`).fill("Ask questions and get answers from the people behind the listing.");
+    await featureSection.getByTestId(`button-add-item-${featureId}`).click();
+    await featureSection.getByTestId(`input-item-title-${featureId}-1`).fill("Clear next steps");
+    await featureSection.getByTestId(`input-item-body-${featureId}-1`).fill("Know what happens after you choose a property.");
+
+    const contentSection = page.locator('[data-testid^="editor-section-content-"]');
+    await expect(contentSection).toHaveCount(1);
+    const contentSectionId = await contentSection.getAttribute("data-testid");
+    expect(contentSectionId).toBeTruthy();
+    const contentId = contentSectionId!.replace("editor-section-", "");
+    await contentSection.getByTestId(`input-section-label-${contentId}`).fill("Temporary content");
+    await contentSection.getByTestId(`button-delete-section-${contentId}`).click();
+    await expect(page.locator('[data-testid^="editor-section-"]')).toHaveCount(2);
+    await expect(page.getByTestId(`editor-section-${contentId}`)).toHaveCount(0);
+
+    await page.getByTestId("button-save-cms-draft").click();
+    await expect(page.getByTestId("status-cms-feedback")).toHaveText("Draft saved. It is not public until you publish it.");
+    expect(api.saveRequests).toHaveLength(1);
+    expect(api.saveRequests[0]).toEqual({
+      ...initialDraft,
+      sections: [
+        {
+          ...initialDraft.sections[0],
+          label: "Support hero",
+          title: "We make every stay clearer.",
+          body: "Get direct help before, during, and after your stay.",
+          visible: false,
+        },
+        expect.objectContaining({
+          type: "feature",
+          label: "Trust signals",
+          title: "Built for confident decisions.",
+          body: "Keep important details visible at every step.",
+          buttonText: "",
+          buttonHref: "",
+          backgroundColor: "#f8f7f2",
+          textColor: "#1b1b1b",
+          accentColor: "#1b1b1b",
+          visible: true,
+          items: [
+            { title: "Direct communication", body: "Ask questions and get answers from the people behind the listing." },
+            { title: "Clear next steps", body: "Know what happens after you choose a property." },
+          ],
+        }),
+      ],
+    });
+  });
 });
