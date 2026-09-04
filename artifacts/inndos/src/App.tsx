@@ -30,8 +30,10 @@ import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
 
 function useHashLocationWithQuery(): [string, (to: string) => void] {
   const getPath = () => {
-    const hash = window.location.hash.replace(/^#/, "") || "/";
-    return hash.split("?")[0] || "/";
+    const hashPath = window.location.hash.replace(/^#/, "");
+    const browserPath = window.location.pathname;
+    const routePath = hashPath || browserPath || "/";
+    return routePath.split("?")[0] || "/";
   };
 
   const [path, setPath] = useState(getPath);
