@@ -2165,6 +2165,18 @@ export default function Dashboard() {
         </div>
         
         <div className="flex-1 overflow-y-auto px-4 py-2">
+            {user.role === 'developer' && (
+              <Link
+                href="/developer/cms"
+                className="mb-3 flex w-full items-center justify-between rounded-lg border border-white/15 bg-white/10 px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/15"
+                data-testid="link-developer-cms"
+              >
+                <span className="flex items-center">
+                  <Globe className="mr-3 h-5 w-5" /> Website CMS
+                </span>
+                <ExternalLink className="h-4 w-4 text-zinc-400" />
+              </Link>
+            )}
             <TabsList className="flex flex-col w-full h-auto bg-transparent p-0 space-y-1">
             <TabsTrigger value="overview" className="w-full justify-start px-4 py-3 text-sm font-medium rounded-lg text-[#b8d4f0] data-[state=active]:bg-zinc-700 data-[state=active]:text-white hover:bg-white/5 hover:text-white transition-colors border-none shadow-none">
                 <Home className="w-5 h-5 mr-3" /> {t("dash.dashboard")}

@@ -128,7 +128,7 @@ export default function Login() {
 
   useEffect(() => {
     if (user) {
-      setLocation("/dashboard");
+      setLocation(user.role === "developer" ? "/developer/cms" : "/dashboard");
     }
   }, [user, setLocation]);
 
