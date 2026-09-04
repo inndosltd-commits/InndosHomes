@@ -1,5 +1,5 @@
 import { useGetPublicCmsPage, getGetPublicCmsPageQueryKey } from "@workspace/api-client-react";
-import type { CmsPage } from "@workspace/api-client-react";
+import type { CmsPublicPage } from "@workspace/api-client-react";
 
 export function usePublicCmsDocument(slug: string) {
   const result = useGetPublicCmsPage(slug, {
@@ -19,6 +19,6 @@ export function usePublicCmsDocument(slug: string) {
  * decision in one shared helper prevents individual public pages from drifting
  * into exposing drafts or treating an unpublished page as live.
  */
-export function isPublishedCmsPage(page: CmsPage | null | undefined): page is CmsPage {
+export function isPublishedCmsPage(page: CmsPublicPage | null | undefined): page is CmsPublicPage {
   return Boolean(page?.published);
 }

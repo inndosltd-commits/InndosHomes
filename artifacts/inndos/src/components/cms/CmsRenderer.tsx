@@ -1,6 +1,6 @@
 import { ArrowUpRight } from "lucide-react";
 import { useEffect } from "react";
-import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
+import type { CmsDocument, CmsPublicPage, CmsSection } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -87,7 +87,7 @@ function SectionBlock({ section, document }: { section: CmsSection; document: Cm
   );
 }
 
-export function CmsPublicRenderer({ page }: { page: CmsPage }) {
+export function CmsPublicRenderer({ page }: { page: CmsPublicPage }) {
   const document = page.published;
   useEffect(() => {
     if (!document) return;

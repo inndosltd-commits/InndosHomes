@@ -898,7 +898,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CmsPage"
+                $ref: "#/components/schemas/CmsPublicPage"
         "404":
           description: No published CMS page
 
@@ -1761,6 +1761,18 @@ components:
           type: string
           format: date-time
           nullable: true
+
+    CmsPublicPage:
+      type: object
+      required: [slug, label, published, publishedAt]
+      properties:
+        slug: { type: string }
+        label: { type: string }
+        published:
+          $ref: "#/components/schemas/CmsDocument"
+        publishedAt:
+          type: string
+          format: date-time
 
     UpdateCmsPageInput:
       type: object

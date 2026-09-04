@@ -513,6 +513,13 @@ export interface CmsPage {
   publishedAt: string | null;
 }
 
+export interface CmsPublicPage {
+  slug: string;
+  label: string;
+  published: CmsDocument;
+  publishedAt: string;
+}
+
 export interface UpdateCmsPageInput {
   draft: CmsDocument;
 }

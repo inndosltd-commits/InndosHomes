@@ -22,6 +22,7 @@ import type {
   BookedRange,
   Booking,
   CmsPage,
+  CmsPublicPage,
   CreateBookingInput,
   CreatePropertyInput,
   DirectionsRoute,
@@ -3236,8 +3237,8 @@ export const getGetPublicCmsPageUrl = (slug: string) => {
 export const getPublicCmsPage = async (
   slug: string,
   options?: RequestInit,
-): Promise<CmsPage> => {
-  return customFetch<CmsPage>(getGetPublicCmsPageUrl(slug), {
+): Promise<CmsPublicPage> => {
+  return customFetch<CmsPublicPage>(getGetPublicCmsPageUrl(slug), {
     ...options,
     method: "GET",
   });

@@ -971,7 +971,7 @@ export const GetPublicCmsPageParams = zod.object({
 export const GetPublicCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
-  draft: zod.object({
+  published: zod.object({
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1000,38 +1000,7 @@ export const GetPublicCmsPageResponse = zod.object({
       }),
     ),
   }),
-  published: zod
-    .object({
-      pageTitle: zod.string(),
-      metaDescription: zod.string(),
-      backgroundColor: zod.string(),
-      textColor: zod.string(),
-      accentColor: zod.string(),
-      sections: zod.array(
-        zod.object({
-          id: zod.string(),
-          type: zod.enum(["hero", "content", "feature", "cta"]),
-          label: zod.string(),
-          eyebrow: zod.string(),
-          title: zod.string(),
-          body: zod.string(),
-          buttonText: zod.string(),
-          buttonHref: zod.string(),
-          backgroundColor: zod.string(),
-          textColor: zod.string(),
-          accentColor: zod.string(),
-          items: zod.array(
-            zod.object({
-              title: zod.string(),
-              body: zod.string(),
-            }),
-          ),
-          visible: zod.boolean(),
-        }),
-      ),
-    })
-    .nullable(),
-  publishedAt: zod.coerce.date().nullable(),
+  publishedAt: zod.coerce.date(),
 });
 
 /**

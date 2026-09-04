@@ -19,6 +19,7 @@ export * from "./bookingStatus";
 export * from "./cmsDocument";
 export * from "./cmsItem";
 export * from "./cmsPage";
+export * from "./cmsPublicPage";
 export * from "./cmsSection";
 export * from "./cmsSectionType";
 export * from "./coordinate";

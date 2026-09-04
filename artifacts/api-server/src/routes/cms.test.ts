@@ -137,10 +137,12 @@ test("lets a developer save, publish, and unpublish a page", async () => {
     token,
   });
   assert.equal(publish.status, 200);
+  assert.deepEqual(publish.body.draft, document);
   assert.deepEqual(publish.body.published, document);
 
   const publicPage = await request(`/api/cms/public${slug}`);
   assert.equal(publicPage.status, 200);
+  assert.equal("draft" in publicPage.body, false);
   assert.deepEqual(publicPage.body.published, document);
 
   const unpublish = await request(`/api/cms/pages${slug}/unpublish`, {
