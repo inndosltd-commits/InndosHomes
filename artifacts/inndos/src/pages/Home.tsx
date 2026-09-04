@@ -20,7 +20,7 @@ import {
   useListProperties,
 } from "@workspace/api-client-react";
 import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
-import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
+import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 interface PlacePrediction {
   placeId: string;
@@ -302,7 +302,7 @@ export default function Home() {
   const visibleSaleProperties = saleProperties.filter((property) => filteredPropertyIds.has(property.id));
   const visibleBnbHotelProperties = bnbHotelProperties.filter((property) => filteredPropertyIds.has(property.id));
 
-  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
+  if (isPublishedCmsPage(cmsPage)) return <CmsPublicRenderer page={cmsPage} />;
 
   const showDropdown = isSearchFocused && searchQuery.length > 0 && (matchedProperties.length > 0 || placePredictions.length > 0 || listerResults.length > 0);
 

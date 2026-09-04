@@ -1,0 +1,155 @@
+import assert from "node:assert/strict";
+import { createServer, type Server } from "node:http";
+import test, { after, before, describe } from "node:test";
+import { randomUUID } from "node:crypto";
+import { and, eq } from "drizzle-orm";
+import type { CmsDocument } from "./cms.ts";
+
+process.env.JWT_SECRET ??= "cms-regression-test-secret";
+
+const { default: app } = await import("../app");
+const { db, cmsPages, pool, users } = await import("@workspace/db");
+const { signToken } = await import("./auth");
+
+const slug = "/contact";
+const testEmailPrefix = `cms-regression-${process.pid}-`;
+const developerId = randomUUID();
+const adminId = randomUUID();
+const developerEmail = `${testEmailPrefix}developer@example.test`;
+const adminEmail = `${testEmailPrefix}admin@example.test`;
+
+const document: CmsDocument = {
+  pageTitle: "Regression test page",
+  metaDescription: "Only published CMS content is public.",
+  backgroundColor: "#ffffff",
+  textColor: "#111111",
+  accentColor: "#111111",
+  sections: [{
+    id: "regression-content",
+    type: "content",
+    label: "Content",
+    eyebrow: "",
+    title: "Published CMS content",
+    body: "This content should only appear after publishing.",
+    buttonText: "",
+    buttonHref: "",
+    backgroundColor: "#ffffff",
+    textColor: "#111111",
+    accentColor: "#111111",
+    items: [],
+    visible: true,
+  }],
+};
+
+let server: Server;
+let baseUrl: string;
+let originalPage: typeof cmsPages.$inferSelect | undefined;
+
+type RequestOptions = {
+  method?: string;
+  token?: string;
+  body?: unknown;
+};
+
+async function request(path: string, options: RequestOptions = {}) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: options.method ?? "GET",
+    headers: {
+      ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+    },
+    body: options.body ? JSON.stringify(options.body) : undefined,
+  });
+  const text = await response.text();
+  return {
+    status: response.status,
+    body: text ? JSON.parse(text) : null,
+  };
+}
+
+before(async () => {
+  [originalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
+  await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  await db.insert(users).values([
+    { id: developerId, name: "CMS Test Developer", email: developerEmail, password: "not-used", role: "developer" },
+    { id: adminId, name: "CMS Test Admin", email: adminEmail, password: "not-used", role: "admin" },
+  ]);
+
+  server = createServer(app);
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address();
+  assert.ok(address && typeof address !== "string");
+  baseUrl = `http://127.0.0.1:${address.port}`;
+});
+
+after(async () => {
+  await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  if (originalPage) {
+    await db.insert(cmsPages).values(originalPage);
+  }
+  await db.delete(users).where(and(eq(users.id, developerId), eq(users.email, developerEmail)));
+  await db.delete(users).where(and(eq(users.id, adminId), eq(users.email, adminEmail)));
+  await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+  await pool.end();
+});
+
+describe("CMS editor access control", () => {
+  const editorRoutes = [
+    { method: "GET", path: "/api/cms/pages" },
+    { method: "GET", path: `/api/cms/pages${slug}` },
+    { method: "PUT", path: `/api/cms/pages${slug}`, body: { draft: document } },
+    { method: "POST", path: `/api/cms/pages${slug}/publish` },
+    { method: "POST", path: `/api/cms/pages${slug}/unpublish` },
+  ];
+
+  test("rejects unauthenticated users from every CMS editor route", async () => {
+    for (const route of editorRoutes) {
+      const response = await request(route.path, route);
+      assert.equal(response.status, 401, `${route.method} ${route.path}`);
+    }
+  });
+
+  test("rejects admins because CMS access requires exactly the developer role", async () => {
+    const token = signToken(adminId);
+    for (const route of editorRoutes) {
+      const response = await request(route.path, { ...route, token });
+      assert.equal(response.status, 403, `${route.method} ${route.path}`);
+    }
+  });
+});
+
+test("lets a developer save, publish, and unpublish a page", async () => {
+  const token = signToken(developerId);
+  const save = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: document },
+  });
+  assert.equal(save.status, 200);
+  assert.deepEqual(save.body.draft, document);
+  assert.equal(save.body.published, null);
+
+  const unpublished = await request(`/api/cms/public${slug}`);
+  assert.equal(unpublished.status, 404);
+
+  const publish = await request(`/api/cms/pages${slug}/publish`, {
+    method: "POST",
+    token,
+  });
+  assert.equal(publish.status, 200);
+  assert.deepEqual(publish.body.published, document);
+
+  const publicPage = await request(`/api/cms/public${slug}`);
+  assert.equal(publicPage.status, 200);
+  assert.deepEqual(publicPage.body.published, document);
+
+  const unpublish = await request(`/api/cms/pages${slug}/unpublish`, {
+    method: "POST",
+    token,
+  });
+  assert.equal(unpublish.status, 200);
+  assert.equal(unpublish.body.published, null);
+
+  const hiddenAgain = await request(`/api/cms/public${slug}`);
+  assert.equal(hiddenAgain.status, 404);
+});

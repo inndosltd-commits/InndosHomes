@@ -7,7 +7,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Mail, Phone, MapPin, Clock, CheckCircle, AlertCircle, Loader2 } from "lucide-react";
 import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
-import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
+import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 const SUBJECTS = [
   "General Inquiry",
@@ -28,7 +28,7 @@ export default function Contact() {
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
 
-  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
+  if (isPublishedCmsPage(cmsPage)) return <CmsPublicRenderer page={cmsPage} />;
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) {
     setForm(prev => ({ ...prev, [e.target.name]: e.target.value }));

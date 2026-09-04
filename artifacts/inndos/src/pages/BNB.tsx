@@ -7,7 +7,7 @@ import { Slider } from "@/components/ui/slider";
 import { SlidersHorizontal, Search } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
 import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
-import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
+import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 interface Category {
   label: string;
@@ -83,7 +83,7 @@ export default function BNB() {
 
   const activeCat = selectedCategory;
 
-  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
+  if (isPublishedCmsPage(cmsPage)) return <CmsPublicRenderer page={cmsPage} />;
 
   return (
     <div className="min-h-screen bg-white">
