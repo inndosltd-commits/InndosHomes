@@ -5,8 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Check, X, Gift, Zap, Crown } from "lucide-react";
 import { Link } from "wouter";
+import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
+import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 export default function Pricing() {
+  const { page: cmsPage } = usePublicCmsDocument("pricing");
+  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />

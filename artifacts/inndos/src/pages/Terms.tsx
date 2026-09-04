@@ -1,7 +1,11 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
+import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
+import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 export default function Terms() {
+  const { page: cmsPage } = usePublicCmsDocument("terms");
+  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
       <Navbar />

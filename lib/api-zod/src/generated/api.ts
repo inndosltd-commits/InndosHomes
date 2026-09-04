@@ -78,7 +78,7 @@ export const LoginResponse = zod.object({
     id: zod.string(),
     name: zod.string(),
     email: zod.string(),
-    role: zod.enum(["owner", "tenant", "admin", "host", "guest"]),
+    role: zod.enum(["owner", "tenant", "admin", "host", "guest", "developer"]),
     status: zod.enum(["active", "pending", "suspended"]),
     joinDate: zod.string(),
     avatar: zod.string().nullish(),
@@ -92,7 +92,7 @@ export const GetMeResponse = zod.object({
   id: zod.string(),
   name: zod.string(),
   email: zod.string(),
-  role: zod.enum(["owner", "tenant", "admin", "host", "guest"]),
+  role: zod.enum(["owner", "tenant", "admin", "host", "guest", "developer"]),
   status: zod.enum(["active", "pending", "suspended"]),
   joinDate: zod.string(),
   avatar: zod.string().nullish(),
@@ -957,4 +957,473 @@ export const GetAdminUserProfileResponse = zod.object({
     startDate: zod.string().nullish(),
     endDate: zod.string().nullish(),
   }),
+});
+
+/**
+ * @summary Get a published website page
+ */
+export const GetPublicCmsPageParams = zod.object({
+  slug: zod.coerce
+    .string()
+    .describe("Page slug without the leading slash, or home for the homepage"),
+});
+
+export const GetPublicCmsPageResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
+});
+
+/**
+ * @summary List editable website pages
+ */
+export const ListCmsPagesResponseItem = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
+});
+export const ListCmsPagesResponse = zod.array(ListCmsPagesResponseItem);
+
+/**
+ * @summary Get a website page draft
+ */
+export const GetCmsPageParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const GetCmsPageResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
+});
+
+/**
+ * @summary Save a website page draft
+ */
+export const UpdateCmsPageParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const UpdateCmsPageBody = zod.object({
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+});
+
+export const UpdateCmsPageResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
+});
+
+/**
+ * @summary Publish a website page draft
+ */
+export const PublishCmsPageParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const PublishCmsPageResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
+});
+
+/**
+ * @summary Remove the published website page and restore its legacy page
+ */
+export const UnpublishCmsPageParams = zod.object({
+  slug: zod.coerce.string(),
+});
+
+export const UnpublishCmsPageResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  publishedAt: zod.coerce.date().nullable(),
 });

@@ -21,6 +21,7 @@ import type {
   AuthResponse,
   BookedRange,
   Booking,
+  CmsPage,
   CreateBookingInput,
   CreatePropertyInput,
   DirectionsRoute,
@@ -45,6 +46,7 @@ import type {
   SearchListersParams,
   SignupInput,
   SubscriptionPayment,
+  UpdateCmsPageInput,
   UploadUrlRequest,
   UploadUrlResponse,
   UserProfile,
@@ -3223,3 +3225,507 @@ export function useGetAdminUserProfile<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Get a published website page
+ */
+export const getGetPublicCmsPageUrl = (slug: string) => {
+  return `/api/cms/public/${slug}`;
+};
+
+export const getPublicCmsPage = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getGetPublicCmsPageUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetPublicCmsPageQueryKey = (slug: string) => {
+  return [`/api/cms/public/${slug}`] as const;
+};
+
+export const getGetPublicCmsPageQueryOptions = <
+  TData = Awaited<ReturnType<typeof getPublicCmsPage>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicCmsPage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetPublicCmsPageQueryKey(slug);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getPublicCmsPage>>
+  > = ({ signal }) => getPublicCmsPage(slug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!slug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getPublicCmsPage>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetPublicCmsPageQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getPublicCmsPage>>
+>;
+export type GetPublicCmsPageQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a published website page
+ */
+
+export function useGetPublicCmsPage<
+  TData = Awaited<ReturnType<typeof getPublicCmsPage>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getPublicCmsPage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetPublicCmsPageQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary List editable website pages
+ */
+export const getListCmsPagesUrl = () => {
+  return `/api/cms/pages`;
+};
+
+export const listCmsPages = async (
+  options?: RequestInit,
+): Promise<CmsPage[]> => {
+  return customFetch<CmsPage[]>(getListCmsPagesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListCmsPagesQueryKey = () => {
+  return [`/api/cms/pages`] as const;
+};
+
+export const getListCmsPagesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listCmsPages>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCmsPages>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListCmsPagesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listCmsPages>>> = ({
+    signal,
+  }) => listCmsPages({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listCmsPages>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListCmsPagesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listCmsPages>>
+>;
+export type ListCmsPagesQueryError = ErrorType<void>;
+
+/**
+ * @summary List editable website pages
+ */
+
+export function useListCmsPages<
+  TData = Awaited<ReturnType<typeof listCmsPages>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listCmsPages>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListCmsPagesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a website page draft
+ */
+export const getGetCmsPageUrl = (slug: string) => {
+  return `/api/cms/pages/${slug}`;
+};
+
+export const getCmsPage = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getGetCmsPageUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCmsPageQueryKey = (slug: string) => {
+  return [`/api/cms/pages/${slug}`] as const;
+};
+
+export const getGetCmsPageQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCmsPage>>,
+  TError = ErrorType<unknown>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCmsPage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCmsPageQueryKey(slug);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCmsPage>>> = ({
+    signal,
+  }) => getCmsPage(slug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!slug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCmsPage>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCmsPageQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCmsPage>>
+>;
+export type GetCmsPageQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get a website page draft
+ */
+
+export function useGetCmsPage<
+  TData = Awaited<ReturnType<typeof getCmsPage>>,
+  TError = ErrorType<unknown>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCmsPage>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCmsPageQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a website page draft
+ */
+export const getUpdateCmsPageUrl = (slug: string) => {
+  return `/api/cms/pages/${slug}`;
+};
+
+export const updateCmsPage = async (
+  slug: string,
+  updateCmsPageInput: UpdateCmsPageInput,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getUpdateCmsPageUrl(slug), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateCmsPageInput),
+  });
+};
+
+export const getUpdateCmsPageMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCmsPage>>,
+    TError,
+    { slug: string; data: BodyType<UpdateCmsPageInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateCmsPage>>,
+  TError,
+  { slug: string; data: BodyType<UpdateCmsPageInput> },
+  TContext
+> => {
+  const mutationKey = ["updateCmsPage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateCmsPage>>,
+    { slug: string; data: BodyType<UpdateCmsPageInput> }
+  > = (props) => {
+    const { slug, data } = props ?? {};
+
+    return updateCmsPage(slug, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateCmsPageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateCmsPage>>
+>;
+export type UpdateCmsPageMutationBody = BodyType<UpdateCmsPageInput>;
+export type UpdateCmsPageMutationError = ErrorType<void>;
+
+/**
+ * @summary Save a website page draft
+ */
+export const useUpdateCmsPage = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateCmsPage>>,
+    TError,
+    { slug: string; data: BodyType<UpdateCmsPageInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateCmsPage>>,
+  TError,
+  { slug: string; data: BodyType<UpdateCmsPageInput> },
+  TContext
+> => {
+  return useMutation(getUpdateCmsPageMutationOptions(options));
+};
+
+/**
+ * @summary Publish a website page draft
+ */
+export const getPublishCmsPageUrl = (slug: string) => {
+  return `/api/cms/pages/${slug}/publish`;
+};
+
+export const publishCmsPage = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getPublishCmsPageUrl(slug), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getPublishCmsPageMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof publishCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof publishCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  const mutationKey = ["publishCmsPage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof publishCmsPage>>,
+    { slug: string }
+  > = (props) => {
+    const { slug } = props ?? {};
+
+    return publishCmsPage(slug, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PublishCmsPageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof publishCmsPage>>
+>;
+
+export type PublishCmsPageMutationError = ErrorType<void>;
+
+/**
+ * @summary Publish a website page draft
+ */
+export const usePublishCmsPage = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof publishCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof publishCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  return useMutation(getPublishCmsPageMutationOptions(options));
+};
+
+/**
+ * @summary Remove the published website page and restore its legacy page
+ */
+export const getUnpublishCmsPageUrl = (slug: string) => {
+  return `/api/cms/pages/${slug}/unpublish`;
+};
+
+export const unpublishCmsPage = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getUnpublishCmsPageUrl(slug), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getUnpublishCmsPageMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unpublishCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof unpublishCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  const mutationKey = ["unpublishCmsPage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof unpublishCmsPage>>,
+    { slug: string }
+  > = (props) => {
+    const { slug } = props ?? {};
+
+    return unpublishCmsPage(slug, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UnpublishCmsPageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof unpublishCmsPage>>
+>;
+
+export type UnpublishCmsPageMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Remove the published website page and restore its legacy page
+ */
+export const useUnpublishCmsPage = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof unpublishCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof unpublishCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  return useMutation(getUnpublishCmsPageMutationOptions(options));
+};

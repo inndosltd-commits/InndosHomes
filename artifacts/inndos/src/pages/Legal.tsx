@@ -1,8 +1,12 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { Card, CardContent } from "@/components/ui/card";
+import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
+import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 export default function Legal() {
+  const { page: cmsPage } = usePublicCmsDocument("privacy");
+  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col">
       <Navbar />

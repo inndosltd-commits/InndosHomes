@@ -21,6 +21,7 @@ import Terms from "@/pages/Terms";
 import AdminAnalytics from "@/pages/AdminAnalytics";
 import AdminNotifications from "@/pages/AdminNotifications";
 import ListerProfile from "@/pages/ListerProfile";
+import DeveloperCMS from "@/pages/DeveloperCMS";
 import { AuthProvider } from "./lib/auth";
 import { CurrencyProvider } from "./lib/currency";
 import { LanguageProvider } from "./lib/language";
@@ -73,6 +74,7 @@ function Router() {
       <Route path="/properties/:id">{(params) => { window.location.hash = `/property/${params.id}`; return null; }}</Route>
       <Route path="/admin/analytics" component={AdminAnalytics}/>
       <Route path="/admin/notifications" component={AdminNotifications}/>
+      <Route path="/developer/cms" component={DeveloperCMS}/>
       <Route component={NotFound} />
     </Switch>
   );

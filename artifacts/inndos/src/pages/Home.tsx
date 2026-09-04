@@ -19,6 +19,8 @@ import {
   useListFeaturedProperties,
   useListProperties,
 } from "@workspace/api-client-react";
+import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
+import { usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 interface PlacePrediction {
   placeId: string;
@@ -34,6 +36,7 @@ const sortLatestFirst = (properties: ApiProperty[]) =>
   );
 
 export default function Home() {
+  const { page: cmsPage } = usePublicCmsDocument("home");
   const [allProperties, setAllProperties] = useState<ApiProperty[]>([]);
   const [featuredProperties, setFeaturedProperties] = useState<ApiProperty[]>([]);
   const [listerResults, setListerResults] = useState<Array<{ id: string; name: string; businessName?: string | null; propertyCount: number }>>([]);
@@ -298,6 +301,8 @@ export default function Home() {
   const visibleRentalProperties = rentalProperties.filter((property) => filteredPropertyIds.has(property.id));
   const visibleSaleProperties = saleProperties.filter((property) => filteredPropertyIds.has(property.id));
   const visibleBnbHotelProperties = bnbHotelProperties.filter((property) => filteredPropertyIds.has(property.id));
+
+  if (cmsPage?.published) return <CmsPublicRenderer page={cmsPage} />;
 
   const showDropdown = isSearchFocused && searchQuery.length > 0 && (matchedProperties.length > 0 || placePredictions.length > 0 || listerResults.length > 0);
 

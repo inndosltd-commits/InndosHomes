@@ -1,0 +1,265 @@
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ExternalLink, Eye, FileText, Loader2, LogOut, Monitor, Plus, Save, Send, ShieldAlert, Smartphone, Undo2 } from "lucide-react";
+import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
+import {
+  getGetCmsPageQueryKey,
+  getGetPublicCmsPageQueryKey,
+  getListCmsPagesQueryKey,
+  useGetCmsPage,
+  useListCmsPages,
+  usePublishCmsPage,
+  useUnpublishCmsPage,
+  useUpdateCmsPage,
+} from "@workspace/api-client-react";
+import { Link } from "wouter";
+import { useAuth } from "@/lib/auth";
+import { queryClient } from "@/lib/queryClient";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { CmsSectionEditor } from "@/components/cms/CmsSectionEditor";
+
+const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
+
+function formatDate(value: string | null) {
+  if (!value) return "Not published";
+  return new Intl.DateTimeFormat("en-KE", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+}
+
+function errorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (typeof error === "object" && error && "error" in error) return String(error.error);
+  return "Something went wrong. Please try again.";
+}
+
+function draftSection(type: CmsSection["type"]): CmsSection {
+  const id = `${type}-${Date.now()}`;
+  return {
+    id,
+    type,
+    label: type === "hero" ? "New hero" : `New ${type}`,
+    eyebrow: "",
+    title: "A clear point of view",
+    body: "Add the supporting copy for this section.",
+    buttonText: "",
+    buttonHref: "",
+    backgroundColor: "#f8f7f2",
+    textColor: "#1b1b1b",
+    accentColor: "#1b1b1b",
+    items: type === "feature" ? [{ title: "New feature", body: "Describe the feature." }] : [],
+    visible: true,
+  };
+}
+
+function DraftPreview({ document }: { document: CmsDocument }) {
+  const visibleSections = document.sections.filter((section) => section.visible);
+  return (
+    <div className="overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]">
+      <div className="flex items-center justify-between border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-2">
+        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#746e63]"><Eye className="h-3.5 w-3.5" /> Draft preview</div>
+        <div className="flex items-center gap-1 text-[#746e63]"><Monitor className="h-3.5 w-3.5" /><Smartphone className="h-3.5 w-3.5" /></div>
+      </div>
+      <div style={{ backgroundColor: document.backgroundColor, color: document.textColor }}>
+        {visibleSections.length === 0 ? (
+          <div className="px-6 py-24 text-center text-sm opacity-60">Add a visible section to see the page take shape.</div>
+        ) : visibleSections.map((section) => (
+          <div key={section.id} className="border-b px-6 py-10" style={{ backgroundColor: section.backgroundColor || document.backgroundColor, color: section.textColor || document.textColor }}>
+            <p className="mb-3 font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: section.accentColor || document.accentColor }}>{section.eyebrow || section.type}</p>
+            <h3 className={`${section.type === "hero" ? "text-4xl" : "text-2xl"} font-black leading-none tracking-[-0.04em]`}>{section.title || "Untitled section"}</h3>
+            {section.body && <p className="mt-4 max-w-md text-sm leading-6 opacity-70">{section.body}</p>}
+            {section.items.length > 0 && <div className="mt-5 grid gap-2">{section.items.slice(0, 3).map((item, index) => <div key={`${section.id}-preview-item-${index}`} className="border-t pt-2 text-xs" style={{ borderColor: `${section.textColor || document.textColor}33` }}><strong>{item.title}</strong><span className="ml-2 opacity-65">{item.body}</span></div>)}</div>}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function AccessDenied({ signedIn }: { signedIn: boolean }) {
+  return (
+    <div className="flex min-h-[100dvh] items-center justify-center bg-[#f1efe9] px-6">
+      <div className="w-full max-w-md border border-[#d7d2c7] bg-[#fbfaf6] p-8 text-center shadow-[0_18px_50px_rgba(38,32,22,0.09)]">
+        <div className="mx-auto mb-6 flex h-12 w-12 items-center justify-center border border-[#b8b1a5] bg-[#eeebe3]"><ShieldAlert className="h-5 w-5 text-[#3a3833]" /></div>
+        <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-[#80786d]">INNDOS / restricted area</p>
+        <h1 className="mt-3 text-3xl font-black tracking-[-0.04em] text-[#1b1b1b]">Developer access required</h1>
+        <p className="mt-4 text-sm leading-6 text-[#676157]">{signedIn ? "This control room is reserved for developer accounts. Your account can continue using the public marketplace." : "Sign in with an approved developer account to edit and publish website content."}</p>
+        <div className="mt-7 flex justify-center gap-3">
+          <Link href={signedIn ? "/" : "/login"} className="inline-flex min-h-9 items-center gap-2 border border-[#1b1b1b] bg-[#1b1b1b] px-4 py-2 text-sm font-semibold text-[#f8f7f2]" data-testid="link-cms-access-back">{signedIn ? "Back to INNDOS" : "Go to sign in"}<ArrowLeft className="h-4 w-4" /></Link>
+          {!signedIn && <Link href="/" className="inline-flex min-h-9 items-center border border-[#c9c3b8] px-4 py-2 text-sm font-semibold text-[#3a3833]" data-testid="link-cms-access-home">Public site</Link>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function DeveloperCMS() {
+  const { user, isLoading: authLoading, logout } = useAuth();
+  const [selectedSlug, setSelectedSlug] = useState("");
+  const [document, setDocument] = useState<CmsDocument | null>(null);
+  const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const initializedForSlug = useRef<string | null>(null);
+  const apiSlug = selectedSlug === "/" ? "home" : selectedSlug.replace(/^\/+/, "");
+  const pagesQuery = useListCmsPages({ query: { queryKey: getListCmsPagesQueryKey(), enabled: !!user && user.role === "developer", retry: false } });
+  const pageQuery = useGetCmsPage(apiSlug, { query: { queryKey: getGetCmsPageQueryKey(apiSlug), enabled: !!apiSlug && !!user && user.role === "developer", retry: false } });
+  const saveMutation = useUpdateCmsPage();
+  const publishMutation = usePublishCmsPage();
+  const unpublishMutation = useUnpublishCmsPage();
+
+  useEffect(() => {
+    if (pagesQuery.data?.length && !selectedSlug) setSelectedSlug(pagesQuery.data[0].slug);
+  }, [pagesQuery.data, selectedSlug]);
+
+  useEffect(() => {
+    if (pageQuery.data?.slug === selectedSlug && initializedForSlug.current !== selectedSlug) {
+      initializedForSlug.current = selectedSlug;
+      setDocument(pageQuery.data.draft);
+      setFeedback(null);
+    }
+  }, [pageQuery.data, selectedSlug]);
+
+  if (authLoading) {
+    return <div className="min-h-[100dvh] bg-[#f1efe9] p-8"><div className="mx-auto max-w-7xl animate-pulse space-y-5"><div className="h-16 bg-[#dfdbd1]" /><div className="h-[500px] bg-[#dfdbd1]" /></div></div>;
+  }
+  if (!user || user.role !== "developer") return <AccessDenied signedIn={!!user} />;
+
+  const pages = pagesQuery.data ?? [];
+  const selectedPage = pages.find((page) => page.slug === selectedSlug) ?? pageQuery.data;
+  const updateDocument = <K extends keyof CmsDocument>(key: K, value: CmsDocument[K]) => setDocument((current) => current ? { ...current, [key]: value } : current);
+  const updateSection = (section: CmsSection) => updateDocument("sections", document?.sections.map((item) => item.id === section.id ? section : item) ?? []);
+  const deleteSection = (id: string) => updateDocument("sections", document?.sections.filter((section) => section.id !== id) ?? []);
+  const reorderSection = (sourceId: string, targetId: string) => {
+    if (!document || sourceId === targetId) return;
+    const sections = [...document.sections];
+    const sourceIndex = sections.findIndex((section) => section.id === sourceId);
+    const targetIndex = sections.findIndex((section) => section.id === targetId);
+    if (sourceIndex < 0 || targetIndex < 0) return;
+    const [moved] = sections.splice(sourceIndex, 1);
+    sections.splice(targetIndex, 0, moved);
+    setDocument({ ...document, sections });
+  };
+  const saveDraft = async () => {
+    if (!document || !selectedSlug) return;
+    setFeedback(null);
+    try {
+      const saved = await saveMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
+      queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), saved);
+      queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === saved.slug ? saved : page));
+      setFeedback({ type: "success", message: "Draft saved. It is not public until you publish it." });
+    } catch (error) {
+      setFeedback({ type: "error", message: errorMessage(error) });
+    }
+  };
+  const publish = async () => {
+    if (!document || !selectedSlug) return;
+    setFeedback(null);
+    try {
+      const saved = await saveMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
+      const published = await publishMutation.mutateAsync({ slug: apiSlug });
+      const next = published ?? saved;
+      queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), next);
+      queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === next.slug ? next : page));
+      await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      setFeedback({ type: "success", message: "Published to the public website." });
+    } catch (error) {
+      setFeedback({ type: "error", message: errorMessage(error) });
+    }
+  };
+  const unpublish = async () => {
+    if (!selectedSlug) return;
+    if (!window.confirm("Remove this page from the public website? The draft will remain available.")) return;
+    setFeedback(null);
+    try {
+      const unpublished = await unpublishMutation.mutateAsync({ slug: apiSlug });
+      queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), unpublished);
+      queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === unpublished.slug ? unpublished : page));
+      await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      setFeedback({ type: "success", message: "Unpublished. The legacy page is live again." });
+    } catch (error) {
+      setFeedback({ type: "error", message: errorMessage(error) });
+    }
+  };
+  const isSaving = saveMutation.isPending || publishMutation.isPending || unpublishMutation.isPending;
+
+  return (
+    <div className="min-h-[100dvh] bg-[#f1efe9] text-[#1b1b1b]">
+      <header className="sticky top-0 z-30 border-b border-[#d7d2c7] bg-[#f8f7f2]/95 backdrop-blur">
+        <div className="flex min-h-16 items-center justify-between gap-4 px-5 md:px-8">
+          <div className="flex items-center gap-4">
+            <Link href="/" className="flex items-center gap-2 text-sm font-black tracking-[-0.04em]" data-testid="link-cms-logo"><span className="inline-block h-2.5 w-2.5 bg-[#1b1b1b]" /> INNDOS</Link>
+            <span className="hidden border-l border-[#d7d2c7] pl-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-[#6f685e] sm:inline">{user.name}</span>
+            <Button variant="ghost" size="sm" onClick={logout} className="gap-2 text-[#555047]" data-testid="button-cms-logout"><LogOut className="h-4 w-4" /> Sign out</Button>
+          </div>
+        </div>
+      </header>
+      <div className="flex min-h-[calc(100dvh-4rem)] flex-col lg:flex-row">
+        <aside className="w-full shrink-0 border-b border-[#d7d2c7] bg-[#e9e6de] lg:w-72 lg:border-b-0 lg:border-r">
+          <div className="p-5 md:p-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Editable surfaces</p>
+            <h1 className="mt-2 text-xl font-black tracking-[-0.04em]">Front pages</h1>
+          </div>
+          <div className="border-t border-[#d7d2c7] p-3">
+            {pagesQuery.isLoading ? <div className="space-y-2 p-2"><div className="h-12 animate-pulse bg-[#d7d2c7]" /><div className="h-12 animate-pulse bg-[#d7d2c7]" /></div> : pagesQuery.isError ? <div className="p-3 text-sm text-[#8b3028]">Could not load pages. Refresh to retry.</div> : pages.length === 0 ? <div className="p-3 text-sm text-[#6f685e]">No editable pages are configured yet.</div> : pages.map((page) => {
+              const active = page.slug === selectedSlug;
+              return <button key={page.slug} type="button" onClick={() => { setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }} className={`group flex w-full items-start justify-between gap-3 border-l-2 px-3 py-3 text-left transition-colors ${active ? "border-[#1b1b1b] bg-[#f8f7f2]" : "border-transparent hover:bg-[#f0ede6]"}`} data-testid={`button-select-cms-page-${page.slug}`}>
+                <span><span className="block text-sm font-bold">{page.label}</span><span className="mt-1 block font-mono text-[10px] text-[#8a8378]">{page.slug === "/" ? "/" : page.slug}</span></span>
+                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${page.published ? "bg-[#4a765c]" : "border border-[#a59d91]"}`} title={page.published ? "Published" : "Draft only"} />
+              </button>;
+            })}
+          </div>
+          <div className="border-t border-[#d7d2c7] p-5">
+            <Link href={selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/"} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> View selected page</Link>
+          </div>
+        </aside>
+        <main className="min-w-0 flex-1">
+          <div className="mx-auto max-w-7xl p-5 md:p-8">
+            {pageQuery.isError ? (
+              <div className="border border-[#d7b1a8] bg-[#f8e9e4] p-6"><h2 className="font-bold text-[#6e2c25]">Could not load this draft</h2><p className="mt-2 text-sm text-[#81483e]">{errorMessage(pageQuery.error)}</p></div>
+            ) : !selectedSlug || pageQuery.isLoading || !document ? (
+              <div className="space-y-4"><div className="h-8 w-72 animate-pulse bg-[#d7d2c7]" /><div className="h-24 animate-pulse bg-[#dfdbd1]" /><div className="h-72 animate-pulse bg-[#dfdbd1]" /></div>
+            ) : (
+              <>
+                <div className="mb-8 flex flex-col justify-between gap-5 border-b border-[#d7d2c7] pb-7 md:flex-row md:items-end">
+                  <div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Editing / {selectedPage?.label ?? selectedSlug}</p><h2 className="mt-2 text-4xl font-black tracking-[-0.06em]">Shape the public page.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#71695f]">Build the story, tune the signal, then publish when the draft is ready.</p></div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-save-cms-draft">{saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
+                    <Button type="button" onClick={publish} disabled={isSaving} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
+                    {selectedPage?.published && <Button type="button" variant="ghost" onClick={unpublish} disabled={isSaving} className="gap-2 text-[#8b3028]" data-testid="button-unpublish-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Unpublish</Button>}
+                  </div>
+                </div>
+                {feedback && <div className={`mb-6 border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#a9c4af] bg-[#e8f0e8] text-[#315a3d]" : "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]"}`} role="status" data-testid="status-cms-feedback">{feedback.message}</div>}
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">
+                  <div className="space-y-6">
+                    <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6">
+                      <div className="mb-5 flex items-center gap-3"><FileText className="h-4 w-4 text-[#81796e]" /><div><h3 className="font-bold">Page foundation</h3><p className="text-xs text-[#81796e]">Search metadata and the base color system.</p></div></div>
+                      <div className="grid gap-5">
+                        <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Page title<Input value={document.pageTitle} onChange={(event) => updateDocument("pageTitle", event.target.value)} className={`${panelInput} text-base font-semibold`} data-testid="input-cms-page-title" /></label>
+                        <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Meta description<Textarea value={document.metaDescription} onChange={(event) => updateDocument("metaDescription", event.target.value)} className={`${panelInput} min-h-20`} data-testid="textarea-cms-meta-description" /></label>
+                        <div className="grid grid-cols-3 gap-3">
+                          {(["backgroundColor", "textColor", "accentColor"] as const).map((key) => <label key={key} className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">{key.replace("Color", "")}<div className="flex h-10 items-center gap-2 border border-[#d7d2c7] bg-[#fbfaf6] px-2"><input type="color" value={document[key]} onChange={(event) => updateDocument(key, event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent p-0" data-testid={`input-cms-${key}`} /><span className="font-mono text-[10px] font-normal normal-case tracking-normal text-[#777168]">{document[key]}</span></div></label>)}
+                        </div>
+                      </div>
+                    </section>
+                    <section>
+                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => updateDocument("sections", [...document.sections, draftSection("content")])} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => updateDocument("sections", [...document.sections, draftSection("feature")])} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></div></div>
+                      <div className="space-y-4">
+                        {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => <div key={section.id} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const source = event.dataTransfer.getData("text/cms-section-id"); reorderSection(source, section.id); }}><CmsSectionEditor section={section} index={index} onChange={updateSection} onDelete={() => deleteSection(section.id)} /></div>)}
+                      </div>
+                    </section>
+                  </div>
+                  <aside className="xl:sticky xl:top-24 xl:self-start">
+                    <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
+                    <DraftPreview document={document} />
+                    <div className="mt-4 border border-[#d7d2c7] bg-[#e9e6de] p-4 text-xs leading-5 text-[#71695f]"><p className="font-bold text-[#3b3833]">Publishing note</p><p className="mt-1">Publishing replaces the public page immediately. Unpublish restores its existing component fallback.</p></div>
+                  </aside>
+                </div>
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

@@ -4119,6 +4119,7 @@ export default function Dashboard() {
                         <option value="host">Host</option>
                         <option value="tenant">Tenant</option>
                         <option value="admin">Admin</option>
+                        <option value="developer">Developer</option>
                       </select>
                       <select
                         value={userStatusFilter}
@@ -4318,6 +4319,7 @@ export default function Dashboard() {
                     <option value="owner">Owner</option>
                     <option value="host">Host</option>
                     <option value="admin">Admin</option>
+                    <option value="developer">Developer</option>
                   </select>
                 </div>
               </div>

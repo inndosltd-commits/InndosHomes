@@ -113,6 +113,7 @@ export const UserProfileRole = {
   admin: "admin",
   host: "host",
   guest: "guest",
+  developer: "developer",
 } as const;
 
 export type UserProfileStatus =
@@ -462,6 +463,58 @@ export interface SubscriptionPayment {
   plan: string;
   amount: number;
   updatedAt?: string;
+}
+
+export interface CmsItem {
+  title: string;
+  body: string;
+}
+
+export type CmsSectionType =
+  (typeof CmsSectionType)[keyof typeof CmsSectionType];
+
+export const CmsSectionType = {
+  hero: "hero",
+  content: "content",
+  feature: "feature",
+  cta: "cta",
+} as const;
+
+export interface CmsSection {
+  id: string;
+  type: CmsSectionType;
+  label: string;
+  eyebrow: string;
+  title: string;
+  body: string;
+  buttonText: string;
+  buttonHref: string;
+  backgroundColor: string;
+  textColor: string;
+  accentColor: string;
+  items: CmsItem[];
+  visible: boolean;
+}
+
+export interface CmsDocument {
+  pageTitle: string;
+  metaDescription: string;
+  backgroundColor: string;
+  textColor: string;
+  accentColor: string;
+  sections: CmsSection[];
+}
+
+export interface CmsPage {
+  slug: string;
+  label: string;
+  draft: CmsDocument;
+  published: CmsDocument | null;
+  publishedAt: string | null;
+}
+
+export interface UpdateCmsPageInput {
+  draft: CmsDocument;
 }
 
 export type GetDirectionsParams = {
