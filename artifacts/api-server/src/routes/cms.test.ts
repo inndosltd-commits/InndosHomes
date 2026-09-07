@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer, type Server } from "node:http";
 import test, { after, before, describe } from "node:test";
 import { randomUUID } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { CmsDocument } from "./cms.ts";
 
 process.env.JWT_SECRET ??= "cms-regression-test-secret";
@@ -68,6 +68,9 @@ async function request(path: string, options: RequestOptions = {}) {
 }
 
 before(async () => {
+  await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_by VARCHAR`);
+  await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_draft_hash VARCHAR(128)`);
+  await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_at TIMESTAMPTZ`);
   [originalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
   await db.insert(users).values([
@@ -131,6 +134,20 @@ test("lets a developer save, publish, and unpublish a page", async () => {
   assert.deepEqual(save.body.draft, document);
   assert.equal(save.body.published, null);
 
+  const blockedPublish = await request(`/api/cms/pages${slug}/publish`, {
+    method: "POST",
+    token,
+  });
+  assert.equal(blockedPublish.status, 409);
+  assert.equal(blockedPublish.body.code, "CMS_PREVIEW_REQUIRED");
+
+  const review = await request(`/api/cms/preview${slug}`, {
+    method: "POST",
+    token,
+    body: { draft: document },
+  });
+  assert.equal(review.status, 200);
+
   const unpublished = await request(`/api/cms/public${slug}`);
   assert.equal(unpublished.status, 404);
 
@@ -168,6 +185,9 @@ test("returns the saved draft for a developer preview without changing published
   });
   assert.equal(save.status, 200);
 
+  const review = await request(`/api/cms/preview${slug}`, { method: "POST", token, body: { draft: publishedDocument } });
+  assert.equal(review.status, 200);
+
   const publish = await request(`/api/cms/pages${slug}/publish`, { method: "POST", token });
   assert.equal(publish.status, 200);
 
@@ -189,6 +209,44 @@ test("returns the saved draft for a developer preview without changing published
   const publicPage = await request(`/api/cms/public${slug}`);
   assert.equal(publicPage.status, 200);
   assert.deepEqual(publicPage.body.published, publishedDocument);
+});
+
+test("requires a fresh preview after the draft changes", async () => {
+  const token = signToken(developerId);
+  const baseline = structuredClone(document);
+  const save = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: baseline },
+  });
+  assert.equal(save.status, 200);
+
+  const preview = await request(`/api/cms/preview${slug}`, {
+    method: "POST",
+    token,
+    body: { draft: baseline },
+  });
+  assert.equal(preview.status, 200);
+
+  const publishBaseline = await request(`/api/cms/pages${slug}/publish`, { method: "POST", token });
+  assert.equal(publishBaseline.status, 200);
+
+  const changed = structuredClone(baseline);
+  changed.pageTitle = "Changed after review";
+  const changedSave = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: changed },
+  });
+  assert.equal(changedSave.status, 200);
+
+  const blocked = await request(`/api/cms/pages${slug}/publish`, { method: "POST", token });
+  assert.equal(blocked.status, 409);
+  assert.equal(blocked.body.code, "CMS_PREVIEW_REQUIRED");
+
+  const publicPage = await request(`/api/cms/public${slug}`);
+  assert.equal(publicPage.status, 200);
+  assert.deepEqual(publicPage.body.published, baseline);
 });
 
 test("returns a validated unsaved preview without changing the saved or published document", async () => {

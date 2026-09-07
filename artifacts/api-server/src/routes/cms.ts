@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import { createHash } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { db, cmsPages, users } from "@workspace/db";
@@ -417,6 +418,22 @@ function parseDocument(value: unknown) {
   return cmsDocumentSchema.safeParse(value);
 }
 
+function canonicalizeForHash(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonicalizeForHash);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value)
+        .sort(([left], [right]) => left.localeCompare(right))
+        .map(([key, entry]) => [key, canonicalizeForHash(entry)]),
+    );
+  }
+  return value;
+}
+
+function documentHash(document: CmsDocument) {
+  return createHash("sha256").update(JSON.stringify(canonicalizeForHash(document))).digest("hex");
+}
+
 const router = Router();
 
 router.get("/cms/public/:slug", async (req, res): Promise<void> => {
@@ -443,6 +460,11 @@ router.get("/cms/preview/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "CMS page not found" });
     return;
   }
+  await db.update(cmsPages).set({
+    previewedBy: userId,
+    previewedDraftHash: documentHash(page.draft as CmsDocument),
+    previewedAt: new Date(),
+  }).where(eq(cmsPages.id, page.id));
   res.json({
     slug: page.slug,
     label: page.label,
@@ -469,6 +491,11 @@ router.post("/cms/preview/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "CMS page not found" });
     return;
   }
+  await db.update(cmsPages).set({
+    previewedBy: userId,
+    previewedDraftHash: documentHash(parsedDocument.data),
+    previewedAt: new Date(),
+  }).where(eq(cmsPages.id, page.id));
   res.json({
     slug: page.slug,
     label: page.label,
@@ -525,10 +552,17 @@ router.put("/cms/pages/:slug", async (req, res): Promise<void> => {
     res.status(404).json({ error: "CMS page not found" });
     return;
   }
+  const draftHash = documentHash(document);
+  const preservesPreview = page.previewedBy === userId && page.previewedDraftHash === draftHash;
   const [updated] = await db.update(cmsPages).set({
     draft: document,
     updatedBy: userId,
     updatedAt: new Date(),
+    ...(preservesPreview ? {} : {
+      previewedBy: null,
+      previewedDraftHash: null,
+      previewedAt: null,
+    }),
   }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))).returning();
   res.json(updated);
 });
@@ -542,11 +576,23 @@ router.post("/cms/pages/:slug/publish", async (req, res): Promise<void> => {
     res.status(404).json({ error: "CMS page not found" });
     return;
   }
+  const currentDraftHash = documentHash(page.draft as CmsDocument);
+  if (page.previewedBy !== userId || page.previewedDraftHash !== currentDraftHash) {
+    res.status(409).json({
+      error: "Preview required before publishing",
+      code: "CMS_PREVIEW_REQUIRED",
+      message: "Open and review the current draft preview, then confirm it before publishing.",
+    });
+    return;
+  }
   const [updated] = await db.update(cmsPages).set({
     published: page.draft,
     publishedAt: new Date(),
     updatedBy: userId,
     updatedAt: new Date(),
+    previewedBy: null,
+    previewedDraftHash: null,
+    previewedAt: null,
   }).where(eq(cmsPages.id, page.id)).returning();
   res.json(updated);
 });

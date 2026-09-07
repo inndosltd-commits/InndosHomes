@@ -25,3 +25,4 @@
 - [Mobile release API origin](mobile-release-api-origin.md) — release binaries must use the canonical production API origin; workspace hosts are development-only.
 - [CMS source test runner](cms-source-test-runner.md) — source API integration tests need the workspace TypeScript resolver and ESM-safe path handling.
 - [CMS template migrations](cms-template-migrations.md) — only migrate untouched generic seed drafts; never replace a developer-authored document just because it lacks a newer marker.
+- [CMS preview fingerprints](cms-preview-fingerprints.md) — canonicalize draft JSON before hashing because PostgreSQL JSONB key order can differ after persistence.

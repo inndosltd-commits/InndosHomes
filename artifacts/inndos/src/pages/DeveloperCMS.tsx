@@ -5,6 +5,7 @@ import {
   getGetCmsPageQueryKey,
   getGetPublicCmsPageQueryKey,
   getListCmsPagesQueryKey,
+  useCreateCmsPreview,
   useGetCmsPage,
   useListCmsPages,
   usePublishCmsPage,
@@ -163,6 +164,9 @@ export default function DeveloperCMS() {
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [showComparison, setShowComparison] = useState(false);
+  const [previewedDraftFingerprint, setPreviewedDraftFingerprint] = useState<string | null>(null);
+  const [previewedLiveFingerprint, setPreviewedLiveFingerprint] = useState<string | null>(null);
+  const [confirmedDraftFingerprint, setConfirmedDraftFingerprint] = useState<string | null>(null);
   const [draggingSectionId, setDraggingSectionId] = useState<string | null>(null);
   const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
   const initializedForSlug = useRef<string | null>(null);
@@ -170,6 +174,7 @@ export default function DeveloperCMS() {
   const pagesQuery = useListCmsPages({ query: { queryKey: getListCmsPagesQueryKey(), enabled: !!user && user.role === "developer", retry: false } });
   const pageQuery = useGetCmsPage(apiSlug, { query: { queryKey: getGetCmsPageQueryKey(apiSlug), enabled: !!apiSlug && !!user && user.role === "developer", retry: false } });
   const saveMutation = useUpdateCmsPage();
+  const previewMutation = useCreateCmsPreview();
   const publishMutation = usePublishCmsPage();
   const unpublishMutation = useUnpublishCmsPage();
 
@@ -191,6 +196,9 @@ export default function DeveloperCMS() {
       initializedForSlug.current = selectedSlug;
       setDocument(pageQuery.data.draft);
       setFeedback(null);
+      setPreviewedDraftFingerprint(null);
+      setPreviewedLiveFingerprint(null);
+      setConfirmedDraftFingerprint(null);
     }
   }, [pageQuery.data, selectedSlug]);
 
@@ -259,8 +267,21 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
+  const currentDraftFingerprint = document ? JSON.stringify(document) : null;
+  const currentLiveFingerprint = JSON.stringify(selectedPage?.published ?? null);
+  const previewConfirmed = Boolean(
+    currentDraftFingerprint
+      && previewedDraftFingerprint === currentDraftFingerprint
+      && previewedLiveFingerprint === currentLiveFingerprint
+      && confirmedDraftFingerprint === currentDraftFingerprint,
+  );
   const publish = async () => {
     if (!document || !selectedSlug) return;
+    if (!previewConfirmed) {
+      setShowComparison(true);
+      setFeedback({ type: "error", message: "Preview this exact draft and confirm that you reviewed it before publishing." });
+      return;
+    }
     setFeedback(null);
     try {
       const saved = await saveMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
@@ -288,7 +309,7 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
-  const openDraftPreview = () => {
+  const openDraftPreview = async () => {
     if (!document) return;
     let previewWindow: Window | null = null;
     const origin = window.location.origin;
@@ -304,8 +325,19 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: "The preview could not open. Allow pop-ups for this site and try again." });
       return;
     }
+    try {
+      await previewMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
+      setPreviewedDraftFingerprint(JSON.stringify(document));
+      setPreviewedLiveFingerprint(JSON.stringify(selectedPage?.published ?? null));
+      setConfirmedDraftFingerprint(null);
+      setFeedback({ type: "success", message: "Preview opened. Review it before confirming publication." });
+    } catch (error) {
+      previewWindow.close();
+      window.removeEventListener("message", handlePreviewReady);
+      setFeedback({ type: "error", message: errorMessage(error) });
+    }
   };
-  const isSaving = saveMutation.isPending || publishMutation.isPending || unpublishMutation.isPending;
+  const isSaving = saveMutation.isPending || previewMutation.isPending || publishMutation.isPending || unpublishMutation.isPending;
 
   return (
     <div className="min-h-[100dvh] bg-[#f1efe9] text-[#1b1b1b]">
@@ -353,7 +385,7 @@ export default function DeveloperCMS() {
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowComparison((current) => !current)} disabled={!savedDraft} aria-expanded={showComparison} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-toggle-cms-comparison"><GitCompare className="h-4 w-4" /> {showComparison ? "Hide comparison" : "Compare with live"}</Button>
                     <Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-save-cms-draft">{saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
-                    <Button type="button" onClick={publish} disabled={isSaving} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
+                    <Button type="button" onClick={publish} disabled={isSaving || !previewConfirmed} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
                     {selectedPage?.published && <Button type="button" variant="ghost" onClick={unpublish} disabled={isSaving} className="gap-2 text-[#8b3028]" data-testid="button-unpublish-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Unpublish</Button>}
                   </div>
                 </div>
@@ -411,7 +443,16 @@ export default function DeveloperCMS() {
                   <aside className="xl:sticky xl:top-24 xl:self-start">
                     <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
                     <DraftPreview document={document} />
-                    <button type="button" onClick={openDraftPreview} className="mt-4 flex w-full items-center justify-center gap-2 border border-[#bcb5a9] bg-[#f8f7f2] px-4 py-3 text-sm font-semibold transition-colors hover:bg-[#eeebe3]" data-testid="link-cms-draft-preview"><Eye className="h-4 w-4" /> Open unsaved preview</button>
+                    <button type="button" onClick={openDraftPreview} disabled={isSaving} className="mt-4 flex w-full items-center justify-center gap-2 border border-[#bcb5a9] bg-[#f8f7f2] px-4 py-3 text-sm font-semibold transition-colors hover:bg-[#eeebe3] disabled:cursor-not-allowed disabled:opacity-50" data-testid="link-cms-draft-preview"><Eye className="h-4 w-4" /> {previewMutation.isPending ? "Preparing preview…" : "Open unsaved preview"}</button>
+                    {previewedDraftFingerprint === currentDraftFingerprint && previewedLiveFingerprint === currentLiveFingerprint && currentDraftFingerprint && (
+                      <div className="mt-3 border border-[#a9c4af] bg-[#e8f0e8] p-3 text-xs leading-5 text-[#315a3d]">
+                        <p className="font-bold">Preview opened for this exact draft.</p>
+                        <button type="button" onClick={() => setConfirmedDraftFingerprint(currentDraftFingerprint)} disabled={previewConfirmed} className="mt-2 border border-[#4a765c] bg-[#4a765c] px-3 py-2 font-semibold text-white disabled:cursor-default disabled:opacity-60" data-testid="button-confirm-cms-preview">
+                          {previewConfirmed ? "Preview confirmed" : "I reviewed this preview"}
+                        </button>
+                      </div>
+                    )}
+                    {!previewConfirmed && <p className="mt-3 text-xs leading-5 text-[#8b3028]" data-testid="cms-publish-preview-required">Publishing is locked until this exact draft is previewed and confirmed.</p>}
                     <div className="mt-4 border border-[#d7d2c7] bg-[#e9e6de] p-4 text-xs leading-5 text-[#71695f]"><p className="font-bold text-[#3b3833]">Publishing note</p><p className="mt-1">Publishing replaces the public page immediately. Unpublish restores its existing component fallback.</p></div>
                   </aside>
                 </div>

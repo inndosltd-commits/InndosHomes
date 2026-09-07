@@ -1053,6 +1053,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/CmsPage"
+        "409":
+          description: The current draft has not been previewed and explicitly reviewed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmsPreviewRequiredError"
         "403":
           description: Developer access required
 
@@ -1878,3 +1884,11 @@ components:
       properties:
         draft:
           $ref: "#/components/schemas/CmsDocument"
+
+    CmsPreviewRequiredError:
+      type: object
+      required: [error, code, message]
+      properties:
+        error: { type: string }
+        code: { type: string, enum: [CMS_PREVIEW_REQUIRED] }
+        message: { type: string }

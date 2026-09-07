@@ -11,6 +11,9 @@ export const cmsPages = pgTable("cms_pages", {
   updatedBy: varchar("updated_by"),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   publishedAt: timestamp("published_at", { withTimezone: true }),
+  previewedBy: varchar("previewed_by"),
+  previewedDraftHash: varchar("previewed_draft_hash", { length: 128 }),
+  previewedAt: timestamp("previewed_at", { withTimezone: true }),
 });
 
 export type CmsPage = typeof cmsPages.$inferSelect;
