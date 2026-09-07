@@ -93,7 +93,7 @@ function CmsReferenceItem({
         <span className="block truncate text-xs font-semibold text-[#4a453e] group-hover:text-[#1b1b1b]">{label}</span>
         <span className="mt-0.5 block truncate text-[10px] text-[#938b7f]">{description}</span>
       </span>
-      <span className="shrink-0 rounded-full border border-[#d7d2c7] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#8a8378]">{status}</span>
+      <span className="shrink-0 rounded-full border border-[#d7d2c7] px-2 py-0.5 font-sans text-[9px] uppercase tracking-[0.08em] text-[#8a8378]">{status}</span>
     </>
   );
   const className = `group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? "bg-[#f8f7f2] shadow-sm" : "hover:bg-[#f8f7f2]"}`;
@@ -292,7 +292,7 @@ function DraftPreview({ document }: { document: CmsDocument }) {
   return (
     <div className="overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]">
       <div className="flex items-center justify-between border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-2">
-        <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.18em] text-[#746e63]"><Eye className="h-3.5 w-3.5" /> Draft preview</div>
+        <div className="flex items-center gap-2 font-sans text-[10px] uppercase tracking-[0.18em] text-[#746e63]"><Eye className="h-3.5 w-3.5" /> Draft preview</div>
         <div className="flex items-center gap-1 text-[#746e63]"><Monitor className="h-3.5 w-3.5" /><Smartphone className="h-3.5 w-3.5" /></div>
       </div>
       <div style={{ backgroundColor: document.backgroundColor, color: document.textColor }}>
@@ -300,7 +300,7 @@ function DraftPreview({ document }: { document: CmsDocument }) {
           <div className="px-6 py-24 text-center text-sm opacity-60">Add a visible section to see the page take shape.</div>
         ) : visibleSections.map((section) => (
           <div key={section.id} className="border-b px-6 py-10" style={{ backgroundColor: section.backgroundColor || document.backgroundColor, color: section.textColor || document.textColor }}>
-            <p className="mb-3 font-mono text-[9px] uppercase tracking-[0.18em]" style={{ color: section.accentColor || document.accentColor }}>{section.eyebrow || section.type}</p>
+            <p className="mb-3 font-sans text-[9px] uppercase tracking-[0.18em]" style={{ color: section.accentColor || document.accentColor }}>{section.eyebrow || section.type}</p>
             <h3 className={`${section.type === "hero" ? "text-4xl" : "text-2xl"} font-black leading-none tracking-[-0.04em]`}>{section.title || "Untitled section"}</h3>
             {section.body && <p className="mt-4 max-w-md text-sm leading-6 opacity-70">{section.body}</p>}
             {section.items.length > 0 && <div className="mt-5 grid gap-2">{section.items.slice(0, 3).map((item, index) => <div key={`${section.id}-preview-item-${index}`} className="border-t pt-2 text-xs" style={{ borderColor: `${section.textColor || document.textColor}33` }}><strong>{item.title}</strong><span className="ml-2 opacity-65">{item.body}</span></div>)}</div>}
@@ -339,7 +339,7 @@ function CmsComparison({
             Review the last saved draft against the version currently on the public website. Section markers show what will be added, removed, or changed.
           </p>
         </div>
-        <div className="flex shrink-0 flex-wrap gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.12em]">
+        <div className="flex shrink-0 flex-wrap gap-2 font-sans text-[9px] font-bold uppercase tracking-[0.12em]">
           <span className="border border-[#9bc5a8] bg-[#e8f3ea] px-2 py-1 text-[#315a3d]">{comparison.added} added</span>
           <span className="border border-[#d7b1a8] bg-[#f8e9e4] px-2 py-1 text-[#6e2c25]">{comparison.removed} removed</span>
           <span className="border border-[#d6bd75] bg-[#fff6d8] px-2 py-1 text-[#6a5214]">{comparison.changed} changed</span>
@@ -348,14 +348,14 @@ function CmsComparison({
       <div className="px-5 py-5 md:px-6">
         {!published ? (
           <div className="border border-dashed border-[#bcb5a9] bg-[#f8f7f2] px-6 py-10 text-center" data-testid="cms-comparison-draft-only">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#81796e]">Draft only</p>
+            <p className="font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#81796e]">Draft only</p>
             <h4 className="mt-2 text-xl font-black tracking-[-0.03em]">Nothing is published yet.</h4>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#71695f]">This page has no live version to compare. The draft on the left is ready for review and will become public when you publish it.</p>
           </div>
         ) : (
           <>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#81796e]">
+              <div className="flex flex-wrap items-center gap-3 font-sans text-[10px] uppercase tracking-[0.16em] text-[#81796e]">
                 <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#d6a72d]" /> Changed</span>
                 <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#6eaa7c]" /> Added</span>
                 <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#b45d4e]" /> Removed</span>
@@ -366,7 +366,7 @@ function CmsComparison({
             <div className="grid items-start gap-5 lg:grid-cols-2">
               <article className="min-w-0 overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2]" data-testid="cms-comparison-draft">
                 <div className="flex items-center justify-between gap-3 border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-3">
-                  <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5e574e]">Saved draft</p><p className="mt-1 text-xs text-[#81796e]">Not public until published</p></div>
+                  <div><p className="font-sans text-[10px] font-bold uppercase tracking-[0.18em] text-[#5e574e]">Saved draft</p><p className="mt-1 text-xs text-[#81796e]">Not public until published</p></div>
                   <Eye className="h-4 w-4 text-[#81796e]" />
                 </div>
                 <div className="max-h-[900px] overflow-y-auto">
@@ -375,7 +375,7 @@ function CmsComparison({
               </article>
               <article className="min-w-0 overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2]" data-testid="cms-comparison-live">
                 <div className="flex items-center justify-between gap-3 border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-3">
-                  <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#4a765c]">Currently live</p><p className="mt-1 text-xs text-[#81796e]">Published version</p></div>
+                  <div><p className="font-sans text-[10px] font-bold uppercase tracking-[0.18em] text-[#4a765c]">Currently live</p><p className="mt-1 text-xs text-[#81796e]">Published version</p></div>
                   <span className="h-2 w-2 rounded-full bg-[#4a765c]" title="Published" />
                 </div>
                 <div className="max-h-[900px] overflow-y-auto">
@@ -648,7 +648,7 @@ export default function DeveloperCMS() {
         <div className="flex min-h-16 items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-2" data-testid="link-cms-logo"><BrandWordmark /></Link>
-            <span className="hidden border-l border-[#d7d2c7] pl-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
+            <span className="hidden border-l border-[#d7d2c7] pl-4 font-sans text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs text-[#6f685e] sm:inline">{user.name}</span>
@@ -660,7 +660,7 @@ export default function DeveloperCMS() {
         <aside className="relative w-full shrink-0 border-b border-[#d7d2c7] bg-[#e9e6de] lg:w-[var(--cms-sidebar-width)] lg:border-b-0 lg:border-r" style={{ "--cms-sidebar-width": `${sidebarWidth}px` } as React.CSSProperties}>
           <CmsResizeHandle target="sidebar" value={sidebarWidth} min={220} max={440} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
           <div className="border-b border-[#d7d2c7] p-5 md:p-6">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Website control room</p>
+            <p className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Website control room</p>
             <h1 className="mt-2 text-2xl font-black tracking-[-0.05em]">Site map</h1>
             <p className="mt-2 max-w-xs text-xs leading-5 text-[#71695f]">Organize the public experience and keep every dashboard surface easy to find.</p>
           </div>
@@ -689,7 +689,7 @@ export default function DeveloperCMS() {
                     <FileText className={`h-4 w-4 shrink-0 ${active ? "text-[#1b1b1b]" : "text-[#81796e]"}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-bold text-[#3f3a34]">{page.label}</span>
-                      <span className="mt-0.5 block truncate font-mono text-[10px] text-[#8a8378]">{page.slug === "/" ? "/" : page.slug}</span>
+                      <span className="mt-0.5 block truncate font-sans text-[10px] text-[#8a8378]">{page.slug === "/" ? "/" : page.slug}</span>
                     </span>
                     <span className={`h-2 w-2 shrink-0 rounded-full ${page.published ? "bg-[#4a765c]" : "border border-[#a59d91]"}`} title={page.published ? "Published" : "Draft only"} />
                   </button>
@@ -731,7 +731,7 @@ export default function DeveloperCMS() {
             ) : (
               <>
                 <div className="mb-8 flex flex-col justify-between gap-5 border-b border-[#d7d2c7] pb-7 md:flex-row md:items-end">
-                  <div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Editing / {selectedPage?.label ?? selectedSlug}</p><h2 className="mt-2 text-4xl font-black tracking-[-0.06em]">Shape the public page.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#71695f]">Build the story, tune the signal, then publish when the draft is ready.</p></div>
+                  <div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Editing / {selectedPage?.label ?? selectedSlug}</p><h2 className="mt-2 text-4xl font-black tracking-[-0.06em]">Shape the public page.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#71695f]">Build the story, tune the signal, then publish when the draft is ready.</p></div>
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowComparison((current) => !current)} disabled={!savedDraft} aria-expanded={showComparison} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-toggle-cms-comparison"><GitCompare className="h-4 w-4" /> {showComparison ? "Hide comparison" : "Compare with live"}</Button>
                     <Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-save-cms-draft">{saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
@@ -750,12 +750,12 @@ export default function DeveloperCMS() {
                         <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Page title<Input value={document.pageTitle} onChange={(event) => updateDocument("pageTitle", event.target.value)} className={`${panelInput} text-base font-semibold`} data-testid="input-cms-page-title" /></label>
                         <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Meta description<Textarea value={document.metaDescription} onChange={(event) => updateDocument("metaDescription", event.target.value)} className={`${panelInput} min-h-20`} data-testid="textarea-cms-meta-description" /></label>
                         <div className="grid grid-cols-3 gap-3">
-                          {(["backgroundColor", "textColor", "accentColor"] as const).map((key) => <label key={key} className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">{key.replace("Color", "")}<div className="flex h-10 items-center gap-2 border border-[#d7d2c7] bg-[#fbfaf6] px-2"><input type="color" value={document[key]} onChange={(event) => updateDocument(key, event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent p-0" data-testid={`input-cms-${key}`} /><span className="font-mono text-[10px] font-normal normal-case tracking-normal text-[#777168]">{document[key]}</span></div></label>)}
+                          {(["backgroundColor", "textColor", "accentColor"] as const).map((key) => <label key={key} className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">{key.replace("Color", "")}<div className="flex h-10 items-center gap-2 border border-[#d7d2c7] bg-[#fbfaf6] px-2"><input type="color" value={document[key]} onChange={(event) => updateDocument(key, event.target.value)} className="h-7 w-8 cursor-pointer border-0 bg-transparent p-0" data-testid={`input-cms-${key}`} /><span className="font-sans text-[10px] font-normal normal-case tracking-normal text-[#777168]">{document[key]}</span></div></label>)}
                         </div>
                       </div>
                     </section>
                      <section>
-                       <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex flex-wrap justify-end gap-2">{selectedSlug === "/" ? <><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-map-search")} data-testid="button-add-home-map-section"><Plus className="h-3.5 w-3.5" /> Map & search</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-process")} data-testid="button-add-home-process-section"><Plus className="h-3.5 w-3.5" /> Process</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-property-collection")} data-testid="button-add-home-collection-section"><Plus className="h-3.5 w-3.5" /> Listing collection</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-bnb-hotels")} data-testid="button-add-home-bnb-section"><Plus className="h-3.5 w-3.5" /> B&B & Hotels</Button></> : <><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button>{selectedSlug === "/about" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("about-offerings")} data-testid="button-add-about-offerings-section"><Plus className="h-3.5 w-3.5" /> Offerings</Button>}{selectedSlug === "/contact" && <><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-details")} data-testid="button-add-contact-details-section"><Plus className="h-3.5 w-3.5" /> Contact details</Button><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-form")} data-testid="button-add-contact-form-section"><Plus className="h-3.5 w-3.5" /> Contact form</Button></>}{selectedSlug === "/pricing" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("pricing-plans")} data-testid="button-add-pricing-plans-section"><Plus className="h-3.5 w-3.5" /> Pricing plans</Button>}{selectedSlug === "/bnb" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("bnb-directory")} data-testid="button-add-bnb-directory-section"><Plus className="h-3.5 w-3.5" /> Live directory</Button>}</>}</div></div>
+                       <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex flex-wrap justify-end gap-2">{selectedSlug === "/" ? <><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-map-search")} data-testid="button-add-home-map-section"><Plus className="h-3.5 w-3.5" /> Map & search</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-process")} data-testid="button-add-home-process-section"><Plus className="h-3.5 w-3.5" /> Process</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-property-collection")} data-testid="button-add-home-collection-section"><Plus className="h-3.5 w-3.5" /> Listing collection</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-bnb-hotels")} data-testid="button-add-home-bnb-section"><Plus className="h-3.5 w-3.5" /> B&B & Hotels</Button></> : <><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button>{selectedSlug === "/about" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("about-offerings")} data-testid="button-add-about-offerings-section"><Plus className="h-3.5 w-3.5" /> Offerings</Button>}{selectedSlug === "/contact" && <><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-details")} data-testid="button-add-contact-details-section"><Plus className="h-3.5 w-3.5" /> Contact details</Button><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-form")} data-testid="button-add-contact-form-section"><Plus className="h-3.5 w-3.5" /> Contact form</Button></>}{selectedSlug === "/pricing" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("pricing-plans")} data-testid="button-add-pricing-plans-section"><Plus className="h-3.5 w-3.5" /> Pricing plans</Button>}{selectedSlug === "/bnb" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("bnb-directory")} data-testid="button-add-bnb-directory-section"><Plus className="h-3.5 w-3.5" /> Live directory</Button>}</>}</div></div>
                       <div className="space-y-4">
                         {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => (
                           <div
@@ -793,7 +793,7 @@ export default function DeveloperCMS() {
                   </div>
                   <CmsResizeHandle target="preview" value={previewWidth} min={300} max={680} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
                   <aside className="xl:sticky xl:top-24 xl:self-start">
-                    <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
+                    <div className="mb-3 flex items-center justify-between"><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-sans text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
                      <div className="max-h-[720px] overflow-y-auto border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]" data-testid="cms-live-composition-preview">
                        <CmsPreviewRenderer slug={`${apiSlug}-draft-composition`} label={selectedPage?.label ?? selectedSlug} document={document} includeChrome={false} previewMode />
                      </div>
