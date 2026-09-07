@@ -309,6 +309,7 @@ export default function DeveloperCMS() {
                   <aside className="xl:sticky xl:top-24 xl:self-start">
                     <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
                     <DraftPreview document={document} />
+                    <a href={`#/developer/cms/preview/${apiSlug}`} target="_blank" rel="noreferrer" className="mt-4 flex items-center justify-center gap-2 border border-[#bcb5a9] bg-[#f8f7f2] px-4 py-3 text-sm font-semibold transition-colors hover:bg-[#eeebe3]" data-testid="link-cms-draft-preview"><Eye className="h-4 w-4" /> Open full draft preview</a>
                     <div className="mt-4 border border-[#d7d2c7] bg-[#e9e6de] p-4 text-xs leading-5 text-[#71695f]"><p className="font-bold text-[#3b3833]">Publishing note</p><p className="mt-1">Publishing replaces the public page immediately. Unpublish restores its existing component fallback.</p></div>
                   </aside>
                 </div>

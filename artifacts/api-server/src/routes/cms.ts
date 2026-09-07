@@ -434,6 +434,23 @@ router.get("/cms/public/:slug", async (req, res): Promise<void> => {
   res.json(page);
 });
 
+router.get("/cms/preview/:slug", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const slug = slugFromRequest(req);
+  const page = await ensurePage(slug, userId);
+  if (!page) {
+    res.status(404).json({ error: "CMS page not found" });
+    return;
+  }
+  res.json({
+    slug: page.slug,
+    label: page.label,
+    draft: page.draft,
+    updatedAt: page.updatedAt,
+  });
+});
+
 router.get("/cms/pages", async (req, res): Promise<void> => {
   const userId = await requireDeveloper(req, res);
   if (!userId) return;

@@ -22,6 +22,7 @@ import AdminAnalytics from "@/pages/AdminAnalytics";
 import AdminNotifications from "@/pages/AdminNotifications";
 import ListerProfile from "@/pages/ListerProfile";
 import DeveloperCMS from "@/pages/DeveloperCMS";
+import DeveloperCMSPreview from "@/pages/DeveloperCMSPreview";
 import { AuthProvider } from "./lib/auth";
 import { CurrencyProvider } from "./lib/currency";
 import { LanguageProvider } from "./lib/language";
@@ -77,6 +78,7 @@ function Router() {
       <Route path="/admin/analytics" component={AdminAnalytics}/>
       <Route path="/admin/notifications" component={AdminNotifications}/>
       <Route path="/developer/cms" component={DeveloperCMS}/>
+      <Route path="/developer/cms/preview/:slug" component={DeveloperCMSPreview}/>
       <Route component={NotFound} />
     </Switch>
   );

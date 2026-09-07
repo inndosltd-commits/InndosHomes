@@ -278,17 +278,17 @@ function SectionBlock({ section, document }: { section: CmsSection; document: Cm
   );
 }
 
-export function CmsPublicRenderer({ page }: { page: CmsPublicPage }) {
-  const document = page.published;
+function CmsDocumentRenderer({ slug, label, document }: { slug: string; label: string; document: CmsDocument }) {
   useEffect(() => {
-    if (!document) return;
-    window.document.title = document.pageTitle || page.label;
+    window.document.title = document.pageTitle || label;
     const description = window.document.querySelector('meta[name="description"]');
-    if (description) description.setAttribute("content", document.metaDescription || "");
-  }, [document, page.label]);
-  if (!document) return null;
+    if (description) {
+      description.setAttribute("content", document.metaDescription || "");
+    }
+  }, [document, label]);
+
   return (
-    <div className="min-h-screen" style={{ backgroundColor: document.backgroundColor, color: document.textColor }} data-testid={`cms-public-page-${page.slug}`}>
+    <div className="min-h-screen" style={{ backgroundColor: document.backgroundColor, color: document.textColor }} data-testid={`cms-public-page-${slug}`}>
       <Navbar />
       <main>
         {document.sections.filter((section) => section.visible).map((section) => (
@@ -298,4 +298,13 @@ export function CmsPublicRenderer({ page }: { page: CmsPublicPage }) {
       <Footer />
     </div>
   );
+}
+
+export function CmsPublicRenderer({ page }: { page: CmsPublicPage }) {
+  if (!page.published) return null;
+  return <CmsDocumentRenderer slug={page.slug} label={page.label} document={page.published} />;
+}
+
+export function CmsPreviewRenderer({ slug, label, document }: { slug: string; label: string; document: CmsDocument }) {
+  return <CmsDocumentRenderer slug={slug} label={label} document={document} />;
 }

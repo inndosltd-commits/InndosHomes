@@ -131,7 +131,7 @@ async function mockCmsApi(page: Page) {
   let failNextSave = false;
   const saveRequests: CmsDocument[] = [];
 
-  await page.route("**/api/**", async (route) => {
+  await page.context().route("**/api/**", async (route) => {
     const request = route.request();
     const { pathname } = new URL(request.url());
 
@@ -162,6 +162,16 @@ async function mockCmsApi(page: Page) {
       saveRequests.push(structuredClone(body.draft!));
       cmsPage = { ...cmsPage, draft: structuredClone(body.draft!) };
       await respond(route, cmsPage);
+      return;
+    }
+
+    if (pathname === "/api/cms/preview/contact" && request.method() === "GET") {
+      await respond(route, {
+        slug: cmsPage.slug,
+        label: cmsPage.label,
+        draft: structuredClone(cmsPage.draft),
+        updatedAt: "2026-09-04T00:00:00.000Z",
+      });
       return;
     }
 
@@ -232,6 +242,21 @@ function liveStatus(page: Page) {
 }
 
 test.describe("Developer CMS editor", () => {
+  test("opens a protected full-page preview of the saved draft", async ({ page, context }) => {
+    await mockCmsApi(page);
+    await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
+    await page.goto("/#/developer/cms");
+
+    const previewPagePromise = context.waitForEvent("page");
+    await page.getByTestId("link-cms-draft-preview").click();
+    const previewPage = await previewPagePromise;
+    await previewPage.waitForLoadState();
+
+    await expect(previewPage.getByText("Contact · not public")).toBeVisible();
+    await expect(previewPage.getByRole("heading", { name: "We are here to help." })).toBeVisible();
+    await expect(previewPage.getByTestId("link-back-to-cms-editor")).toBeVisible();
+  });
+
   test("edits, saves, publishes, and unpublishes a page through the browser", async ({ page }) => {
     const api = await mockCmsApi(page);
     await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));

@@ -97,6 +97,7 @@ describe("CMS editor access control", () => {
   const editorRoutes = [
     { method: "GET", path: "/api/cms/pages" },
     { method: "GET", path: `/api/cms/pages${slug}` },
+    { method: "GET", path: `/api/cms/preview${slug}` },
     { method: "PUT", path: `/api/cms/pages${slug}`, body: { draft: document } },
     { method: "POST", path: `/api/cms/pages${slug}/publish` },
     { method: "POST", path: `/api/cms/pages${slug}/unpublish` },
@@ -154,6 +155,39 @@ test("lets a developer save, publish, and unpublish a page", async () => {
 
   const hiddenAgain = await request(`/api/cms/public${slug}`);
   assert.equal(hiddenAgain.status, 404);
+});
+
+test("returns the saved draft for a developer preview without changing published content", async () => {
+  const token = signToken(developerId);
+  const publishedDocument = structuredClone(document);
+  const save = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: publishedDocument },
+  });
+  assert.equal(save.status, 200);
+
+  const publish = await request(`/api/cms/pages${slug}/publish`, { method: "POST", token });
+  assert.equal(publish.status, 200);
+
+  const draftDocument = structuredClone(document);
+  draftDocument.pageTitle = "Preview-only draft";
+  draftDocument.sections[0]!.title = "This is not public yet";
+  const update = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: draftDocument },
+  });
+  assert.equal(update.status, 200);
+
+  const preview = await request(`/api/cms/preview${slug}`, { token });
+  assert.equal(preview.status, 200);
+  assert.equal("published" in preview.body, false);
+  assert.deepEqual(preview.body.draft, draftDocument);
+
+  const publicPage = await request(`/api/cms/public${slug}`);
+  assert.equal(publicPage.status, 200);
+  assert.deepEqual(publicPage.body.published, publishedDocument);
 });
 
 test("rejects malformed documents without replacing the existing draft", async () => {

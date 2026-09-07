@@ -22,6 +22,7 @@ import type {
   BookedRange,
   Booking,
   CmsPage,
+  CmsPreviewPage,
   CmsPublicPage,
   CreateBookingInput,
   CreatePropertyInput,
@@ -3306,6 +3307,93 @@ export function useGetPublicCmsPage<
   },
 ): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getGetPublicCmsPageQueryOptions(slug, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Get a developer-only preview of a website page draft
+ */
+export const getGetCmsPreviewUrl = (slug: string) => {
+  return `/api/cms/preview/${slug}`;
+};
+
+export const getCmsPreview = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPreviewPage> => {
+  return customFetch<CmsPreviewPage>(getGetCmsPreviewUrl(slug), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetCmsPreviewQueryKey = (slug: string) => {
+  return [`/api/cms/preview/${slug}`] as const;
+};
+
+export const getGetCmsPreviewQueryOptions = <
+  TData = Awaited<ReturnType<typeof getCmsPreview>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCmsPreview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetCmsPreviewQueryKey(slug);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getCmsPreview>>> = ({
+    signal,
+  }) => getCmsPreview(slug, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!slug,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getCmsPreview>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetCmsPreviewQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getCmsPreview>>
+>;
+export type GetCmsPreviewQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a developer-only preview of a website page draft
+ */
+
+export function useGetCmsPreview<
+  TData = Awaited<ReturnType<typeof getCmsPreview>>,
+  TError = ErrorType<void>,
+>(
+  slug: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getCmsPreview>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetCmsPreviewQueryOptions(slug, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

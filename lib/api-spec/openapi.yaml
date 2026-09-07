@@ -902,6 +902,34 @@ paths:
         "404":
           description: No published CMS page
 
+  /cms/preview/{slug}:
+    get:
+      operationId: getCmsPreview
+      tags: [cms]
+      summary: Get a developer-only preview of a website page draft
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Page slug without the leading slash, or home for the homepage
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Website page draft for preview
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmsPreviewPage"
+        "401":
+          description: Authentication required
+        "403":
+          description: Developer access required
+        "404":
+          description: CMS page not found
+
   /cms/pages:
     get:
       operationId: listCmsPages
@@ -1779,6 +1807,18 @@ components:
         published:
           $ref: "#/components/schemas/CmsDocument"
         publishedAt:
+          type: string
+          format: date-time
+
+    CmsPreviewPage:
+      type: object
+      required: [slug, label, draft, updatedAt]
+      properties:
+        slug: { type: string }
+        label: { type: string }
+        draft:
+          $ref: "#/components/schemas/CmsDocument"
+        updatedAt:
           type: string
           format: date-time
 
