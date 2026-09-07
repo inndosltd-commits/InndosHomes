@@ -223,7 +223,9 @@ function CmsHomeSearch({ section, document }: { section: CmsSection; document: C
           </div>}
         </div>
       </div>
-      <PropertyMap properties={filteredProperties} userLocation={userLocation} onMapLoad={onMapLoad} />
+      <div className="absolute inset-0 z-0">
+        <PropertyMap properties={filteredProperties} userLocation={userLocation} onMapLoad={onMapLoad} />
+      </div>
       <div className="absolute bottom-6 left-5 z-10 max-w-md border border-white/50 bg-white/95 p-5 shadow-lg md:left-10">
         {section.eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.24em]" style={{ color: accent }}>{section.eyebrow}</p>}
         <h1 className="text-3xl font-black tracking-[-0.05em] md:text-5xl">{section.title}</h1>
