@@ -63,7 +63,9 @@ function CmsResizeHandle({
       aria-label={`Resize ${target === "sidebar" ? "page list" : "live composition"} panel`}
       onPointerDown={(event) => onStart(event, target)}
       onKeyDown={(event) => onKeyDown(event, target)}
-      className="group absolute inset-y-0 right-0 z-20 hidden w-3 translate-x-1/2 cursor-col-resize items-center justify-center outline-none lg:flex"
+      className={target === "sidebar"
+        ? "group absolute inset-y-0 right-0 z-20 hidden w-3 translate-x-1/2 cursor-col-resize items-center justify-center outline-none lg:flex"
+        : "group relative z-20 hidden h-full w-3 cursor-col-resize items-center justify-center outline-none xl:flex"}
       data-testid={`cms-resize-handle-${target}`}
     >
       <span className="flex h-full w-px items-center justify-center bg-[#c8c1b5] transition-colors group-hover:bg-[#1b1b1b] group-focus-visible:bg-[#1b1b1b]">
@@ -479,17 +481,17 @@ export default function DeveloperCMS() {
       else setPreviewWidth(clampResize(activeResize.startValue - delta, 300, 680));
     };
     const stopResize = () => setActiveResize(null);
-    document.addEventListener("pointermove", handlePointerMove);
-    document.addEventListener("pointerup", stopResize);
-    document.addEventListener("pointercancel", stopResize);
-    document.body.style.cursor = "col-resize";
-    document.body.style.userSelect = "none";
+    window.document.addEventListener("pointermove", handlePointerMove);
+    window.document.addEventListener("pointerup", stopResize);
+    window.document.addEventListener("pointercancel", stopResize);
+    window.document.body.style.cursor = "col-resize";
+    window.document.body.style.userSelect = "none";
     return () => {
-      document.removeEventListener("pointermove", handlePointerMove);
-      document.removeEventListener("pointerup", stopResize);
-      document.removeEventListener("pointercancel", stopResize);
-      document.body.style.cursor = "";
-      document.body.style.userSelect = "";
+      window.document.removeEventListener("pointermove", handlePointerMove);
+      window.document.removeEventListener("pointerup", stopResize);
+      window.document.removeEventListener("pointercancel", stopResize);
+      window.document.body.style.cursor = "";
+      window.document.body.style.userSelect = "";
     };
   }, [activeResize]);
 
