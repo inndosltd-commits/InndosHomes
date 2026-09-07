@@ -3908,3 +3908,87 @@ export const useUnpublishCmsPage = <
 > => {
   return useMutation(getUnpublishCmsPageMutationOptions(options));
 };
+
+/**
+ * @summary Restore the website page version that was live before the last publish
+ */
+export const getRestoreCmsPageUrl = (slug: string) => {
+  return `/api/cms/pages/${slug}/restore`;
+};
+
+export const restoreCmsPage = async (
+  slug: string,
+  options?: RequestInit,
+): Promise<CmsPage> => {
+  return customFetch<CmsPage>(getRestoreCmsPageUrl(slug), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRestoreCmsPageMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof restoreCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  const mutationKey = ["restoreCmsPage"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof restoreCmsPage>>,
+    { slug: string }
+  > = (props) => {
+    const { slug } = props ?? {};
+
+    return restoreCmsPage(slug, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RestoreCmsPageMutationResult = NonNullable<
+  Awaited<ReturnType<typeof restoreCmsPage>>
+>;
+
+export type RestoreCmsPageMutationError = ErrorType<void>;
+
+/**
+ * @summary Restore the website page version that was live before the last publish
+ */
+export const useRestoreCmsPage = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof restoreCmsPage>>,
+    TError,
+    { slug: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof restoreCmsPage>>,
+  TError,
+  { slug: string },
+  TContext
+> => {
+  return useMutation(getRestoreCmsPageMutationOptions(options));
+};

@@ -1083,6 +1083,31 @@ paths:
               schema:
                 $ref: "#/components/schemas/CmsPage"
 
+  /cms/pages/{slug}/restore:
+    post:
+      operationId: restoreCmsPage
+      tags: [cms]
+      summary: Restore the website page version that was live before the last publish
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Website page restored to its previous published version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmsPage"
+        "409":
+          description: No previous published version is available to restore
+        "403":
+          description: Developer access required
+
 components:
   securitySchemes:
     bearerAuth:
@@ -1876,7 +1901,7 @@ components:
 
     CmsPage:
       type: object
-      required: [slug, label, draft, published, publishedAt, updatedAt]
+      required: [slug, label, draft, published, publishedBackup, publishedAt, publishedBackupAt, updatedAt]
       properties:
         slug: { type: string }
         label: { type: string }
@@ -1886,7 +1911,15 @@ components:
           allOf:
             - $ref: "#/components/schemas/CmsDocument"
           nullable: true
+        publishedBackup:
+          allOf:
+            - $ref: "#/components/schemas/CmsDocument"
+          nullable: true
         publishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        publishedBackupAt:
           type: string
           format: date-time
           nullable: true

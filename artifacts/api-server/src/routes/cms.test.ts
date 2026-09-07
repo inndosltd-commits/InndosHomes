@@ -71,6 +71,8 @@ before(async () => {
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_by VARCHAR`);
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_draft_hash VARCHAR(128)`);
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS previewed_at TIMESTAMPTZ`);
+  await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup JSONB`);
+  await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup_at TIMESTAMPTZ`);
   [originalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
   await db.insert(users).values([
@@ -120,6 +122,12 @@ describe("CMS editor access control", () => {
       const response = await request(route.path, { ...route, token });
       assert.equal(response.status, 403, `${route.method} ${route.path}`);
     }
+  });
+
+  test("rejects restore access for unauthenticated users and non-developers", async () => {
+    const route = { method: "POST", path: `/api/cms/pages${slug}/restore` };
+    assert.equal((await request(route.path, route)).status, 401);
+    assert.equal((await request(route.path, { ...route, token: signToken(adminId) })).status, 403);
   });
 });
 
@@ -247,6 +255,36 @@ test("requires a fresh preview after the draft changes", async () => {
   const publicPage = await request(`/api/cms/public${slug}`);
   assert.equal(publicPage.status, 200);
   assert.deepEqual(publicPage.body.published, baseline);
+});
+
+test("restores the previous published version and keeps the replaced version as the next restore option", async () => {
+  const token = signToken(developerId);
+  const previous = structuredClone(document);
+  previous.pageTitle = "Previous published design";
+  const current = structuredClone(document);
+  current.pageTitle = "Current published design";
+
+  for (const draft of [previous, current]) {
+    const save = await request(`/api/cms/pages${slug}`, { method: "PUT", token, body: { draft } });
+    assert.equal(save.status, 200);
+    const preview = await request(`/api/cms/preview${slug}`, { method: "POST", token, body: { draft } });
+    assert.equal(preview.status, 200);
+    const publish = await request(`/api/cms/pages${slug}/publish`, { method: "POST", token });
+    assert.equal(publish.status, 200);
+  }
+
+  const beforeRestore = await request(`/api/cms/pages${slug}`, { token });
+  assert.equal(beforeRestore.body.published.pageTitle, "Current published design");
+  assert.equal(beforeRestore.body.publishedBackup.pageTitle, "Previous published design");
+
+  const restore = await request(`/api/cms/pages${slug}/restore`, { method: "POST", token });
+  assert.equal(restore.status, 200);
+  assert.equal(restore.body.draft.pageTitle, "Previous published design");
+  assert.equal(restore.body.published.pageTitle, "Previous published design");
+  assert.equal(restore.body.publishedBackup.pageTitle, "Current published design");
+
+  const publicPage = await request(`/api/cms/public${slug}`);
+  assert.equal(publicPage.body.published.pageTitle, "Previous published design");
 });
 
 test("returns a validated unsaved preview without changing the saved or published document", async () => {

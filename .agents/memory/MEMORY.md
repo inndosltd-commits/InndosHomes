@@ -27,3 +27,4 @@
 - [CMS template migrations](cms-template-migrations.md) — only migrate untouched generic seed drafts; never replace a developer-authored document just because it lacks a newer marker.
 - [CMS preview fingerprints](cms-preview-fingerprints.md) — canonicalize draft JSON before hashing because PostgreSQL JSONB key order can differ after persistence.
 - [CMS Home runtime composition](cms-home-runtime.md) — Home blocks share live search-filtered data; component-specific copy and limits stay editable.
+- [CMS publish restore snapshots](cms-publish-restore.md) — publishing keeps one reversible prior version; restore swaps the current version into that snapshot slot.

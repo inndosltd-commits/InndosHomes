@@ -596,7 +596,9 @@ router.get("/cms/pages", async (req, res): Promise<void> => {
       label: page.label,
       draft: ensured?.draft ?? defaultDocument(page.slug),
       published: ensured?.published ?? null,
+      publishedBackup: ensured?.publishedBackup ?? null,
       publishedAt: ensured?.publishedAt ?? null,
+      publishedBackupAt: ensured?.publishedBackupAt ?? null,
       updatedAt: ensured?.updatedAt ?? null,
     };
   }));
@@ -668,13 +670,48 @@ router.post("/cms/pages/:slug/publish", async (req, res): Promise<void> => {
   }
   const [updated] = await db.update(cmsPages).set({
     published: page.draft,
+    publishedBackup: page.published,
     publishedAt: new Date(),
+    publishedBackupAt: page.publishedAt,
     updatedBy: userId,
     updatedAt: new Date(),
     previewedBy: null,
     previewedDraftHash: null,
     previewedAt: null,
   }).where(eq(cmsPages.id, page.id)).returning();
+  res.json(updated);
+});
+
+router.post("/cms/pages/:slug/restore", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const slug = slugFromRequest(req);
+  const page = await ensurePage(slug, userId);
+  if (!page) {
+    res.status(404).json({ error: "CMS page not found" });
+    return;
+  }
+  if (!page.publishedBackup) {
+    res.status(409).json({
+      error: "No previous published version",
+      code: "CMS_RESTORE_UNAVAILABLE",
+      message: "This page has no previous published version to restore.",
+    });
+    return;
+  }
+  const now = new Date();
+  const [updated] = await db.update(cmsPages).set({
+    draft: page.publishedBackup,
+    published: page.publishedBackup,
+    publishedBackup: page.published,
+    publishedAt: page.publishedBackupAt ?? now,
+    publishedBackupAt: page.publishedAt,
+    updatedBy: userId,
+    updatedAt: now,
+    previewedBy: null,
+    previewedDraftHash: null,
+    previewedAt: null,
+  }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))).returning();
   res.json(updated);
 });
 

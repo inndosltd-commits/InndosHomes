@@ -619,7 +619,9 @@ export interface CmsPage {
   label: string;
   draft: CmsDocument;
   published: CmsDocument | null;
+  publishedBackup: CmsDocument | null;
   publishedAt: string | null;
+  publishedBackupAt: string | null;
   updatedAt: string;
 }
 

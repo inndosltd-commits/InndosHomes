@@ -9,6 +9,7 @@ import {
   useGetCmsPage,
   useListCmsPages,
   usePublishCmsPage,
+  useRestoreCmsPage,
   useUnpublishCmsPage,
   useUpdateCmsPage,
 } from "@workspace/api-client-react";
@@ -225,6 +226,7 @@ export default function DeveloperCMS() {
   const saveMutation = useUpdateCmsPage();
   const previewMutation = useCreateCmsPreview();
   const publishMutation = usePublishCmsPage();
+  const restoreMutation = useRestoreCmsPage();
   const unpublishMutation = useUnpublishCmsPage();
 
   useEffect(() => {
@@ -362,6 +364,24 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
+  const restorePreviousPublished = async () => {
+    if (!selectedSlug || !selectedPage?.publishedBackup) return;
+    if (!window.confirm("Restore the design that was live before the last publish? This will replace the current public page and draft.")) return;
+    setFeedback(null);
+    try {
+      const restored = await restoreMutation.mutateAsync({ slug: apiSlug });
+      setDocument(restored.draft);
+      queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), restored);
+      queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === restored.slug ? restored : page));
+      await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      setPreviewedDraftFingerprint(null);
+      setPreviewedLiveFingerprint(null);
+      setConfirmedDraftFingerprint(null);
+      setFeedback({ type: "success", message: "Restored the previous published design. The current design is kept as the next restore option." });
+    } catch (error) {
+      setFeedback({ type: "error", message: errorMessage(error) });
+    }
+  };
   const openDraftPreview = async () => {
     if (!document) return;
     let previewWindow: Window | null = null;
@@ -390,7 +410,7 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
-  const isSaving = saveMutation.isPending || previewMutation.isPending || publishMutation.isPending || unpublishMutation.isPending;
+  const isSaving = saveMutation.isPending || previewMutation.isPending || publishMutation.isPending || restoreMutation.isPending || unpublishMutation.isPending;
 
   return (
     <div className="min-h-[100dvh] bg-[#f1efe9] text-[#1b1b1b]">
@@ -438,6 +458,7 @@ export default function DeveloperCMS() {
                   <div className="flex flex-wrap gap-2">
                     <Button type="button" variant="outline" onClick={() => setShowComparison((current) => !current)} disabled={!savedDraft} aria-expanded={showComparison} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-toggle-cms-comparison"><GitCompare className="h-4 w-4" /> {showComparison ? "Hide comparison" : "Compare with live"}</Button>
                     <Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-save-cms-draft">{saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
+                    <Button type="button" variant="outline" onClick={restorePreviousPublished} disabled={isSaving || !selectedPage?.publishedBackup} title={selectedPage?.publishedBackup ? "Restore the design that was live before the last publish" : "A previous published design will be available after the next publish"} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-restore-cms-page">{restoreMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Restore</Button>
                     <Button type="button" onClick={publish} disabled={isSaving || !previewConfirmed} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
                     {selectedPage?.published && <Button type="button" variant="ghost" onClick={unpublish} disabled={isSaving} className="gap-2 text-[#8b3028]" data-testid="button-unpublish-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Unpublish</Button>}
                   </div>
@@ -495,7 +516,9 @@ export default function DeveloperCMS() {
                   </div>
                   <aside className="xl:sticky xl:top-24 xl:self-start">
                     <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
-                    <DraftPreview document={document} />
+                     <div className="max-h-[720px] overflow-y-auto border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]" data-testid="cms-live-composition-preview">
+                       <CmsPreviewRenderer slug={`${apiSlug}-draft-composition`} label={selectedPage?.label ?? selectedSlug} document={document} includeChrome={false} />
+                     </div>
                     <button type="button" onClick={openDraftPreview} disabled={isSaving} className="mt-4 flex w-full items-center justify-center gap-2 border border-[#bcb5a9] bg-[#f8f7f2] px-4 py-3 text-sm font-semibold transition-colors hover:bg-[#eeebe3] disabled:cursor-not-allowed disabled:opacity-50" data-testid="link-cms-draft-preview"><Eye className="h-4 w-4" /> {previewMutation.isPending ? "Preparing preview…" : "Open unsaved preview"}</button>
                     {previewedDraftFingerprint === currentDraftFingerprint && previewedLiveFingerprint === currentLiveFingerprint && currentDraftFingerprint && (
                       <div className="mt-3 border border-[#a9c4af] bg-[#e8f0e8] p-3 text-xs leading-5 text-[#315a3d]">
