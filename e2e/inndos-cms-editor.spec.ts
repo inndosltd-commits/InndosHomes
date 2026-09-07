@@ -60,24 +60,25 @@ type PublicCmsRoute = {
   path: string;
   apiSlug: string;
   pageSlug: string;
+  metaDescription: string;
   legacyHeading: string;
 };
 
 const publicCmsRoutes: PublicCmsRoute[] = [
-  { path: "/", apiSlug: "home", pageSlug: "/", legacyHeading: "Featured listings" },
-  { path: "/about", apiSlug: "about", pageSlug: "/about", legacyHeading: "About inndos" },
-  { path: "/bnb", apiSlug: "bnb", pageSlug: "/bnb", legacyHeading: "All B&B Stays" },
-  { path: "/pricing", apiSlug: "pricing", pageSlug: "/pricing", legacyHeading: "Simple, transparent pricing" },
-  { path: "/terms", apiSlug: "terms", pageSlug: "/terms", legacyHeading: "Terms and Conditions for inndos Online Rental System" },
-  { path: "/privacy", apiSlug: "privacy", pageSlug: "/privacy", legacyHeading: "Terms of Service & Privacy Policy" },
-  { path: "/contact", apiSlug: "contact", pageSlug: "/contact", legacyHeading: "Get in Touch" },
+  { path: "/", apiSlug: "home", pageSlug: "/", metaDescription: "Home CMS metadata for property discovery.", legacyHeading: "Featured listings" },
+  { path: "/about", apiSlug: "about", pageSlug: "/about", metaDescription: "About CMS metadata for the INNDOS team.", legacyHeading: "About inndos" },
+  { path: "/bnb", apiSlug: "bnb", pageSlug: "/bnb", metaDescription: "B&B CMS metadata for stays across Kenya.", legacyHeading: "All B&B Stays" },
+  { path: "/pricing", apiSlug: "pricing", pageSlug: "/pricing", metaDescription: "Pricing CMS metadata for clear booking plans.", legacyHeading: "Simple, transparent pricing" },
+  { path: "/terms", apiSlug: "terms", pageSlug: "/terms", metaDescription: "Terms CMS metadata for using INNDOS.", legacyHeading: "Terms and Conditions for inndos Online Rental System" },
+  { path: "/privacy", apiSlug: "privacy", pageSlug: "/privacy", metaDescription: "Privacy CMS metadata for INNDOS visitors.", legacyHeading: "Terms of Service & Privacy Policy" },
+  { path: "/contact", apiSlug: "contact", pageSlug: "/contact", metaDescription: "Contact CMS metadata for reaching the INNDOS team.", legacyHeading: "Get in Touch" },
 ];
 
-function publicCmsDocument(title: string): CmsDocument {
+function publicCmsDocument(title: string, metaDescription = `${title} meta description`): CmsDocument {
   return {
     ...structuredClone(initialDraft),
     pageTitle: title,
-    metaDescription: `${title} meta description`,
+    metaDescription,
     sections: [{
       ...structuredClone(initialDraft.sections[0]),
       id: `${title.toLowerCase().replace(/\W+/g, "-")}-hero`,
@@ -94,7 +95,7 @@ function publicCmsPage(route: PublicCmsRoute): CmsPage {
     slug: route.pageSlug,
     label: route.apiSlug === "home" ? "Home" : route.apiSlug[0].toUpperCase() + route.apiSlug.slice(1),
     draft: publicCmsDocument(draftTitle),
-    published: publicCmsDocument(publishedTitle),
+    published: publicCmsDocument(publishedTitle, route.metaDescription),
     publishedAt: "2026-09-04T00:00:00.000Z",
   };
 }
@@ -433,6 +434,7 @@ test.describe("Public CMS route matrix", () => {
       await expect(page.getByTestId(`cms-public-page-${route.pageSlug}`)).toBeVisible();
       await expect(page.getByRole("heading", { name: publishedTitle })).toBeVisible();
       await expect(page).toHaveTitle(publishedTitle);
+      await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", route.metaDescription);
       await expect(page.getByRole("heading", { name: route.legacyHeading })).toHaveCount(0);
     }
   });
@@ -450,6 +452,10 @@ test.describe("Public CMS route matrix", () => {
     await expect(page.getByTestId(`cms-public-page-${unpublishedRoute.pageSlug}`)).toHaveCount(0);
     await expect(page.getByRole("heading", { name: `Draft-only ${unpublishedRoute.apiSlug} CMS page` })).toHaveCount(0);
     await expect(page).not.toHaveTitle(`Draft-only ${unpublishedRoute.apiSlug} CMS page`);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+      "content",
+      "Kenya's #1 unified property marketplace. Find houses for sale in Nairobi, apartments for rent in Kenya, luxury & cheap hotels, B&B, hostels, land for sale and real estate listings across Nairobi, Mombasa, Kisumu & Nakuru.",
+    );
 
     for (const route of publicCmsRoutes.filter((candidate) => candidate.apiSlug !== unpublishedRoute.apiSlug)) {
       const publishedTitle = `Published ${route.apiSlug} CMS page`;
