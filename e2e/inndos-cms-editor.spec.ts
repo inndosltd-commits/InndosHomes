@@ -56,6 +56,49 @@ const initialDraft: CmsDocument = {
   }],
 };
 
+type PublicCmsRoute = {
+  path: string;
+  apiSlug: string;
+  pageSlug: string;
+  legacyHeading: string;
+};
+
+const publicCmsRoutes: PublicCmsRoute[] = [
+  { path: "/", apiSlug: "home", pageSlug: "/", legacyHeading: "Featured listings" },
+  { path: "/about", apiSlug: "about", pageSlug: "/about", legacyHeading: "About inndos" },
+  { path: "/bnb", apiSlug: "bnb", pageSlug: "/bnb", legacyHeading: "All B&B Stays" },
+  { path: "/pricing", apiSlug: "pricing", pageSlug: "/pricing", legacyHeading: "Simple, transparent pricing" },
+  { path: "/terms", apiSlug: "terms", pageSlug: "/terms", legacyHeading: "Terms and Conditions for inndos Online Rental System" },
+  { path: "/privacy", apiSlug: "privacy", pageSlug: "/privacy", legacyHeading: "Terms of Service & Privacy Policy" },
+  { path: "/contact", apiSlug: "contact", pageSlug: "/contact", legacyHeading: "Get in Touch" },
+];
+
+function publicCmsDocument(title: string): CmsDocument {
+  return {
+    ...structuredClone(initialDraft),
+    pageTitle: title,
+    metaDescription: `${title} meta description`,
+    sections: [{
+      ...structuredClone(initialDraft.sections[0]),
+      id: `${title.toLowerCase().replace(/\W+/g, "-")}-hero`,
+      title,
+      body: `Published content for ${title}.`,
+    }],
+  };
+}
+
+function publicCmsPage(route: PublicCmsRoute): CmsPage {
+  const publishedTitle = `Published ${route.apiSlug} CMS page`;
+  const draftTitle = `Draft-only ${route.apiSlug} CMS page`;
+  return {
+    slug: route.pageSlug,
+    label: route.apiSlug === "home" ? "Home" : route.apiSlug[0].toUpperCase() + route.apiSlug.slice(1),
+    draft: publicCmsDocument(draftTitle),
+    published: publicCmsDocument(publishedTitle),
+    publishedAt: "2026-09-04T00:00:00.000Z",
+  };
+}
+
 const developer = {
   id: "cms-e2e-developer",
   name: "CMS E2E Developer",
@@ -153,6 +196,34 @@ async function mockCmsApi(page: Page) {
   return {
     failNextSave: () => { failNextSave = true; },
     saveRequests,
+  };
+}
+
+async function mockPublicCmsApi(page: Page) {
+  const pages = new Map(publicCmsRoutes.map((route) => [route.apiSlug, publicCmsPage(route)]));
+
+  await page.route("**/api/cms/public/**", async (route) => {
+    const { pathname } = new URL(route.request().url());
+    const apiSlug = pathname.split("/").pop();
+    const cmsPage = apiSlug ? pages.get(apiSlug) : undefined;
+
+    if (!cmsPage?.published) {
+      await respond(route, { error: "No published CMS page" }, 404);
+      return;
+    }
+
+    await respond(route, cmsPage);
+  });
+
+  return {
+    unpublish: (apiSlug: string) => {
+      const cmsPage = pages.get(apiSlug);
+      expect(cmsPage).toBeTruthy();
+      if (cmsPage) {
+        cmsPage.published = null;
+        cmsPage.publishedAt = null;
+      }
+    },
   };
 }
 
@@ -322,5 +393,47 @@ test.describe("Developer CMS editor", () => {
         }),
       ],
     });
+  });
+});
+
+test.describe("Public CMS route matrix", () => {
+  test("renders each published page after a fresh browser load", async ({ page }) => {
+    await mockPublicCmsApi(page);
+
+    for (const route of publicCmsRoutes) {
+      const publishedTitle = `Published ${route.apiSlug} CMS page`;
+      await page.goto(route.path);
+      await page.reload();
+
+      await expect(page.getByTestId(`cms-public-page-${route.pageSlug}`)).toBeVisible();
+      await expect(page.getByRole("heading", { name: publishedTitle })).toBeVisible();
+      await expect(page).toHaveTitle(publishedTitle);
+      await expect(page.getByRole("heading", { name: route.legacyHeading })).toHaveCount(0);
+    }
+  });
+
+  test("unpublishing one page restores only its legacy fallback and never exposes its draft", async ({ page }) => {
+    const api = await mockPublicCmsApi(page);
+    const unpublishedRoute = publicCmsRoutes.find((route) => route.apiSlug === "about")!;
+
+    api.unpublish(unpublishedRoute.apiSlug);
+
+    await page.goto(unpublishedRoute.path);
+    await page.reload();
+
+    await expect(page.getByRole("heading", { name: unpublishedRoute.legacyHeading })).toBeVisible();
+    await expect(page.getByTestId(`cms-public-page-${unpublishedRoute.pageSlug}`)).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: `Draft-only ${unpublishedRoute.apiSlug} CMS page` })).toHaveCount(0);
+    await expect(page).not.toHaveTitle(`Draft-only ${unpublishedRoute.apiSlug} CMS page`);
+
+    for (const route of publicCmsRoutes.filter((candidate) => candidate.apiSlug !== unpublishedRoute.apiSlug)) {
+      const publishedTitle = `Published ${route.apiSlug} CMS page`;
+      await page.goto(route.path);
+      await page.reload();
+
+      await expect(page.getByTestId(`cms-public-page-${route.pageSlug}`)).toBeVisible();
+      await expect(page.getByRole("heading", { name: publishedTitle })).toBeVisible();
+      await expect(page).toHaveTitle(publishedTitle);
+    }
   });
 });
