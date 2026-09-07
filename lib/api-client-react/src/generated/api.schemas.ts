@@ -496,7 +496,22 @@ export interface CmsSection {
   visible: boolean;
 }
 
+export type CmsDocumentTemplateKey =
+  (typeof CmsDocumentTemplateKey)[keyof typeof CmsDocumentTemplateKey];
+
+export const CmsDocumentTemplateKey = {
+  home: "home",
+  about: "about",
+  contact: "contact",
+  pricing: "pricing",
+  bnb: "bnb",
+  terms: "terms",
+  privacy: "privacy",
+} as const;
+
 export interface CmsDocument {
+  templateKey?: CmsDocumentTemplateKey;
+  contentVersion?: number;
   pageTitle: string;
   metaDescription: string;
   backgroundColor: string;

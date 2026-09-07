@@ -1738,6 +1738,11 @@ components:
       additionalProperties: false
       required: [pageTitle, metaDescription, backgroundColor, textColor, accentColor, sections]
       properties:
+        templateKey:
+          type: string
+          enum: [home, about, contact, pricing, bnb, terms, privacy]
+        contentVersion:
+          type: integer
         pageTitle: { type: string }
         metaDescription: { type: string }
         backgroundColor: { type: string }

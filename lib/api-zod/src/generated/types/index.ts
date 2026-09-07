@@ -17,6 +17,7 @@ export * from "./bookedRangeStatus";
 export * from "./booking";
 export * from "./bookingStatus";
 export * from "./cmsDocument";
+export * from "./cmsDocumentTemplateKey";
 export * from "./cmsItem";
 export * from "./cmsPage";
 export * from "./cmsPublicPage";

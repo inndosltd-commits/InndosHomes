@@ -972,6 +972,10 @@ export const GetPublicCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   published: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1010,6 +1014,10 @@ export const ListCmsPagesResponseItem = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1040,6 +1048,18 @@ export const ListCmsPagesResponseItem = zod.object({
   }),
   published: zod
     .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
       pageTitle: zod.string(),
       metaDescription: zod.string(),
       backgroundColor: zod.string(),
@@ -1084,6 +1104,10 @@ export const GetCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1114,6 +1138,18 @@ export const GetCmsPageResponse = zod.object({
   }),
   published: zod
     .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
       pageTitle: zod.string(),
       metaDescription: zod.string(),
       backgroundColor: zod.string(),
@@ -1155,6 +1191,10 @@ export const UpdateCmsPageParams = zod.object({
 
 export const UpdateCmsPageBody = zod.object({
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1189,6 +1229,10 @@ export const UpdateCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1219,6 +1263,18 @@ export const UpdateCmsPageResponse = zod.object({
   }),
   published: zod
     .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
       pageTitle: zod.string(),
       metaDescription: zod.string(),
       backgroundColor: zod.string(),
@@ -1262,6 +1318,10 @@ export const PublishCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1292,6 +1352,18 @@ export const PublishCmsPageResponse = zod.object({
   }),
   published: zod
     .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
       pageTitle: zod.string(),
       metaDescription: zod.string(),
       backgroundColor: zod.string(),
@@ -1335,6 +1407,10 @@ export const UnpublishCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1365,6 +1441,18 @@ export const UnpublishCmsPageResponse = zod.object({
   }),
   published: zod
     .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
       pageTitle: zod.string(),
       metaDescription: zod.string(),
       backgroundColor: zod.string(),

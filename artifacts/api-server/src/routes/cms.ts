@@ -26,6 +26,8 @@ export type CmsSection = {
 };
 
 export type CmsDocument = {
+  templateKey?: "home" | "about" | "contact" | "pricing" | "bnb" | "terms" | "privacy";
+  contentVersion?: number;
   pageTitle: string;
   metaDescription: string;
   backgroundColor: string;
@@ -56,6 +58,8 @@ const cmsSectionSchema = z.object({
 }).strict();
 
 const cmsDocumentSchema = z.object({
+  templateKey: z.enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"]).optional(),
+  contentVersion: z.number().int().optional(),
   pageTitle: z.string(),
   metaDescription: z.string(),
   backgroundColor: z.string(),
@@ -73,6 +77,12 @@ const FRONT_PAGES = [
   { slug: "/terms", label: "Terms" },
   { slug: "/privacy", label: "Privacy" },
 ] as const;
+
+const CURRENT_CONTENT_VERSION = 2;
+
+function templateKeyForSlug(slug: string): NonNullable<CmsDocument["templateKey"]> {
+  return slug === "/" ? "home" : slug.replace(/^\/+/, "") as NonNullable<CmsDocument["templateKey"]>;
+}
 
 function makeSection(
   id: string,
@@ -102,30 +112,226 @@ function makeSection(
 
 const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
   "/": {
+    templateKey: "home",
+    contentVersion: CURRENT_CONTENT_VERSION,
     pageTitle: "Home",
-    metaDescription: "Direct property discovery and stays across Kenya.",
+    metaDescription: "Discover verified homes, rentals, stays, land, and spaces across Kenya on inndos.",
     backgroundColor: "#ffffff",
     textColor: "#111111",
     accentColor: "#111111",
     sections: [
-      makeSection("home-hero", "hero", "Hero", "Find your next place, direct from the people who know it best", "Discover verified homes, stays, land, and spaces without unnecessary middlemen.", {
+      makeSection("home-map-search", "hero", "Map & search", "Where to?", "Explore homes, rentals, B&Bs, hotels, land, and spaces around the places you want to live.", {
         buttonText: "Explore properties",
         buttonHref: "/search",
-        backgroundColor: "#111111",
+        backgroundColor: "#f3f4f6",
+      }),
+      makeSection("home-process", "feature", "Our process", "Everything starts with the right place.", "From discovering a property to linking up with the right person, inndos makes finding your next place simpler.", {
+        items: [
+          { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live." },
+          { title: "Compare", body: "Compare features, prices and locations to choose the best fit." },
+          { title: "Link Up", body: "Talk directly with property owners and managers." },
+          { title: "Move In", body: "Complete the process and step into your new space with confidence." },
+        ],
+      }),
+      makeSection("home-featured", "content", "Featured listings", "Featured listings", "Standout verified places from trusted listers.", {
+        buttonText: "View featured listings",
+        buttonHref: "/search?featured=true",
+      }),
+      makeSection("home-bnb-hotels", "feature", "B&B & Hotels", "B&B & Hotels", "Unique accommodations, offices, and meeting spaces.", {
+        items: [
+          { title: "View B&Bs", body: "Browse available B&B stays.", },
+          { title: "View Hotels", body: "Browse available hotel spaces.", },
+          { title: "Explore B&B Stays", body: "Find a place to stay tonight.", },
+          { title: "Explore Hotels", body: "Find hotels and meeting spaces.", },
+        ],
+      }),
+      makeSection("home-rentals", "content", "Latest rentals", "Latest Rentals", "Discover top-rated rental properties available now.", {
+        buttonText: "View All",
+        buttonHref: "/search?type=rent",
+      }),
+      makeSection("home-sale", "content", "Properties for sale", "Properties For Sale", "Find your dream home from verified sellers.", {
+        buttonText: "View All",
+        buttonHref: "/search?type=sale",
+      }),
+    ],
+  },
+  "/about": {
+    templateKey: "about",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "About inndos",
+    metaDescription: "Learn how inndos connects people directly to property owners across Kenya.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#2563eb",
+    sections: [
+      makeSection("about-hero", "hero", "About", "About inndos", "Direct from owner to you. Simple. Fair. Kenyan.", {
+        backgroundColor: "#2563eb",
         textColor: "#ffffff",
         accentColor: "#ffffff",
       }),
-      makeSection("home-value", "feature", "Why inndos", "Property discovery that feels more direct", "Search, connect, and move forward with confidence.", {
+      makeSection("about-story", "content", "Our story", "House hunting in Kenya is broken.", "Agents take 1-2 months' rent in fees. Listings are fake or hidden. You waste weeks calling numbers that never answer.\n\ninndos fixes that.\n\nWe connect you directly to property owners — no middlemen, no commissions, no drama.\n\nOpen the app and instantly see B&Bs and rentals around you. Filter amenities like WiFi, security, parking, gym. Chat the owner straight away.\n\nWhether you need a same-night B&B or a long-term keja, it's all in one place."),
+      makeSection("about-offerings", "feature", "What you can find", "One place for your next move", "Find the right space for tonight, this month, or your next chapter.", {
         items: [
-          { title: "Find with clarity", body: "Browse real listings with useful details and location context." },
-          { title: "Connect directly", body: "Reach owners and property professionals without unnecessary friction." },
-          { title: "Move with confidence", body: "Keep your search, booking, and next steps in one place." },
+          { title: "B&B – Stay Tonight", body: "Late out? Flight delayed? Need a safe spot right now?\n\ninndos shows available B&Bs the moment you open the app.\n\nMap lights up with options near you. Filter clean bedding, WiFi, hot shower, secure parking. Chat the owner directly. Book and pay via M-Pesa instantly.\n\nNo crazy mark-ups. No middlemen.\n\nList your extra room as a B&B and earn extra cash with zero fees. inndos — your spot tonight, direct from the owner." },
+          { title: "Rent – Find Your Keja", body: "Tired of agents eating your money?\n\ninndos lets you find bedsitters, 1-2 bedroom units straight from the owner.\n\nInstant map with units around you. Filter water tank, WiFi, gym, parking, security. Chat the owner directly. Move in faster, save thousands.\n\nLandlords: List free. Get serious tenants the same day. Keep 100% of the rent.\n\nNo middlemen. No commission. Just your next keja." },
+          { title: "Buy – Direct from Owner", body: "Want to buy a house, apartment or plot without agent fees?\n\ninndos connects you straight to real owners.\n\nVerified listings. Filter by location, size, amenities and price. Chat the seller directly. Negotiate with no middleman drama.\n\nBuyers save money. Sellers reach genuine buyers free.\n\nDirect. Transparent. No commissions." },
+          { title: "Hostels – Affordable Stays", body: "Student or on a tight budget?\n\ninndos has hostels listed directly by owners.\n\nSee hostels near universities instantly. Filter by price, WiFi, security, meals, room type. Chat the owner or manager directly. No agent fees.\n\nPerfect for JKUAT, UoN, Kenyatta or anywhere.\n\nHostel owners: List free. Fill rooms faster with serious students. Cheap. Safe. Direct from the owner." },
         ],
       }),
-      makeSection("home-cta", "cta", "Get started", "Your next move starts here", "Explore what is available today or list a place for people who are looking.", {
-        buttonText: "Get started",
-        buttonHref: "/login",
-        backgroundColor: "#f4f4f4",
+    ],
+  },
+  "/contact": {
+    templateKey: "contact",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "Contact inndos",
+    metaDescription: "Contact the inndos team about listings, support, partnerships, or technical issues.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#2563eb",
+    sections: [
+      makeSection("contact-hero", "hero", "Contact", "Get in Touch", "Have questions about listing your property or finding your next home? Our team is here to help you every step of the way.", {
+        backgroundColor: "#f9fafb",
+        accentColor: "#2563eb",
+      }),
+      makeSection("contact-details", "feature", "Contact details", "We are here to help.", "Reach the inndos team through the channel that works best for you.", {
+        items: [
+          { title: "Phone", body: "+254 713 361799" },
+          { title: "Email", body: "support@inndos.com" },
+          { title: "Office", body: "Nairobi, Kenya" },
+          { title: "Hours", body: "Mon-Fri: 9am - 6pm EAT" },
+        ],
+      }),
+      makeSection("contact-form", "cta", "Send us a message", "Send us a Message", "Fill out the form below and we'll get back to you within 24 hours.", {
+        buttonText: "Send Message",
+        buttonHref: "/contact",
+        items: [
+          { title: "First Name", body: "Required · placeholder: John" },
+          { title: "Last Name", body: "Required · placeholder: Doe" },
+          { title: "Email Address", body: "Required · placeholder: john@example.com" },
+          { title: "Subject", body: "General Inquiry · Property Listing Support · Technical Issue · Partnership Opportunity" },
+          { title: "Message", body: "Required · placeholder: How can we help you?" },
+        ],
+      }),
+    ],
+  },
+  "/pricing": {
+    templateKey: "pricing",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "Pricing",
+    metaDescription: "Simple, transparent inndos property management plans with no hidden fees.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#111827",
+    sections: [
+      makeSection("pricing-hero", "hero", "Pricing", "Simple, transparent pricing", "Choose the plan that best fits your property management needs. No hidden fees.", {
+        backgroundColor: "#f9fafb",
+      }),
+      makeSection("pricing-plans", "feature", "Plans", "Choose the plan that fits your needs", "Start free and upgrade as your property portfolio grows.", {
+        items: [
+          { title: "Free · KES 0 / month", body: "3 listings\n5 photos per listing\nNo video / virtual tour\n0 featured listings / month\nNo brand-profile search\nNo dedicated phone support\n\nCTA: Get Started" },
+          { title: "Basic · KES 399 / month", body: "7 listings\n10 photos per listing\nNo video / virtual tour\n1 featured listing / month\nBrand-profile search\nNo dedicated phone support\n\nCTA: Upgrade to Basic" },
+          { title: "Pro · KES 599 / month · Popular", body: "15 listings\n20 photos per listing\n1 video / virtual tour per listing\n3 featured listings / month\nBrand-profile search\n\nCTA: Upgrade to Pro" },
+          { title: "Enterprise · Custom pricing", body: "Unlimited listings\nUnlimited photos per listing\n5 videos / virtual tours per listing\nNegotiated featured allocation\nBrand-profile search\n24/7 phone support\nDedicated account manager\n\nCTA: Contact Admin" },
+        ],
+      }),
+    ],
+  },
+  "/bnb": {
+    templateKey: "bnb",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "B&B Stays",
+    metaDescription: "Find B&Bs, serviced apartments, hotels, and unique short stays on inndos.",
+    backgroundColor: "#ffffff",
+    textColor: "#111827",
+    accentColor: "#111827",
+    sections: [
+      makeSection("bnb-hero", "hero", "B&B & Hotels", "All B&B Stays", "Find a comfortable place to stay tonight, from serviced apartments to unique nature-focused stays.", {
+        backgroundColor: "#ffffff",
+      }),
+      makeSection("bnb-categories", "feature", "Categories", "Find the stay that fits.", "Browse by the type of short-stay accommodation you need.", {
+        items: [
+          { title: "All", body: "All B&B listings" },
+          { title: "Serviced Apartments", body: "Fully furnished with hotel-like amenities" },
+          { title: "Entire Place", body: "Private home, apartment or villa" },
+          { title: "Private Room", body: "Own bedroom, shared common areas" },
+          { title: "Shared Room", body: "Shared bedroom and common areas" },
+          { title: "Unique Stays", body: "Treehouses, container homes, yurts, houseboats" },
+          { title: "Hotel & Boutique", body: "Hotels, hostels or Bed & Breakfasts" },
+          { title: "Vacation Homes", body: "Cabins, rustic villas or getaway properties" },
+          { title: "Nature-Focused", body: "Cabins, bungalows, containers, villas in nature" },
+          { title: "Others", body: "Other short-stay accommodations" },
+        ],
+      }),
+      makeSection("bnb-filters", "content", "Search & filters", "Search by name or location", "Visitors can filter by category, price range from KES 0 to KES 50,000 per night, and search by name or location.", {
+        buttonText: "Reset filters",
+        buttonHref: "/bnb",
+      }),
+    ],
+  },
+  "/terms": {
+    templateKey: "terms",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "Terms and Conditions for inndos Online Rental System",
+    metaDescription: "Terms and Conditions governing use of the inndos online rental system.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#2563eb",
+    sections: [
+      makeSection("terms-intro", "hero", "Terms", "Terms and Conditions for inndos Online Rental System", "Last Updated: November 27, 2025"),
+      makeSection("terms-opening", "content", "Introduction", "Welcome to inndos", "Welcome to inndos, an online marketplace platform designed to connect property owners, tenants, buyers, and agents for rentals, leases, and sales of properties including apartments, houses, shops, hotels, and other spaces. By accessing or using the inndos platform (the \"Platform\"), you agree to be bound by these Terms and Conditions (\"Terms\"). If you do not agree with these Terms, you must not use the Platform.\n\ninndos is operated by inndos Company (\"we,\" \"us,\" or \"our\"). These Terms govern your use of the Platform, including any services, features, or content provided therein. We reserve the right to update these Terms at any time, and we will notify users of material changes via email or through the Platform. Your continued use of the Platform after such changes constitutes acceptance of the updated Terms."),
+      makeSection("terms-definitions", "feature", "1. Definitions", "Definitions", "", {
+        items: [
+          { title: "User", body: "Any individual or entity accessing or using the Platform, including Apartment Owners, Tenants, Property Owners, Hotel Owners, Shop Owners, and Property Agents." },
+          { title: "Apartment Owners", body: "Users renting out apartments on a daily, monthly, quarterly, or yearly basis." },
+          { title: "Tenants", body: "Users seeking properties for rent on a daily, monthly, quarterly, or yearly basis." },
+          { title: "Property Owners", body: "Users listing properties for sale or short/long-term rental." },
+          { title: "Hotel Owners", body: "Users listing hotel rooms for daily rental." },
+          { title: "Shop Owners", body: "Users leasing or letting out shop spaces on an area-based or rental term basis." },
+          { title: "Property Agents", body: "Users listing properties on behalf of other Users." },
+          { title: "Listing", body: "Any advertisement or posting of a property, room, or space on the Platform for rental, lease, or sale." },
+          { title: "Verification Documents", body: "Contact information, email address, identification document, and a passport-sized photo." },
+          { title: "Platform", body: "The inndos website, mobile applications, and related services." },
+        ],
+      }),
+      makeSection("terms-accounts", "content", "2. Eligibility and User Accounts", "Eligibility and User Accounts", "To use the Platform, you must be at least 18 years old or the age of majority in your jurisdiction, whichever is higher, and capable of forming a binding contract. You must provide accurate and complete information during registration.\n\nAll Users must voluntarily provide Verification Documents for account approval. Accounts without complete and verifiable Verification Documents will not be approved or activated. You are responsible for maintaining the confidentiality of your account credentials and for all activities occurring under your account.\n\ninndos reserves the right to suspend or terminate accounts where there is reasonable suspicion of fraud, violation of these terms or failure to comply with verification requirements."),
+      makeSection("terms-use", "content", "3. Use of the Platform", "Use of the Platform", "The Platform acts as a marketplace to connect Users, such as landlords with tenants, sellers with buyers, or agents with clients. inndos does not own, control, or endorse any properties or transactions; it merely facilitates connections.\n\ninndos does not act as a real estate broker, agent or property Manager and does not participate in negotiations or transactions between users.\n\ninndos does not verify ownership of properties, legal title or authority to list properties. Users are responsible for conducting their own due diligence before entering into any transaction.", {
+        items: [
+          { title: "Listings and transactions", body: "Users may create accurate Listings. Prices must be the exact prices charged. Users may list properties for rental, lease, or sale. Tenants and buyers may browse and contact listers directly. Transactions are between Users and are governed by separate contracts outside the Platform." },
+          { title: "User conduct", body: "Do not use the Platform for unlawful, fraudulent, or harmful purposes. Prohibited activities include posting false Listings, illegal solicitation, intellectual property or privacy violations, and uploading harmful content." },
+        ],
+      }),
+      makeSection("terms-responsibilities", "content", "4. Company Responsibilities and Liabilities", "Company Responsibilities and Liabilities", "inndos is not responsible for damages, losses, inconveniences, or disputes arising from interactions between Users. We do not guarantee the accuracy, quality, or legality of Listings or User-provided information. Users engage with each other at their own risk.\n\nWhere necessary, inndos may provide User data to law enforcement or relevant authorities in accordance with these Terms and applicable laws. Personal data shall be processed in accordance with the Data Protection Act, 2019 of Kenya."),
+      makeSection("terms-ip", "content", "5. Intellectual Property", "Intellectual Property", "All content on the Platform, including text, graphics, logos, and software, is owned by inndos or its licensors and protected by intellectual property laws. You may not copy, modify, or distribute Platform content without our written consent.\n\nUsers grant inndos a non-exclusive, royalty-free license to use, display, and distribute any content they upload for Platform operations."),
+      makeSection("terms-ending", "content", "6–11. Ending terms", "Termination, Indemnification, Disclaimers, and Governing Law", "inndos may suspend or terminate accounts for violations of these Terms. You agree to indemnify and hold harmless inndos and its officers, directors, employees, and agents from claims arising from your use of the Services or breach of these Terms.\n\nThe Platform is provided \"as is\" without warranties of any kind. These Terms are governed by the laws of Kenya. Any disputes shall be resolved through binding arbitration in Kenya or in a court of competent jurisdiction.\n\nFor questions about these Terms, contact us at support@inndos.com."),
+      makeSection("terms-acceptance", "cta", "Acceptance", "By using the Platform, you acknowledge that you have read, understood, and agree to these Terms and Conditions.", "", {
+        buttonText: "Contact inndos",
+        buttonHref: "/contact",
+      }),
+    ],
+  },
+  "/privacy": {
+    templateKey: "privacy",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "Terms of Service & Privacy Policy",
+    metaDescription: "Read the inndos Terms of Service and Privacy Policy.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#2563eb",
+    sections: [
+      makeSection("privacy-hero", "hero", "Legal", "Terms of Service & Privacy Policy", "Last updated: November 25, 2025"),
+      makeSection("privacy-intro", "content", "1. Introduction", "Introduction", "Welcome to inndos. By using our website and services, you agree to comply with and be bound by the following terms and conditions. Please review the following terms carefully."),
+      makeSection("privacy-listings", "content", "2. Property Listings", "Property Listings", "inndos provides a platform for property owners to list properties for rent or sale. We verify listings to the best of our ability but cannot guarantee the accuracy of all information provided by third parties."),
+      makeSection("privacy-responsibilities", "content", "3. User Responsibilities", "User Responsibilities", "Users are responsible for maintaining the confidentiality of their account information and for all activities that occur under their account."),
+      makeSection("privacy-policy", "feature", "4. Privacy Policy", "Privacy Policy", "We respect your privacy and are committed to protecting your personal data. We collect information such as your name, contact details, and property preferences to provide our services.", {
+        items: [
+          { title: "Your data", body: "We do not sell your personal data to third parties." },
+          { title: "Security", body: "We use industry-standard security measures to protect your information." },
+          { title: "Your rights", body: "You have the right to access, correct, or delete your personal data." },
+        ],
+      }),
+      makeSection("privacy-contact", "cta", "5. Contact Us", "Contact Us", "If you have any questions about these Terms, please contact us at support@inndos.com or visit our office in Nairobi, Kenya.", {
+        buttonText: "Contact inndos",
+        buttonHref: "/contact",
       }),
     ],
   },
@@ -136,6 +342,8 @@ function defaultDocument(slug: string): CmsDocument {
   const page = FRONT_PAGES.find((item) => item.slug === slug);
   const label = page?.label ?? slug.replace("/", "").replace(/-/g, " ");
   return {
+    templateKey: templateKeyForSlug(slug),
+    contentVersion: CURRENT_CONTENT_VERSION,
     pageTitle: label,
     metaDescription: `Learn more about ${label} on inndos.`,
     backgroundColor: "#ffffff",
@@ -145,6 +353,21 @@ function defaultDocument(slug: string): CmsDocument {
       makeSection(`${label.toLowerCase().replace(/\W+/g, "-")}-intro`, "content", "Introduction", label, "Edit this page content from the developer CMS."),
     ],
   };
+}
+
+function isUntouchedLegacyDefault(draft: Partial<CmsDocument> | null, slug: string) {
+  if (!draft || draft.templateKey || draft.contentVersion) return false;
+  if (slug === "/") {
+    return draft.pageTitle === "Home"
+      && draft.metaDescription === "Direct property discovery and stays across Kenya."
+      && draft.sections?.map((section) => section.id).join("|") === "home-hero|home-value|home-cta";
+  }
+  const page = FRONT_PAGES.find((item) => item.slug === slug);
+  const label = page?.label ?? slug.replace("/", "").replace(/-/g, " ");
+  const introId = `${label.toLowerCase().replace(/\W+/g, "-")}-intro`;
+  return draft.sections?.length === 1
+    && draft.sections[0]?.id === introId
+    && draft.sections[0]?.body === "Edit this page content from the developer CMS.";
 }
 
 function slugFromRequest(req: Request): string {
@@ -165,7 +388,20 @@ async function requireDeveloper(req: Request, res: Response): Promise<string | n
 
 async function ensurePage(slug: string, userId?: string) {
   const [existing] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
-  if (existing) return existing;
+  if (existing) {
+    const draft = existing.draft as Partial<CmsDocument> | null;
+    const expectedTemplate = templateKeyForSlug(slug);
+    if (draft?.templateKey !== expectedTemplate || draft.contentVersion !== CURRENT_CONTENT_VERSION) {
+      if (!isUntouchedLegacyDefault(draft, slug)) return existing;
+      const [upgraded] = await db.update(cmsPages).set({
+        draft: defaultDocument(slug),
+        updatedBy: userId ?? existing.updatedBy,
+        updatedAt: new Date(),
+      }).where(eq(cmsPages.id, existing.id)).returning();
+      return upgraded ?? existing;
+    }
+    return existing;
+  }
   const page = FRONT_PAGES.find((item) => item.slug === slug);
   if (!page) return null;
   const [created] = await db.insert(cmsPages).values({

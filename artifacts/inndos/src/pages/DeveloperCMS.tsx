@@ -81,6 +81,8 @@ export default function DeveloperCMS() {
   const [selectedSlug, setSelectedSlug] = useState("");
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [draggingSectionId, setDraggingSectionId] = useState<string | null>(null);
+  const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
   const initializedForSlug = useRef<string | null>(null);
   const apiSlug = selectedSlug === "/" ? "home" : selectedSlug.replace(/^\/+/, "");
   const pagesQuery = useListCmsPages({ query: { queryKey: getListCmsPagesQueryKey(), enabled: !!user && user.role === "developer", retry: false } });
@@ -130,15 +132,37 @@ export default function DeveloperCMS() {
     ...current,
     sections: [...current.sections, draftSection(type)],
   } : current);
+  const moveSection = (id: string, direction: -1 | 1) => setDocument((current) => {
+    if (!current) return current;
+    const index = current.sections.findIndex((section) => section.id === id);
+    const nextIndex = index + direction;
+    if (index < 0 || nextIndex < 0 || nextIndex >= current.sections.length) return current;
+    const sections = [...current.sections];
+    [sections[index], sections[nextIndex]] = [sections[nextIndex]!, sections[index]!];
+    return { ...current, sections };
+  });
   const reorderSection = (sourceId: string, targetId: string) => {
-    if (!document || sourceId === targetId) return;
-    const sections = [...document.sections];
-    const sourceIndex = sections.findIndex((section) => section.id === sourceId);
-    const targetIndex = sections.findIndex((section) => section.id === targetId);
-    if (sourceIndex < 0 || targetIndex < 0) return;
-    const [moved] = sections.splice(sourceIndex, 1);
-    sections.splice(targetIndex, 0, moved);
-    setDocument({ ...document, sections });
+    if (!sourceId || sourceId === targetId) return;
+    setDocument((current) => {
+      if (!current) return current;
+      const sourceIndex = current.sections.findIndex((section) => section.id === sourceId);
+      const targetIndex = current.sections.findIndex((section) => section.id === targetId);
+      if (sourceIndex < 0 || targetIndex < 0) return current;
+      const sections = [...current.sections];
+      const [moved] = sections.splice(sourceIndex, 1);
+      const insertionIndex = sourceIndex < targetIndex ? targetIndex - 1 : targetIndex;
+      sections.splice(insertionIndex, 0, moved!);
+      return { ...current, sections };
+    });
+  };
+  const startDraggingSection = (event: React.DragEvent<HTMLButtonElement>, sectionId: string) => {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/cms-section-id", sectionId);
+    setDraggingSectionId(sectionId);
+  };
+  const finishDraggingSection = () => {
+    setDraggingSectionId(null);
+    setDropTargetSectionId(null);
   };
   const saveDraft = async () => {
     if (!document || !selectedSlug) return;
@@ -248,7 +272,37 @@ export default function DeveloperCMS() {
                     <section>
                       <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></div></div>
                       <div className="space-y-4">
-                        {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => <div key={section.id} onDragOver={(event) => event.preventDefault()} onDrop={(event) => { event.preventDefault(); const source = event.dataTransfer.getData("text/cms-section-id"); reorderSection(source, section.id); }}><CmsSectionEditor section={section} index={index} onChange={updateSection} onDelete={() => deleteSection(section.id)} /></div>)}
+                        {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => (
+                          <div
+                            key={section.id}
+                            onDragOver={(event) => {
+                              event.preventDefault();
+                              if (draggingSectionId && draggingSectionId !== section.id) setDropTargetSectionId(section.id);
+                            }}
+                            onDragLeave={(event) => {
+                              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTargetSectionId(null);
+                            }}
+                            onDrop={(event) => {
+                              event.preventDefault();
+                              reorderSection(event.dataTransfer.getData("text/cms-section-id"), section.id);
+                              finishDraggingSection();
+                            }}
+                          >
+                            <CmsSectionEditor
+                              section={section}
+                              index={index}
+                              total={document.sections.length}
+                              onChange={updateSection}
+                              onDelete={() => deleteSection(section.id)}
+                              onMoveUp={() => moveSection(section.id, -1)}
+                              onMoveDown={() => moveSection(section.id, 1)}
+                              onDragStart={(event) => startDraggingSection(event, section.id)}
+                              onDragEnd={finishDraggingSection}
+                              isDragging={draggingSectionId === section.id}
+                              isDropTarget={dropTargetSectionId === section.id}
+                            />
+                          </div>
+                        ))}
                       </div>
                     </section>
                   </div>

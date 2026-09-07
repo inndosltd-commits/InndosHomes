@@ -5,9 +5,12 @@
  * INNDOS API specification
  * OpenAPI spec version: 0.2.0
  */
+import type { CmsDocumentTemplateKey } from "./cmsDocumentTemplateKey";
 import type { CmsSection } from "./cmsSection";
 
 export interface CmsDocument {
+  templateKey?: CmsDocumentTemplateKey;
+  contentVersion?: number;
   pageTitle: string;
   metaDescription: string;
   backgroundColor: string;

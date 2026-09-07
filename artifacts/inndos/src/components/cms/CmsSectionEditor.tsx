@@ -1,4 +1,4 @@
-import { GripVertical, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, GripVertical, Plus, Trash2 } from "lucide-react";
 import type { CmsItem, CmsSection } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,13 +7,32 @@ import { Textarea } from "@/components/ui/textarea";
 interface CmsSectionEditorProps {
   section: CmsSection;
   index: number;
+  total: number;
   onChange: (section: CmsSection) => void;
   onDelete: () => void;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onDragStart: (event: React.DragEvent<HTMLButtonElement>) => void;
+  onDragEnd: () => void;
+  isDragging?: boolean;
+  isDropTarget?: boolean;
 }
 
 const fieldClass = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
 
-export function CmsSectionEditor({ section, index, onChange, onDelete }: CmsSectionEditorProps) {
+export function CmsSectionEditor({
+  section,
+  index,
+  total,
+  onChange,
+  onDelete,
+  onMoveUp,
+  onMoveDown,
+  onDragStart,
+  onDragEnd,
+  isDragging = false,
+  isDropTarget = false,
+}: CmsSectionEditorProps) {
   const update = <K extends keyof CmsSection>(key: K, value: CmsSection[K]) => onChange({ ...section, [key]: value });
   const updateItem = (itemIndex: number, key: keyof CmsItem, value: string) => {
     const items = section.items.map((item, currentIndex) => currentIndex === itemIndex ? { ...item, [key]: value } : item);
@@ -23,20 +42,35 @@ export function CmsSectionEditor({ section, index, onChange, onDelete }: CmsSect
 
   return (
     <article
-      className={`border bg-[#fbfaf6] transition-shadow ${section.visible ? "border-[#d7d2c7]" : "border-dashed border-[#aaa49a] opacity-70"}`}
-      draggable
-      onDragStart={(event) => event.dataTransfer.setData("text/cms-section-id", section.id)}
+      className={`border bg-[#fbfaf6] transition-[box-shadow,opacity,border-color] ${section.visible ? "border-[#d7d2c7]" : "border-dashed border-[#aaa49a] opacity-70"} ${isDragging ? "opacity-45 shadow-none" : "shadow-sm"} ${isDropTarget ? "border-t-4 border-t-[#252525] shadow-[0_-8px_0_-4px_#252525]" : ""}`}
       data-testid={`editor-section-${section.id}`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-[#e4dfd5] px-4 py-3">
         <div className="flex min-w-0 items-center gap-3">
-          <GripVertical className="h-5 w-5 shrink-0 cursor-grab text-[#8d877d]" aria-label="Drag to reorder" />
+          <button
+            type="button"
+            draggable
+            onDragStart={onDragStart}
+            onDragEnd={onDragEnd}
+            className="flex h-9 w-9 shrink-0 cursor-grab items-center justify-center rounded-md text-[#8d877d] transition-colors hover:bg-[#eeebe3] hover:text-[#252525] active:cursor-grabbing"
+            aria-label={`Drag section ${index + 1} to reorder`}
+            title="Drag to reorder"
+            data-testid={`button-drag-section-${section.id}`}
+          >
+            <GripVertical className="h-5 w-5" />
+          </button>
           <div className="min-w-0">
             <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#8d877d]">Section {String(index + 1).padStart(2, "0")}</p>
             <p className="truncate text-sm font-bold text-[#252525]">{section.label || section.title || "Untitled section"}</p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          <Button type="button" variant="ghost" size="icon" onClick={onMoveUp} disabled={index === 0} aria-label="Move section up" data-testid={`button-move-section-up-${section.id}`}>
+            <ChevronUp className="h-4 w-4" />
+          </Button>
+          <Button type="button" variant="ghost" size="icon" onClick={onMoveDown} disabled={index === total - 1} aria-label="Move section down" data-testid={`button-move-section-down-${section.id}`}>
+            <ChevronDown className="h-4 w-4" />
+          </Button>
           <Button type="button" variant="ghost" size="sm" onClick={() => update("visible", !section.visible)} data-testid={`button-toggle-section-${section.id}`}>
             {section.visible ? "Visible" : "Hidden"}
           </Button>
