@@ -1020,6 +1020,10 @@ export const GetCmsPreviewResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
   draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
     metaDescription: zod.string(),
     backgroundColor: zod.string(),
@@ -1048,6 +1052,49 @@ export const GetCmsPreviewResponse = zod.object({
       }),
     ),
   }),
+  published: zod
+    .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
   updatedAt: zod.coerce.date(),
 });
 
@@ -1134,6 +1181,7 @@ export const ListCmsPagesResponseItem = zod.object({
     })
     .nullable(),
   publishedAt: zod.coerce.date().nullable(),
+  updatedAt: zod.coerce.date(),
 });
 export const ListCmsPagesResponse = zod.array(ListCmsPagesResponseItem);
 
@@ -1224,6 +1272,7 @@ export const GetCmsPageResponse = zod.object({
     })
     .nullable(),
   publishedAt: zod.coerce.date().nullable(),
+  updatedAt: zod.coerce.date(),
 });
 
 /**
@@ -1349,6 +1398,7 @@ export const UpdateCmsPageResponse = zod.object({
     })
     .nullable(),
   publishedAt: zod.coerce.date().nullable(),
+  updatedAt: zod.coerce.date(),
 });
 
 /**
@@ -1438,6 +1488,7 @@ export const PublishCmsPageResponse = zod.object({
     })
     .nullable(),
   publishedAt: zod.coerce.date().nullable(),
+  updatedAt: zod.coerce.date(),
 });
 
 /**
@@ -1527,4 +1578,5 @@ export const UnpublishCmsPageResponse = zod.object({
     })
     .nullable(),
   publishedAt: zod.coerce.date().nullable(),
+  updatedAt: zod.coerce.date(),
 });

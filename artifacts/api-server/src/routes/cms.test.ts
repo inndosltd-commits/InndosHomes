@@ -182,8 +182,8 @@ test("returns the saved draft for a developer preview without changing published
 
   const preview = await request(`/api/cms/preview${slug}`, { token });
   assert.equal(preview.status, 200);
-  assert.equal("published" in preview.body, false);
   assert.deepEqual(preview.body.draft, draftDocument);
+  assert.deepEqual(preview.body.published, publishedDocument);
 
   const publicPage = await request(`/api/cms/public${slug}`);
   assert.equal(publicPage.status, 200);

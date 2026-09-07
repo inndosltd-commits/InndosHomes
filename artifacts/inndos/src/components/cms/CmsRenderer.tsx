@@ -199,7 +199,83 @@ function CmsPricingPlans({ section, document }: { section: CmsSection; document:
   );
 }
 
-function SectionBlock({ section, document }: { section: CmsSection; document: CmsDocument }) {
+export type CmsSectionChange = "added" | "removed" | "changed" | "unchanged";
+
+export function compareCmsDocuments(draft: CmsDocument, published: CmsDocument | null) {
+  const draftStatuses: Record<string, CmsSectionChange> = {};
+  const publishedStatuses: Record<string, CmsSectionChange> = {};
+  if (!published) {
+    draft.sections.forEach((section) => { draftStatuses[section.id] = "added"; });
+    return {
+      draftStatuses,
+      publishedStatuses,
+      added: draft.sections.length,
+      removed: 0,
+      changed: 0,
+      settingsChanged: false,
+    };
+  }
+
+  const publishedById = new Map(published.sections.map((section, index) => [section.id, { section, index }]));
+  const draftById = new Map(draft.sections.map((section, index) => [section.id, { section, index }]));
+  let added = 0;
+  let removed = 0;
+  let changed = 0;
+
+  draft.sections.forEach((section, index) => {
+    const live = publishedById.get(section.id);
+    if (!live) {
+      draftStatuses[section.id] = "added";
+      added += 1;
+    } else if (JSON.stringify(section) !== JSON.stringify(live.section) || index !== live.index) {
+      draftStatuses[section.id] = "changed";
+      publishedStatuses[section.id] = "changed";
+      changed += 1;
+    } else {
+      draftStatuses[section.id] = "unchanged";
+      publishedStatuses[section.id] = "unchanged";
+    }
+  });
+  published.sections.forEach((section) => {
+    if (!draftById.has(section.id)) {
+      publishedStatuses[section.id] = "removed";
+      removed += 1;
+    }
+  });
+
+  return {
+    draftStatuses,
+    publishedStatuses,
+    added,
+    removed,
+    changed,
+    settingsChanged: JSON.stringify({
+      pageTitle: draft.pageTitle,
+      metaDescription: draft.metaDescription,
+      backgroundColor: draft.backgroundColor,
+      textColor: draft.textColor,
+      accentColor: draft.accentColor,
+    }) !== JSON.stringify({
+      pageTitle: published.pageTitle,
+      metaDescription: published.metaDescription,
+      backgroundColor: published.backgroundColor,
+      textColor: published.textColor,
+      accentColor: published.accentColor,
+    }),
+  };
+}
+
+function ComparisonMarker({ status }: { status: CmsSectionChange }) {
+  if (status === "unchanged") return null;
+  const marker = {
+    added: { label: "Added", className: "border-[#9bc5a8] bg-[#e8f3ea] text-[#315a3d]" },
+    removed: { label: "Removed", className: "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]" },
+    changed: { label: "Changed", className: "border-[#d6bd75] bg-[#fff6d8] text-[#6a5214]" },
+  }[status];
+  return <span className={`absolute right-4 top-4 z-10 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em] shadow-sm ${marker.className}`} data-testid={`cms-change-marker-${status}`}>{marker.label}</span>;
+}
+
+function SectionBlockContent({ section, document }: { section: CmsSection; document: CmsDocument }) {
   if (!section.visible) return null;
   if (section.id === "home-map-search") return <CmsHomeSearch section={section} document={document} />;
   if (["home-featured", "home-bnb-hotels", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} />;
@@ -278,24 +354,43 @@ function SectionBlock({ section, document }: { section: CmsSection; document: Cm
   );
 }
 
-function CmsDocumentRenderer({ slug, label, document }: { slug: string; label: string; document: CmsDocument }) {
+function SectionBlock({ section, document, sectionStatus }: { section: CmsSection; document: CmsDocument; sectionStatus?: CmsSectionChange }) {
+  const content = <SectionBlockContent section={section} document={document} />;
+  if (!sectionStatus || sectionStatus === "unchanged" || !content) return content;
+  return <div className="relative" data-testid={`cms-comparison-section-${section.id}`}><ComparisonMarker status={sectionStatus} />{content}</div>;
+}
+
+function CmsDocumentRenderer({
+  slug,
+  label,
+  document,
+  sectionStatuses,
+  includeChrome = true,
+}: {
+  slug: string;
+  label: string;
+  document: CmsDocument;
+  sectionStatuses?: Record<string, CmsSectionChange>;
+  includeChrome?: boolean;
+}) {
   useEffect(() => {
+    if (!includeChrome) return;
     window.document.title = document.pageTitle || label;
     const description = window.document.querySelector('meta[name="description"]');
     if (description) {
       description.setAttribute("content", document.metaDescription || "");
     }
-  }, [document, label]);
+  }, [document, includeChrome, label]);
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: document.backgroundColor, color: document.textColor }} data-testid={`cms-public-page-${slug}`}>
-      <Navbar />
+      {includeChrome && <Navbar />}
       <main>
         {document.sections.filter((section) => section.visible).map((section) => (
-          <SectionBlock key={section.id} section={section} document={document} />
+          <SectionBlock key={section.id} section={section} document={document} sectionStatus={sectionStatuses?.[section.id]} />
         ))}
       </main>
-      <Footer />
+      {includeChrome && <Footer />}
     </div>
   );
 }
@@ -305,6 +400,18 @@ export function CmsPublicRenderer({ page }: { page: CmsPublicPage }) {
   return <CmsDocumentRenderer slug={page.slug} label={page.label} document={page.published} />;
 }
 
-export function CmsPreviewRenderer({ slug, label, document }: { slug: string; label: string; document: CmsDocument }) {
-  return <CmsDocumentRenderer slug={slug} label={label} document={document} />;
+export function CmsPreviewRenderer({
+  slug,
+  label,
+  document,
+  sectionStatuses,
+  includeChrome = true,
+}: {
+  slug: string;
+  label: string;
+  document: CmsDocument;
+  sectionStatuses?: Record<string, CmsSectionChange>;
+  includeChrome?: boolean;
+}) {
+  return <CmsDocumentRenderer slug={slug} label={label} document={document} sectionStatuses={sectionStatuses} includeChrome={includeChrome} />;
 }

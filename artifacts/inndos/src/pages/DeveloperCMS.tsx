@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Eye, FileText, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ExternalLink, Eye, FileText, GitCompare, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
 import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
 import {
   getGetCmsPageQueryKey,
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CmsSectionEditor } from "@/components/cms/CmsSectionEditor";
+import { CmsPreviewRenderer, compareCmsDocuments } from "@/components/cms/CmsRenderer";
 
 const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
 
@@ -75,12 +76,93 @@ function DraftPreview({ document }: { document: CmsDocument }) {
   );
 }
 
+function CmsComparison({
+  slug,
+  label,
+  draft,
+  published,
+  updatedAt,
+}: {
+  slug: string;
+  label: string;
+  draft: CmsDocument;
+  published: CmsDocument | null;
+  updatedAt: string | null;
+}) {
+  const comparison = useMemo(() => compareCmsDocuments(draft, published), [draft, published]);
+  const totalChanges = comparison.added + comparison.removed + comparison.changed;
+
+  return (
+    <section className="mb-8 border border-[#d7d2c7] bg-[#e9e6de]" data-testid="cms-comparison">
+      <div className="flex flex-col gap-4 border-b border-[#d7d2c7] px-5 py-5 md:flex-row md:items-start md:justify-between md:px-6">
+        <div>
+          <div className="flex items-center gap-3">
+            <GitCompare className="h-4 w-4 text-[#5e574e]" />
+            <h3 className="font-bold">Compare before publishing</h3>
+          </div>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-[#71695f]">
+            Review the last saved draft against the version currently on the public website. Section markers show what will be added, removed, or changed.
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2 font-mono text-[9px] font-bold uppercase tracking-[0.12em]">
+          <span className="border border-[#9bc5a8] bg-[#e8f3ea] px-2 py-1 text-[#315a3d]">{comparison.added} added</span>
+          <span className="border border-[#d7b1a8] bg-[#f8e9e4] px-2 py-1 text-[#6e2c25]">{comparison.removed} removed</span>
+          <span className="border border-[#d6bd75] bg-[#fff6d8] px-2 py-1 text-[#6a5214]">{comparison.changed} changed</span>
+        </div>
+      </div>
+      <div className="px-5 py-5 md:px-6">
+        {!published ? (
+          <div className="border border-dashed border-[#bcb5a9] bg-[#f8f7f2] px-6 py-10 text-center" data-testid="cms-comparison-draft-only">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#81796e]">Draft only</p>
+            <h4 className="mt-2 text-xl font-black tracking-[-0.03em]">Nothing is published yet.</h4>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-[#71695f]">This page has no live version to compare. The draft on the left is ready for review and will become public when you publish it.</p>
+          </div>
+        ) : (
+          <>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-3 font-mono text-[10px] uppercase tracking-[0.16em] text-[#81796e]">
+                <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#d6a72d]" /> Changed</span>
+                <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#6eaa7c]" /> Added</span>
+                <span className="inline-flex items-center gap-2"><span className="h-2 w-2 bg-[#b45d4e]" /> Removed</span>
+                {comparison.settingsChanged && <span className="border border-[#d6bd75] bg-[#fff6d8] px-2 py-1 text-[#6a5214]">Page settings changed</span>}
+              </div>
+              <p className="text-xs text-[#81796e]">Saved {updatedAt ? formatDate(updatedAt) : "draft timestamp unavailable"}</p>
+            </div>
+            <div className="grid items-start gap-5 lg:grid-cols-2">
+              <article className="min-w-0 overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2]" data-testid="cms-comparison-draft">
+                <div className="flex items-center justify-between gap-3 border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-3">
+                  <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#5e574e]">Saved draft</p><p className="mt-1 text-xs text-[#81796e]">Not public until published</p></div>
+                  <Eye className="h-4 w-4 text-[#81796e]" />
+                </div>
+                <div className="max-h-[900px] overflow-y-auto">
+                  <CmsPreviewRenderer slug={`${slug}-draft`} label={label} document={draft} sectionStatuses={comparison.draftStatuses} includeChrome={false} />
+                </div>
+              </article>
+              <article className="min-w-0 overflow-hidden border border-[#d7d2c7] bg-[#f8f7f2]" data-testid="cms-comparison-live">
+                <div className="flex items-center justify-between gap-3 border-b border-[#d7d2c7] bg-[#eeebe3] px-4 py-3">
+                  <div><p className="font-mono text-[10px] font-bold uppercase tracking-[0.18em] text-[#4a765c]">Currently live</p><p className="mt-1 text-xs text-[#81796e]">Published version</p></div>
+                  <span className="h-2 w-2 rounded-full bg-[#4a765c]" title="Published" />
+                </div>
+                <div className="max-h-[900px] overflow-y-auto">
+                  <CmsPreviewRenderer slug={`${slug}-live`} label={label} document={published} sectionStatuses={comparison.publishedStatuses} includeChrome={false} />
+                </div>
+              </article>
+            </div>
+            {totalChanges === 0 && !comparison.settingsChanged && <p className="mt-4 border border-[#a9c4af] bg-[#e8f0e8] px-4 py-3 text-sm text-[#315a3d]" data-testid="cms-comparison-no-changes">The saved draft matches the currently published page.</p>}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function DeveloperCMS() {
   const { user, isLoading: authLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
   const [selectedSlug, setSelectedSlug] = useState("");
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
+  const [showComparison, setShowComparison] = useState(false);
   const [draggingSectionId, setDraggingSectionId] = useState<string | null>(null);
   const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
   const initializedForSlug = useRef<string | null>(null);
@@ -118,7 +200,8 @@ export default function DeveloperCMS() {
   if (!user || user.role !== "developer") return null;
 
   const pages = pagesQuery.data ?? [];
-  const selectedPage = pages.find((page) => page.slug === selectedSlug) ?? pageQuery.data;
+  const selectedPage = pageQuery.data?.slug === selectedSlug ? pageQuery.data : pages.find((page) => page.slug === selectedSlug);
+  const savedDraft = selectedPage?.draft ?? document;
   const updateDocument = <K extends keyof CmsDocument>(key: K, value: CmsDocument[K]) => setDocument((current) => current ? { ...current, [key]: value } : current);
   const updateSection = (section: CmsSection) => setDocument((current) => current ? {
     ...current,
@@ -251,12 +334,14 @@ export default function DeveloperCMS() {
                 <div className="mb-8 flex flex-col justify-between gap-5 border-b border-[#d7d2c7] pb-7 md:flex-row md:items-end">
                   <div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Editing / {selectedPage?.label ?? selectedSlug}</p><h2 className="mt-2 text-4xl font-black tracking-[-0.06em]">Shape the public page.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#71695f]">Build the story, tune the signal, then publish when the draft is ready.</p></div>
                   <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" onClick={() => setShowComparison((current) => !current)} disabled={!savedDraft} aria-expanded={showComparison} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-toggle-cms-comparison"><GitCompare className="h-4 w-4" /> {showComparison ? "Hide comparison" : "Compare with live"}</Button>
                     <Button type="button" variant="outline" onClick={saveDraft} disabled={isSaving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-save-cms-draft">{saveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
                     <Button type="button" onClick={publish} disabled={isSaving} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
                     {selectedPage?.published && <Button type="button" variant="ghost" onClick={unpublish} disabled={isSaving} className="gap-2 text-[#8b3028]" data-testid="button-unpublish-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Unpublish</Button>}
                   </div>
                 </div>
                 {feedback && <div className={`mb-6 border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#a9c4af] bg-[#e8f0e8] text-[#315a3d]" : "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]"}`} role="status" data-testid="status-cms-feedback">{feedback.message}</div>}
+                {showComparison && savedDraft && <CmsComparison slug={apiSlug} label={selectedPage?.label ?? selectedSlug} draft={savedDraft} published={selectedPage?.published ?? null} updatedAt={selectedPage?.updatedAt ?? null} />}
                 <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">
                   <div className="space-y-6">
                     <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6">

@@ -13,4 +13,5 @@ export interface CmsPage {
   draft: CmsDocument;
   published: CmsDocument | null;
   publishedAt: Date | null;
+  updatedAt: Date;
 }

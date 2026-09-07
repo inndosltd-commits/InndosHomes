@@ -447,6 +447,7 @@ router.get("/cms/preview/:slug", async (req, res): Promise<void> => {
     slug: page.slug,
     label: page.label,
     draft: page.draft,
+    published: page.published,
     updatedAt: page.updatedAt,
   });
 });

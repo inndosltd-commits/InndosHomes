@@ -918,7 +918,7 @@ paths:
             type: string
       responses:
         "200":
-          description: Website page draft for preview
+          description: Website page draft and its current published version for comparison
           content:
             application/json:
               schema:
@@ -1783,7 +1783,7 @@ components:
 
     CmsPage:
       type: object
-      required: [slug, label, draft, published, publishedAt]
+      required: [slug, label, draft, published, publishedAt, updatedAt]
       properties:
         slug: { type: string }
         label: { type: string }
@@ -1797,6 +1797,9 @@ components:
           type: string
           format: date-time
           nullable: true
+        updatedAt:
+          type: string
+          format: date-time
 
     CmsPublicPage:
       type: object
@@ -1812,12 +1815,16 @@ components:
 
     CmsPreviewPage:
       type: object
-      required: [slug, label, draft, updatedAt]
+      required: [slug, label, draft, published, updatedAt]
       properties:
         slug: { type: string }
         label: { type: string }
         draft:
           $ref: "#/components/schemas/CmsDocument"
+        published:
+          allOf:
+            - $ref: "#/components/schemas/CmsDocument"
+          nullable: true
         updatedAt:
           type: string
           format: date-time

@@ -11,5 +11,6 @@ export interface CmsPreviewPage {
   slug: string;
   label: string;
   draft: CmsDocument;
+  published: CmsDocument | null;
   updatedAt: Date;
 }

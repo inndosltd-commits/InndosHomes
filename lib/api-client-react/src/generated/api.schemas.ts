@@ -526,6 +526,7 @@ export interface CmsPage {
   draft: CmsDocument;
   published: CmsDocument | null;
   publishedAt: string | null;
+  updatedAt: string;
 }
 
 export interface CmsPublicPage {
@@ -539,6 +540,7 @@ export interface CmsPreviewPage {
   slug: string;
   label: string;
   draft: CmsDocument;
+  published: CmsDocument | null;
   updatedAt: string;
 }
 

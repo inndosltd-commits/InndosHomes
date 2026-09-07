@@ -31,6 +31,7 @@ type CmsPage = {
   draft: CmsDocument;
   published: CmsDocument | null;
   publishedAt: string | null;
+  updatedAt: string;
 };
 
 const initialDraft: CmsDocument = {
@@ -97,6 +98,7 @@ function publicCmsPage(route: PublicCmsRoute): CmsPage {
     draft: publicCmsDocument(draftTitle),
     published: publicCmsDocument(publishedTitle, route.metaDescription),
     publishedAt: "2026-09-04T00:00:00.000Z",
+    updatedAt: "2026-09-04T00:00:00.000Z",
   };
 }
 
@@ -116,6 +118,7 @@ function makePage(published: CmsDocument | null = null): CmsPage {
     draft: structuredClone(initialDraft),
     published,
     publishedAt: published ? "2026-09-04T00:00:00.000Z" : null,
+    updatedAt: "2026-09-04T00:00:00.000Z",
   };
 }
 
@@ -171,6 +174,7 @@ async function mockCmsApi(page: Page) {
         slug: cmsPage.slug,
         label: cmsPage.label,
         draft: structuredClone(cmsPage.draft),
+        published: structuredClone(cmsPage.published),
         updatedAt: "2026-09-04T00:00:00.000Z",
       });
       return;
@@ -285,6 +289,26 @@ test.describe("Developer CMS editor", () => {
     await expect(page.getByTestId("status-cms-feedback")).toHaveText("Unpublished. The legacy page is live again.");
     await expect(liveStatus(page)).toHaveText("Draft only");
     await expect(page.getByTestId("button-unpublish-cms-page")).toHaveCount(0);
+  });
+
+  test("compares the saved draft with the currently live page", async ({ page }) => {
+    await mockCmsApi(page);
+    await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
+    await page.goto("/#/developer/cms");
+
+    await page.getByTestId("button-publish-cms-page").click();
+    await expect(page.getByTestId("status-cms-feedback")).toHaveText("Published to the public website.");
+
+    await page.getByTestId("input-cms-page-title").fill("Updated contact page");
+    await page.getByTestId("input-section-title-contact-hero").fill("A changed hero");
+    await page.getByTestId("button-save-cms-draft").click();
+    await page.getByTestId("button-toggle-cms-comparison").click();
+
+    await expect(page.getByTestId("cms-comparison")).toBeVisible();
+    await expect(page.getByTestId("cms-comparison-draft")).toContainText("A changed hero");
+    await expect(page.getByTestId("cms-comparison-live")).toContainText("We are here to help.");
+    await expect(page.getByTestId("cms-change-marker-changed")).toHaveCount(2);
+    await expect(page.getByText("Page settings changed")).toBeVisible();
   });
 
   test("renders published content publicly after navigation and hides the draft after unpublishing and refresh", async ({ page }) => {
