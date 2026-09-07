@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Eye, FileText, GitCompare, GripVertical, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { ExternalLink, Eye, FileText, GitCompare, Globe2, GripVertical, LayoutDashboard, LayoutTemplate, ListPlus, Loader2, LogOut, Monitor, PanelBottom, PanelTop, Plus, Save, Send, ShieldCheck, Smartphone, Undo2, UsersRound, type LucideIcon } from "lucide-react";
 import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
 import {
   getGetCmsPageQueryKey,
@@ -33,6 +33,63 @@ function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
   if (typeof error === "object" && error && "error" in error) return String(error.error);
   return "Something went wrong. Please try again.";
+}
+
+function CmsSidebarGroup({
+  label,
+  description,
+  icon: Icon,
+  children,
+  defaultOpen = true,
+}: {
+  label: string;
+  description: string;
+  icon: LucideIcon;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
+  return (
+    <details open={defaultOpen} className="group border-b border-[#d7d2c7] pb-3 last:border-b-0">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-2 py-3 transition-colors hover:bg-[#f0ede6] [&::-webkit-details-marker]:hidden">
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f8f7f2] text-[#5e574e] shadow-sm">
+            <Icon className="h-4 w-4" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-sm font-bold text-[#2e2b27]">{label}</span>
+            <span className="mt-0.5 block truncate text-[11px] text-[#81796e]">{description}</span>
+          </span>
+        </span>
+        <span className="text-[#81796e] transition-transform group-open:rotate-180" aria-hidden="true">⌄</span>
+      </summary>
+      <div className="space-y-1 px-2 pb-1 pt-1">{children}</div>
+    </details>
+  );
+}
+
+function CmsReferenceItem({
+  icon: Icon,
+  label,
+  description,
+  href,
+  status = "Reference",
+}: {
+  icon: LucideIcon;
+  label: string;
+  description: string;
+  href: string;
+  status?: string;
+}) {
+  return (
+    <Link href={href} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#f8f7f2]">
+      <Icon className="h-4 w-4 shrink-0 text-[#81796e] transition-colors group-hover:text-[#1b1b1b]" />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-xs font-semibold text-[#4a453e] group-hover:text-[#1b1b1b]">{label}</span>
+        <span className="mt-0.5 block truncate text-[10px] text-[#938b7f]">{description}</span>
+      </span>
+      <span className="shrink-0 rounded-full border border-[#d7d2c7] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#8a8378]">{status}</span>
+    </Link>
+  );
 }
 
 type CmsResizeTarget = "sidebar" | "preview";
@@ -593,21 +650,65 @@ export default function DeveloperCMS() {
       <div className="flex min-h-[calc(100dvh-4rem)] flex-col lg:flex-row">
         <aside className="relative w-full shrink-0 border-b border-[#d7d2c7] bg-[#e9e6de] lg:w-[var(--cms-sidebar-width)] lg:border-b-0 lg:border-r" style={{ "--cms-sidebar-width": `${sidebarWidth}px` } as React.CSSProperties}>
           <CmsResizeHandle target="sidebar" value={sidebarWidth} min={220} max={440} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
-          <div className="p-5 md:p-6">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Editable surfaces</p>
-            <h1 className="mt-2 text-xl font-black tracking-[-0.04em]">Front pages</h1>
+          <div className="border-b border-[#d7d2c7] p-5 md:p-6">
+            <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Website control room</p>
+            <h1 className="mt-2 text-2xl font-black tracking-[-0.05em]">Site map</h1>
+            <p className="mt-2 max-w-xs text-xs leading-5 text-[#71695f]">Organize the public experience and keep every dashboard surface easy to find.</p>
           </div>
-          <div className="border-t border-[#d7d2c7] p-3">
-            {pagesQuery.isLoading ? <div className="space-y-2 p-2"><div className="h-12 animate-pulse bg-[#d7d2c7]" /><div className="h-12 animate-pulse bg-[#d7d2c7]" /></div> : pagesQuery.isError ? <div className="p-3 text-sm text-[#8b3028]">Could not load pages. Refresh to retry.</div> : pages.length === 0 ? <div className="p-3 text-sm text-[#6f685e]">No editable pages are configured yet.</div> : pages.map((page) => {
-              const active = page.slug === selectedSlug;
-              return <button key={page.slug} type="button" onClick={() => { setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }} className={`group flex w-full items-start justify-between gap-3 border-l-2 px-3 py-3 text-left transition-colors ${active ? "border-[#1b1b1b] bg-[#f8f7f2]" : "border-transparent hover:bg-[#f0ede6]"}`} data-testid={`button-select-cms-page-${page.slug}`}>
-                <span><span className="block text-sm font-bold">{page.label}</span><span className="mt-1 block font-mono text-[10px] text-[#8a8378]">{page.slug === "/" ? "/" : page.slug}</span></span>
-                <span className={`mt-1 h-2 w-2 shrink-0 rounded-full ${page.published ? "bg-[#4a765c]" : "border border-[#a59d91]"}`} title={page.published ? "Published" : "Draft only"} />
-              </button>;
-            })}
+          <div className="space-y-3 overflow-y-auto p-3">
+            <CmsSidebarGroup label="Header" description="Global navigation and actions" icon={PanelTop}>
+              <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" href="/" status="Global" />
+            </CmsSidebarGroup>
+
+            <CmsSidebarGroup label="Frontend pages" description={`${pages.length} public page${pages.length === 1 ? "" : "s"} available`} icon={Globe2}>
+              {pagesQuery.isLoading ? (
+                <div className="space-y-2 px-2 py-1"><div className="h-12 animate-pulse rounded-lg bg-[#d7d2c7]" /><div className="h-12 animate-pulse rounded-lg bg-[#d7d2c7]" /></div>
+              ) : pagesQuery.isError ? (
+                <div className="rounded-lg border border-[#d7b1a8] bg-[#f8e9e4] p-3 text-xs text-[#8b3028]">Could not load pages. Refresh to retry.</div>
+              ) : pages.length === 0 ? (
+                <div className="rounded-lg bg-[#f0ede6] p-3 text-xs text-[#6f685e]">No editable pages are configured yet.</div>
+              ) : pages.map((page) => {
+                const active = page.slug === selectedSlug;
+                return (
+                  <button
+                    key={page.slug}
+                    type="button"
+                    onClick={() => { setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
+                    className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${active ? "border-[#1b1b1b] bg-[#f8f7f2] shadow-sm" : "border-transparent hover:bg-[#f8f7f2]"}`}
+                    data-testid={`button-select-cms-page-${page.slug}`}
+                  >
+                    <FileText className={`h-4 w-4 shrink-0 ${active ? "text-[#1b1b1b]" : "text-[#81796e]"}`} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-bold text-[#3f3a34]">{page.label}</span>
+                      <span className="mt-0.5 block truncate font-mono text-[10px] text-[#8a8378]">{page.slug === "/" ? "/" : page.slug}</span>
+                    </span>
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${page.published ? "bg-[#4a765c]" : "border border-[#a59d91]"}`} title={page.published ? "Published" : "Draft only"} />
+                  </button>
+                );
+              })}
+            </CmsSidebarGroup>
+
+            <CmsSidebarGroup label="Footer" description="Global links and site information" icon={PanelBottom}>
+              <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" href="/" status="Global" />
+            </CmsSidebarGroup>
+
+            <CmsSidebarGroup label="User dashboard" description="Guest, tenant, owner and host flows" icon={LayoutDashboard} defaultOpen={false}>
+              <CmsReferenceItem icon={LayoutDashboard} label="Dashboard overview" description="Personal activity and account home" href="/dashboard" />
+              <CmsReferenceItem icon={ListPlus} label="List property form" description="Create and publish a listing" href="/add-listing" />
+              <CmsReferenceItem icon={FileText} label="Listings & property display" description="Manage listings and view details" href="/search" />
+              <CmsReferenceItem icon={UsersRound} label="Bookings & messages" description="Customer conversations and reservations" href="/dashboard?tab=messages" />
+            </CmsSidebarGroup>
+
+            <CmsSidebarGroup label="Admin dashboard" description="Platform operations and moderation" icon={ShieldCheck} defaultOpen={false}>
+              <CmsReferenceItem icon={LayoutDashboard} label="Admin overview" description="Platform metrics and activity" href="/dashboard" />
+              <CmsReferenceItem icon={FileText} label="Property management" description="Review, approve and manage listings" href="/dashboard?tab=all-properties" />
+              <CmsReferenceItem icon={UsersRound} label="User management" description="Accounts, roles and approvals" href="/dashboard?tab=users" />
+              <CmsReferenceItem icon={ShieldCheck} label="Moderation & reviews" description="Reviews, notifications and controls" href="/dashboard?tab=admin-reviews" />
+            </CmsSidebarGroup>
           </div>
-          <div className="border-t border-[#d7d2c7] p-5">
+          <div className="border-t border-[#d7d2c7] bg-[#e1ded5] p-4">
             <Link href={selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/"} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> View selected page</Link>
+            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages are editable here. Dashboard and global surfaces are quick references.</p>
           </div>
         </aside>
         <main className="min-w-0 flex-1">
