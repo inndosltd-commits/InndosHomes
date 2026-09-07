@@ -1,5 +1,6 @@
 import { Router, type Request, type Response } from "express";
 import { and, asc, eq } from "drizzle-orm";
+import { z } from "zod/v4";
 import { db, cmsPages, users } from "@workspace/db";
 import { requireAuth } from "../lib/requireAuth";
 
@@ -32,6 +33,36 @@ export type CmsDocument = {
   accentColor: string;
   sections: CmsSection[];
 };
+
+const cmsItemSchema = z.object({
+  title: z.string(),
+  body: z.string(),
+}).strict();
+
+const cmsSectionSchema = z.object({
+  id: z.string(),
+  type: z.enum(["hero", "content", "feature", "cta"]),
+  label: z.string(),
+  eyebrow: z.string(),
+  title: z.string(),
+  body: z.string(),
+  buttonText: z.string(),
+  buttonHref: z.string(),
+  backgroundColor: z.string(),
+  textColor: z.string(),
+  accentColor: z.string(),
+  items: z.array(cmsItemSchema),
+  visible: z.boolean(),
+}).strict();
+
+const cmsDocumentSchema = z.object({
+  pageTitle: z.string(),
+  metaDescription: z.string(),
+  backgroundColor: z.string(),
+  textColor: z.string(),
+  accentColor: z.string(),
+  sections: z.array(cmsSectionSchema),
+}).strict();
 
 const FRONT_PAGES = [
   { slug: "/", label: "Home" },
@@ -146,12 +177,8 @@ async function ensurePage(slug: string, userId?: string) {
   return created;
 }
 
-function parseDocument(value: unknown): CmsDocument | null {
-  if (!value || typeof value !== "object") return null;
-  const document = value as Partial<CmsDocument>;
-  if (!Array.isArray(document.sections)) return null;
-  if (typeof document.pageTitle !== "string" || typeof document.metaDescription !== "string") return null;
-  return document as CmsDocument;
+function parseDocument(value: unknown) {
+  return cmsDocumentSchema.safeParse(value);
 }
 
 const router = Router();
@@ -204,11 +231,15 @@ router.put("/cms/pages/:slug", async (req, res): Promise<void> => {
   const userId = await requireDeveloper(req, res);
   if (!userId) return;
   const slug = slugFromRequest(req);
-  const document = parseDocument(req.body?.draft);
-  if (!document) {
-    res.status(400).json({ error: "A valid draft document is required" });
+  const parsedDocument = parseDocument(req.body?.draft);
+  if (!parsedDocument.success) {
+    res.status(400).json({
+      error: "Invalid CMS draft document",
+      details: parsedDocument.error.issues.map(({ code, message, path }) => ({ code, message, path })),
+    });
     return;
   }
+  const document = parsedDocument.data;
   const page = await ensurePage(slug, userId);
   if (!page) {
     res.status(404).json({ error: "CMS page not found" });

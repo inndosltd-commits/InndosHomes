@@ -155,3 +155,33 @@ test("lets a developer save, publish, and unpublish a page", async () => {
   const hiddenAgain = await request(`/api/cms/public${slug}`);
   assert.equal(hiddenAgain.status, 404);
 });
+
+test("rejects malformed documents without replacing the existing draft", async () => {
+  const token = signToken(developerId);
+  const baseline = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: document },
+  });
+  assert.equal(baseline.status, 200);
+
+  const malformedDocument = structuredClone(document) as Record<string, unknown>;
+  const sections = malformedDocument.sections as Array<Record<string, unknown>>;
+  const items = sections[0]!.items as Array<Record<string, unknown>>;
+  items.push({ title: "Broken feature", body: 42 });
+
+  const rejected = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: malformedDocument },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.error, "Invalid CMS draft document");
+  assert.ok(rejected.body.details.some((issue: { path: unknown[] }) => (
+    issue.path.join(".") === "sections.0.items.0.body"
+  )));
+
+  const unchanged = await request(`/api/cms/pages${slug}`, { token });
+  assert.equal(unchanged.status, 200);
+  assert.deepEqual(unchanged.body.draft, document);
+});
