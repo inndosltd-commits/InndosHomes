@@ -235,7 +235,7 @@ function CmsHomeSearch({ section, document }: { section: CmsSection; document: C
   );
 }
 
-function CmsPropertyCollection({ section, document }: { section: CmsSection; document: CmsDocument }) {
+function CmsPropertyCollection({ section, document, preview = false }: { section: CmsSection; document: CmsDocument; preview?: boolean }) {
   const { featuredProperties, filteredProperties } = useHomeRuntime();
   const settings = homeSettings(section);
   const source = settings.collectionType ?? (section.id === "home-featured" ? "featured" : section.id === "home-rentals" ? "rent" : "sale");
@@ -252,14 +252,14 @@ function CmsPropertyCollection({ section, document }: { section: CmsSection; doc
         <RuntimeHeading section={section} document={document} />
         {section.buttonText && section.buttonHref && <ActionLink href={section.buttonHref} accent={section.accentColor || document.accentColor}>{section.buttonText}</ActionLink>}
       </div>
-      {filtered.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "No listings are available yet."}</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{filtered.slice(0, limit).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+      {filtered.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "No listings are available yet."}</p> : <div className={preview ? "grid grid-cols-1 gap-6" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-4"}>{filtered.slice(0, limit).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
     </RuntimeSectionShell>
   );
 }
 
 const homeIconMap = { search: Search, "clipboard-list": ClipboardList, link: Link2, home: HomeIcon } as const;
 
-function CmsHomeProcess({ section, document }: { section: CmsSection; document: CmsDocument }) {
+function CmsHomeProcess({ section, document, preview = false }: { section: CmsSection; document: CmsDocument; preview?: boolean }) {
   const defaults = [
     { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live.", number: "01", iconKey: "search", imageSrc: "/images/process-explore.jpeg", imageAlt: "Person searching for a home" },
     { title: "Compare", body: "Compare features, prices and locations to choose the best fit.", number: "02", iconKey: "clipboard-list", imageSrc: "/images/process-evaluate.jpeg", imageAlt: "Bright modern living room interior" },
@@ -270,7 +270,7 @@ function CmsHomeProcess({ section, document }: { section: CmsSection; document: 
   return (
     <RuntimeSectionShell section={section} document={document}>
       <RuntimeHeading section={section} document={document} />
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className={preview ? "grid grid-cols-1 gap-4" : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"}>
         {items.map((item, index) => {
           const Icon = homeIconMap[item.iconKey as keyof typeof homeIconMap] ?? HomeIcon;
           return <article key={`${item.title}-${index}`} className="flex min-h-40 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
@@ -287,7 +287,7 @@ function CmsHomeProcess({ section, document }: { section: CmsSection; document: 
   );
 }
 
-function CmsHomeBnbHotels({ section, document }: { section: CmsSection; document: CmsDocument }) {
+function CmsHomeBnbHotels({ section, document, preview = false }: { section: CmsSection; document: CmsDocument; preview?: boolean }) {
   const { filteredProperties } = useHomeRuntime();
   const settings = homeSettings(section);
   const properties = filteredProperties.filter((property) => property.type === "bnb" || property.type === "hotel");
@@ -302,7 +302,7 @@ function CmsHomeBnbHotels({ section, document }: { section: CmsSection; document
         <div className="flex items-start gap-2"><Bed className="mt-1 h-6 w-6 shrink-0 text-primary" /><RuntimeHeading section={section} document={document} /></div>
         <div className="flex flex-wrap gap-2">{actions.filter((item) => item.placement === "header").map(renderAction)}</div>
       </div>
-      {properties.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "B&B and hotel listings will appear here."}</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{properties.slice(0, settings.limit ?? 12).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+      {properties.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "B&B and hotel listings will appear here."}</p> : <div className={preview ? "grid grid-cols-1 gap-6" : "grid gap-6 sm:grid-cols-2 lg:grid-cols-4"}>{properties.slice(0, settings.limit ?? 12).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
       <div className="mt-8 flex justify-center gap-4">{actions.filter((item) => item.placement === "footer").map(renderAction)}</div>
     </RuntimeSectionShell>
   );
@@ -484,12 +484,12 @@ function ComparisonMarker({ status }: { status: CmsSectionChange }) {
   return <span className={`absolute right-4 top-4 z-10 border px-2 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em] shadow-sm ${marker.className}`} data-testid={`cms-change-marker-${status}`}>{marker.label}</span>;
 }
 
-function SectionBlockContent({ section, document }: { section: CmsSection; document: CmsDocument }) {
+function SectionBlockContent({ section, document, preview = false }: { section: CmsSection; document: CmsDocument; preview?: boolean }) {
   if (!section.visible) return null;
   if (section.id === "home-map-search") return <CmsHomeSearch section={section} document={document} />;
-  if (section.id === "home-process") return <CmsHomeProcess section={section} document={document} />;
-  if (section.id === "home-bnb-hotels") return <CmsHomeBnbHotels section={section} document={document} />;
-  if (["home-featured", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} />;
+  if (section.id === "home-process") return <CmsHomeProcess section={section} document={document} preview={preview} />;
+  if (section.id === "home-bnb-hotels") return <CmsHomeBnbHotels section={section} document={document} preview={preview} />;
+  if (["home-featured", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} preview={preview} />;
   if (section.id === "bnb-categories") return <CmsBnbDirectory section={section} document={document} />;
   if (section.id === "contact-form") return <CmsContactForm section={section} document={document} />;
   if (section.id === "pricing-plans") return <CmsPricingPlans section={section} document={document} />;
@@ -565,8 +565,8 @@ function SectionBlockContent({ section, document }: { section: CmsSection; docum
   );
 }
 
-function SectionBlock({ section, document, sectionStatus }: { section: CmsSection; document: CmsDocument; sectionStatus?: CmsSectionChange }) {
-  const content = <SectionBlockContent section={section} document={document} />;
+function SectionBlock({ section, document, sectionStatus, preview = false }: { section: CmsSection; document: CmsDocument; sectionStatus?: CmsSectionChange; preview?: boolean }) {
+  const content = <SectionBlockContent section={section} document={document} preview={preview} />;
   if (!sectionStatus || sectionStatus === "unchanged" || !content) return content;
   return <div className="relative" data-testid={`cms-comparison-section-${section.id}`}><ComparisonMarker status={sectionStatus} />{content}</div>;
 }
@@ -656,12 +656,14 @@ function CmsDocumentRenderer({
   document,
   sectionStatuses,
   includeChrome = true,
+  previewMode = false,
 }: {
   slug: string;
   label: string;
   document: CmsDocument;
   sectionStatuses?: Record<string, CmsSectionChange>;
   includeChrome?: boolean;
+  previewMode?: boolean;
 }) {
   usePageMetadata({
     title: document.pageTitle || label,
@@ -671,7 +673,7 @@ function CmsDocumentRenderer({
   const content = (
     <main>
       {document.sections.filter((section) => section.visible).map((section) => (
-        <SectionBlock key={section.id} section={section} document={document} sectionStatus={sectionStatuses?.[section.id]} />
+        <SectionBlock key={section.id} section={section} document={document} sectionStatus={sectionStatuses?.[section.id]} preview={previewMode} />
       ))}
     </main>
   );
@@ -696,12 +698,14 @@ export function CmsPreviewRenderer({
   document,
   sectionStatuses,
   includeChrome = true,
+  previewMode = false,
 }: {
   slug: string;
   label: string;
   document: CmsDocument;
   sectionStatuses?: Record<string, CmsSectionChange>;
   includeChrome?: boolean;
+  previewMode?: boolean;
 }) {
-  return <CmsDocumentRenderer slug={slug} label={label} document={document} sectionStatuses={sectionStatuses} includeChrome={includeChrome} />;
+  return <CmsDocumentRenderer slug={slug} label={label} document={document} sectionStatuses={sectionStatuses} includeChrome={includeChrome} previewMode={previewMode} />;
 }

@@ -517,7 +517,7 @@ export default function DeveloperCMS() {
                   <aside className="xl:sticky xl:top-24 xl:self-start">
                     <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
                      <div className="max-h-[720px] overflow-y-auto border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]" data-testid="cms-live-composition-preview">
-                       <CmsPreviewRenderer slug={`${apiSlug}-draft-composition`} label={selectedPage?.label ?? selectedSlug} document={document} includeChrome={false} />
+                       <CmsPreviewRenderer slug={`${apiSlug}-draft-composition`} label={selectedPage?.label ?? selectedSlug} document={document} includeChrome={false} previewMode />
                      </div>
                     <button type="button" onClick={openDraftPreview} disabled={isSaving} className="mt-4 flex w-full items-center justify-center gap-2 border border-[#bcb5a9] bg-[#f8f7f2] px-4 py-3 text-sm font-semibold transition-colors hover:bg-[#eeebe3] disabled:cursor-not-allowed disabled:opacity-50" data-testid="link-cms-draft-preview"><Eye className="h-4 w-4" /> {previewMutation.isPending ? "Preparing preview…" : "Open unsaved preview"}</button>
                     {previewedDraftFingerprint === currentDraftFingerprint && previewedLiveFingerprint === currentLiveFingerprint && currentDraftFingerprint && (
