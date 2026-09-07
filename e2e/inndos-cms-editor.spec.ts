@@ -66,8 +66,12 @@ type PublicCmsRoute = {
 };
 
 const legacyMetadata = {
-  title: "inndos | Buy, Rent & Book Property in Kenya – Nairobi, Mombasa, Kisumu",
-  description: "Kenya's unified property marketplace. Buy houses, rent apartments, book hotels, B&B & hostels across Nairobi, Mombasa, Kisumu & Nakuru. Real estate listings for owners, agents, tenants & guests.",
+  title: "inndos | Property Platform - B&B, Rent, Hostels, Hotels & Buy",
+  description: "Kenya's #1 unified property marketplace. Find houses for sale in Nairobi, apartments for rent in Kenya, luxury & cheap hotels, B&B, hostels, land for sale and real estate listings across Nairobi, Mombasa, Kisumu & Nakuru.",
+  ogTitle: "inndos | Buy, Rent & Book Property in Kenya – Nairobi, Mombasa, Kisumu",
+  ogDescription: "Kenya's unified property marketplace. Buy houses, rent apartments, book hotels, B&B & hostels across Nairobi, Mombasa, Kisumu & Nakuru. Real estate listings for owners, agents, tenants & guests.",
+  twitterTitle: "inndos | Kenya Property – Buy, Rent, Hotels & B&B",
+  twitterDescription: "Find houses for sale, apartments for rent, hotels & B&B across Kenya. The smart property platform for Nairobi, Mombasa, Kisumu & beyond.",
 };
 
 const publicCmsRoutes: PublicCmsRoute[] = [
@@ -528,10 +532,10 @@ test.describe("Public CMS route matrix", () => {
       "Kenya's #1 unified property marketplace. Find houses for sale in Nairobi, apartments for rent in Kenya, luxury & cheap hotels, B&B, hostels, land for sale and real estate listings across Nairobi, Mombasa, Kisumu & Nakuru.",
     );
     await expect(page).toHaveTitle("inndos | Property Platform - B&B, Rent, Hostels, Hotels & Buy");
-    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", legacyMetadata.title);
-    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", legacyMetadata.description);
-    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", "inndos | Kenya Property – Buy, Rent, Hotels & B&B");
-    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute("content", "Find houses for sale, apartments for rent, hotels & B&B across Kenya. The smart property platform for Nairobi, Mombasa, Kisumu & beyond.");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", legacyMetadata.ogTitle);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", legacyMetadata.ogDescription);
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", legacyMetadata.twitterTitle);
+    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute("content", legacyMetadata.twitterDescription);
 
     for (const route of publicCmsRoutes.filter((candidate) => candidate.apiSlug !== unpublishedRoute.apiSlug)) {
       const publishedTitle = `Published ${route.apiSlug} CMS page`;
@@ -542,5 +546,30 @@ test.describe("Public CMS route matrix", () => {
       await expect(page.getByRole("heading", { name: publishedTitle })).toBeVisible();
       await expect(page).toHaveTitle(publishedTitle);
     }
+  });
+
+  test("resets metadata while navigating between a published CMS page and an unpublished legacy page", async ({ page }) => {
+    const api = await mockPublicCmsApi(page);
+    api.unpublish("about");
+
+    await page.goto("/");
+    await expect(page.getByTestId("cms-public-page-/")).toBeVisible();
+    await expect(page).toHaveTitle("Published home CMS page");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Home CMS metadata for property discovery.");
+
+    await page.evaluate(() => {
+      window.location.hash = "/about";
+    });
+    await expect(page.getByRole("heading", { name: "About inndos" })).toBeVisible();
+    await expect(page.getByTestId("cms-public-page-/")).toHaveCount(0);
+    await expect(page).toHaveTitle(legacyMetadata.title);
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", legacyMetadata.description);
+
+    await page.evaluate(() => {
+      window.location.hash = "/";
+    });
+    await expect(page.getByTestId("cms-public-page-/")).toBeVisible();
+    await expect(page).toHaveTitle("Published home CMS page");
+    await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", "Home CMS metadata for property discovery.");
   });
 });

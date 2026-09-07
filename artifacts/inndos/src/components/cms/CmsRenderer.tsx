@@ -368,21 +368,27 @@ const socialMetadata = [
   { selector: 'meta[name="twitter:description"]', attribute: "content" },
 ] as const;
 
-function CmsDocumentRenderer({
-  slug,
-  label,
-  document,
-  sectionStatuses,
-  includeChrome = true,
-}: {
-  slug: string;
-  label: string;
-  document: CmsDocument;
-  sectionStatuses?: Record<string, CmsSectionChange>;
-  includeChrome?: boolean;
-}) {
+export const LEGACY_PAGE_METADATA = {
+  title: "inndos | Property Platform - B&B, Rent, Hostels, Hotels & Buy",
+  description: "Kenya's #1 unified property marketplace. Find houses for sale in Nairobi, apartments for rent in Kenya, luxury & cheap hotels, B&B, hostels, land for sale and real estate listings across Nairobi, Mombasa, Kisumu & Nakuru.",
+  ogTitle: "inndos | Buy, Rent & Book Property in Kenya – Nairobi, Mombasa, Kisumu",
+  ogDescription: "Kenya's unified property marketplace. Buy houses, rent apartments, book hotels, B&B & hostels across Nairobi, Mombasa, Kisumu & Nakuru. Real estate listings for owners, agents, tenants & guests.",
+  twitterTitle: "inndos | Kenya Property – Buy, Rent, Hotels & B&B",
+  twitterDescription: "Find houses for sale, apartments for rent, hotels & B&B across Kenya. The smart property platform for Nairobi, Mombasa, Kisumu & beyond.",
+} as const;
+
+type PageMetadata = {
+  title: string;
+  description: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  twitterTitle?: string;
+  twitterDescription?: string;
+};
+
+function usePageMetadata(metadata: PageMetadata, enabled = true) {
   useEffect(() => {
-    if (!includeChrome) return;
+    if (!enabled) return;
 
     const previousTitle = window.document.title;
     const previousMetadata = socialMetadata.map(({ selector }) => {
@@ -394,13 +400,13 @@ function CmsDocumentRenderer({
       };
     });
 
-    window.document.title = document.pageTitle || label;
-    const metadataValues = {
-      'meta[name="description"]': document.metaDescription || "",
-      'meta[property="og:title"]': document.pageTitle || label,
-      'meta[property="og:description"]': document.metaDescription || "",
-      'meta[name="twitter:title"]': document.pageTitle || label,
-      'meta[name="twitter:description"]': document.metaDescription || "",
+    window.document.title = metadata.title;
+    const metadataValues: Record<(typeof socialMetadata)[number]["selector"], string> = {
+      'meta[name="description"]': metadata.description,
+      'meta[property="og:title"]': metadata.ogTitle ?? metadata.title,
+      'meta[property="og:description"]': metadata.ogDescription ?? metadata.description,
+      'meta[name="twitter:title"]': metadata.twitterTitle ?? metadata.title,
+      'meta[name="twitter:description"]': metadata.twitterDescription ?? metadata.description,
     };
     socialMetadata.forEach(({ selector }) => {
       const element = window.document.querySelector<HTMLMetaElement>(selector);
@@ -418,7 +424,38 @@ function CmsDocumentRenderer({
         }
       });
     };
-  }, [document, includeChrome, label]);
+  }, [
+    enabled,
+    metadata.description,
+    metadata.ogDescription,
+    metadata.ogTitle,
+    metadata.title,
+    metadata.twitterDescription,
+    metadata.twitterTitle,
+  ]);
+}
+
+export function useLegacyPageMetadata(enabled: boolean) {
+  usePageMetadata(LEGACY_PAGE_METADATA, enabled);
+}
+
+function CmsDocumentRenderer({
+  slug,
+  label,
+  document,
+  sectionStatuses,
+  includeChrome = true,
+}: {
+  slug: string;
+  label: string;
+  document: CmsDocument;
+  sectionStatuses?: Record<string, CmsSectionChange>;
+  includeChrome?: boolean;
+}) {
+  usePageMetadata({
+    title: document.pageTitle || label,
+    description: document.metaDescription || "",
+  }, includeChrome);
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: document.backgroundColor, color: document.textColor }} data-testid={`cms-public-page-${slug}`}>

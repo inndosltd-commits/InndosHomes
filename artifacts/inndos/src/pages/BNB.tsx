@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { SlidersHorizontal, Search } from "lucide-react";
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { CmsPublicRenderer } from "@/components/cms/CmsRenderer";
+import { CmsPublicRenderer, useLegacyPageMetadata } from "@/components/cms/CmsRenderer";
 import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 interface Category {
@@ -33,6 +33,8 @@ const MAX_PRICE = 50000;
 
 export default function BNB() {
   const { page: cmsPage } = usePublicCmsDocument("bnb");
+  const hasPublishedCmsPage = isPublishedCmsPage(cmsPage);
+  useLegacyPageMetadata(!hasPublishedCmsPage);
   const [selectedCategory, setSelectedCategory] = useState<Category>(CATEGORIES[0]);
   const [allProperties, setAllProperties] = useState<ApiProperty[]>([]);
   const [showFilters, setShowFilters] = useState(false);
@@ -83,7 +85,7 @@ export default function BNB() {
 
   const activeCat = selectedCategory;
 
-  if (isPublishedCmsPage(cmsPage)) return <CmsPublicRenderer page={cmsPage} />;
+  if (hasPublishedCmsPage) return <CmsPublicRenderer page={cmsPage} />;
 
   return (
     <div className="min-h-screen bg-white">
