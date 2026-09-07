@@ -190,6 +190,52 @@ test.describe("Developer CMS editor", () => {
     await expect(page.getByTestId("button-unpublish-cms-page")).toHaveCount(0);
   });
 
+  test("renders published content publicly after navigation and hides the draft after unpublishing and refresh", async ({ page }) => {
+    await mockCmsApi(page);
+    await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
+    await page.goto("/#/developer/cms");
+
+    const title = page.getByTestId("input-cms-page-title");
+    await title.fill("Published contact page");
+    await page.getByTestId("input-section-title-contact-hero").fill("Published contact page");
+    await page.getByTestId("button-publish-cms-page").click();
+    await expect(page.getByTestId("status-cms-feedback")).toHaveText("Published to the public website.");
+
+    await page.goto("/contact");
+    await expect(page.getByTestId("cms-public-page-/contact")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Published contact page" })).toBeVisible();
+    await expect(page).toHaveTitle("Published contact page");
+    await expect(page.getByRole("heading", { name: "Get in Touch" })).toHaveCount(0);
+
+    await page.reload();
+    await expect(page.getByTestId("cms-public-page-/contact")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Published contact page" })).toBeVisible();
+    await expect(page).toHaveTitle("Published contact page");
+
+    await page.goto("/#/developer/cms");
+    await expect(title).toHaveValue("Published contact page");
+    await title.fill("Draft-only contact page");
+    await page.getByTestId("input-section-title-contact-hero").fill("Draft-only contact page");
+    await page.getByTestId("button-save-cms-draft").click();
+    await expect(page.getByTestId("status-cms-feedback")).toHaveText("Draft saved. It is not public until you publish it.");
+
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByTestId("button-unpublish-cms-page").click();
+    await expect(page.getByTestId("status-cms-feedback")).toHaveText("Unpublished. The legacy page is live again.");
+
+    await page.goto("/contact");
+    await expect(page.getByRole("heading", { name: "Get in Touch" })).toBeVisible();
+    await expect(page.getByTestId("cms-public-page-/contact")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Draft-only contact page" })).toHaveCount(0);
+    await expect(page).not.toHaveTitle("Draft-only contact page");
+
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Get in Touch" })).toBeVisible();
+    await expect(page.getByTestId("cms-public-page-/contact")).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Draft-only contact page" })).toHaveCount(0);
+    await expect(page).not.toHaveTitle("Draft-only contact page");
+  });
+
   test("keeps an edited draft and shows the server error when saving fails", async ({ page }) => {
     const api = await mockCmsApi(page);
     await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
