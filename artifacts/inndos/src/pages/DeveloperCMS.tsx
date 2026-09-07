@@ -22,6 +22,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { CmsSectionEditor } from "@/components/cms/CmsSectionEditor";
 import { CmsPreviewRenderer, compareCmsDocuments } from "@/components/cms/CmsRenderer";
 import { CmsGlobalEditor } from "@/components/cms/CmsGlobalEditor";
+import { BrandWordmark } from "@/components/layout/BrandWordmark";
 
 const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
 
@@ -642,11 +643,11 @@ export default function DeveloperCMS() {
   }, [activeResize]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#f1efe9] text-[#1b1b1b]">
+    <div className="min-h-[100dvh] bg-[#f1efe9] font-sans text-[#1b1b1b]">
       <header className="sticky top-0 z-30 border-b border-[#d7d2c7] bg-[#f8f7f2]/95 backdrop-blur">
         <div className="flex min-h-16 items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-4">
-            <Link href="/" className="flex items-center gap-2 text-sm font-black tracking-[-0.04em]" data-testid="link-cms-logo"><span className="inline-block h-2.5 w-2.5 bg-[#1b1b1b]" /> INNDOS</Link>
+            <Link href="/" className="flex items-center gap-2" data-testid="link-cms-logo"><BrandWordmark /></Link>
             <span className="hidden border-l border-[#d7d2c7] pl-4 font-mono text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
           </div>
           <div className="flex items-center gap-3">
