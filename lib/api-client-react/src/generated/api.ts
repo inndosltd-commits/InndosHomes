@@ -22,6 +22,7 @@ import type {
   BookedRange,
   Booking,
   CmsPage,
+  CmsPreviewInput,
   CmsPreviewPage,
   CmsPublicPage,
   CreateBookingInput,
@@ -3401,6 +3402,93 @@ export function useGetCmsPreview<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+/**
+ * @summary Preview an unsaved website page draft
+ */
+export const getCreateCmsPreviewUrl = (slug: string) => {
+  return `/api/cms/preview/${slug}`;
+};
+
+export const createCmsPreview = async (
+  slug: string,
+  cmsPreviewInput: CmsPreviewInput,
+  options?: RequestInit,
+): Promise<CmsPreviewPage> => {
+  return customFetch<CmsPreviewPage>(getCreateCmsPreviewUrl(slug), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(cmsPreviewInput),
+  });
+};
+
+export const getCreateCmsPreviewMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCmsPreview>>,
+    TError,
+    { slug: string; data: BodyType<CmsPreviewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createCmsPreview>>,
+  TError,
+  { slug: string; data: BodyType<CmsPreviewInput> },
+  TContext
+> => {
+  const mutationKey = ["createCmsPreview"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createCmsPreview>>,
+    { slug: string; data: BodyType<CmsPreviewInput> }
+  > = (props) => {
+    const { slug, data } = props ?? {};
+
+    return createCmsPreview(slug, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateCmsPreviewMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createCmsPreview>>
+>;
+export type CreateCmsPreviewMutationBody = BodyType<CmsPreviewInput>;
+export type CreateCmsPreviewMutationError = ErrorType<void>;
+
+/**
+ * @summary Preview an unsaved website page draft
+ */
+export const useCreateCmsPreview = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createCmsPreview>>,
+    TError,
+    { slug: string; data: BodyType<CmsPreviewInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createCmsPreview>>,
+  TError,
+  { slug: string; data: BodyType<CmsPreviewInput> },
+  TContext
+> => {
+  return useMutation(getCreateCmsPreviewMutationOptions(options));
+};
 
 /**
  * @summary List editable website pages

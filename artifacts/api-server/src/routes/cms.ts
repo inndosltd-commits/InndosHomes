@@ -452,6 +452,32 @@ router.get("/cms/preview/:slug", async (req, res): Promise<void> => {
   });
 });
 
+router.post("/cms/preview/:slug", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const slug = slugFromRequest(req);
+  const parsedDocument = parseDocument(req.body?.draft);
+  if (!parsedDocument.success) {
+    res.status(400).json({
+      error: "Invalid CMS draft document",
+      details: parsedDocument.error.issues.map(({ code, message, path }) => ({ code, message, path })),
+    });
+    return;
+  }
+  const page = await ensurePage(slug, userId);
+  if (!page) {
+    res.status(404).json({ error: "CMS page not found" });
+    return;
+  }
+  res.json({
+    slug: page.slug,
+    label: page.label,
+    draft: parsedDocument.data,
+    published: page.published,
+    updatedAt: page.updatedAt,
+  });
+});
+
 router.get("/cms/pages", async (req, res): Promise<void> => {
   const userId = await requireDeveloper(req, res);
   if (!userId) return;

@@ -548,6 +548,10 @@ export interface UpdateCmsPageInput {
   draft: CmsDocument;
 }
 
+export interface CmsPreviewInput {
+  draft: CmsDocument;
+}
+
 export type GetDirectionsParams = {
   /**
    * Comma-separated latitude and longitude for the route origin.

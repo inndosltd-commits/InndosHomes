@@ -929,6 +929,40 @@ paths:
           description: Developer access required
         "404":
           description: CMS page not found
+    post:
+      operationId: createCmsPreview
+      tags: [cms]
+      summary: Preview an unsaved website page draft
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Page slug without the leading slash, or home for the homepage
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CmsPreviewInput"
+      responses:
+        "200":
+          description: Validated unsaved website page draft and its current published version
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CmsPreviewPage"
+        "400":
+          description: Invalid CMS draft document
+        "401":
+          description: Authentication required
+        "403":
+          description: Developer access required
+        "404":
+          description: CMS page not found
 
   /cms/pages:
     get:
@@ -1830,6 +1864,14 @@ components:
           format: date-time
 
     UpdateCmsPageInput:
+      type: object
+      additionalProperties: false
+      required: [draft]
+      properties:
+        draft:
+          $ref: "#/components/schemas/CmsDocument"
+
+    CmsPreviewInput:
       type: object
       additionalProperties: false
       required: [draft]

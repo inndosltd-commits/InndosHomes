@@ -1099,6 +1099,133 @@ export const GetCmsPreviewResponse = zod.object({
 });
 
 /**
+ * @summary Preview an unsaved website page draft
+ */
+export const CreateCmsPreviewParams = zod.object({
+  slug: zod.coerce
+    .string()
+    .describe("Page slug without the leading slash, or home for the homepage"),
+});
+
+export const CreateCmsPreviewBody = zod.object({
+  draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+});
+
+export const CreateCmsPreviewResponse = zod.object({
+  slug: zod.string(),
+  label: zod.string(),
+  draft: zod.object({
+    templateKey: zod
+      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .optional(),
+    contentVersion: zod.number().optional(),
+    pageTitle: zod.string(),
+    metaDescription: zod.string(),
+    backgroundColor: zod.string(),
+    textColor: zod.string(),
+    accentColor: zod.string(),
+    sections: zod.array(
+      zod.object({
+        id: zod.string(),
+        type: zod.enum(["hero", "content", "feature", "cta"]),
+        label: zod.string(),
+        eyebrow: zod.string(),
+        title: zod.string(),
+        body: zod.string(),
+        buttonText: zod.string(),
+        buttonHref: zod.string(),
+        backgroundColor: zod.string(),
+        textColor: zod.string(),
+        accentColor: zod.string(),
+        items: zod.array(
+          zod.object({
+            title: zod.string(),
+            body: zod.string(),
+          }),
+        ),
+        visible: zod.boolean(),
+      }),
+    ),
+  }),
+  published: zod
+    .object({
+      templateKey: zod
+        .enum([
+          "home",
+          "about",
+          "contact",
+          "pricing",
+          "bnb",
+          "terms",
+          "privacy",
+        ])
+        .optional(),
+      contentVersion: zod.number().optional(),
+      pageTitle: zod.string(),
+      metaDescription: zod.string(),
+      backgroundColor: zod.string(),
+      textColor: zod.string(),
+      accentColor: zod.string(),
+      sections: zod.array(
+        zod.object({
+          id: zod.string(),
+          type: zod.enum(["hero", "content", "feature", "cta"]),
+          label: zod.string(),
+          eyebrow: zod.string(),
+          title: zod.string(),
+          body: zod.string(),
+          buttonText: zod.string(),
+          buttonHref: zod.string(),
+          backgroundColor: zod.string(),
+          textColor: zod.string(),
+          accentColor: zod.string(),
+          items: zod.array(
+            zod.object({
+              title: zod.string(),
+              body: zod.string(),
+            }),
+          ),
+          visible: zod.boolean(),
+        }),
+      ),
+    })
+    .nullable(),
+  updatedAt: zod.coerce.date(),
+});
+
+/**
  * @summary List editable website pages
  */
 export const ListCmsPagesResponseItem = zod.object({

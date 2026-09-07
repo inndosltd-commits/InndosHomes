@@ -20,6 +20,7 @@ export * from "./cmsDocument";
 export * from "./cmsDocumentTemplateKey";
 export * from "./cmsItem";
 export * from "./cmsPage";
+export * from "./cmsPreviewInput";
 export * from "./cmsPreviewPage";
 export * from "./cmsPublicPage";
 export * from "./cmsSection";

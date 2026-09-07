@@ -180,6 +180,19 @@ async function mockCmsApi(page: Page) {
       return;
     }
 
+    if (pathname === "/api/cms/preview/contact" && request.method() === "POST") {
+      const body = request.postDataJSON() as { draft?: CmsDocument };
+      expect(body.draft).toBeTruthy();
+      await respond(route, {
+        slug: cmsPage.slug,
+        label: cmsPage.label,
+        draft: structuredClone(body.draft),
+        published: structuredClone(cmsPage.published),
+        updatedAt: "2026-09-04T00:00:00.000Z",
+      });
+      return;
+    }
+
     if (pathname === "/api/cms/pages/contact/publish" && request.method() === "POST") {
       cmsPage = {
         ...cmsPage,
@@ -247,7 +260,7 @@ function liveStatus(page: Page) {
 }
 
 test.describe("Developer CMS editor", () => {
-  test("opens a protected full-page preview of the saved draft", async ({ page, context }) => {
+  test("opens a protected full-page preview of the current unsaved draft", async ({ page, context }) => {
     await mockCmsApi(page);
     await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
     await page.goto("/#/developer/cms");
@@ -257,9 +270,34 @@ test.describe("Developer CMS editor", () => {
     const previewPage = await previewPagePromise;
     await previewPage.waitForLoadState();
 
-    await expect(previewPage.getByText("Contact · not public")).toBeVisible();
+    await expect(previewPage.getByText("Contact · not saved or published")).toBeVisible();
+    await expect(previewPage.getByTestId("cms-unsaved-preview-banner")).toContainText("public page is unchanged");
     await expect(previewPage.getByRole("heading", { name: "We are here to help." })).toBeVisible();
     await expect(previewPage.getByTestId("link-back-to-cms-editor")).toBeVisible();
+  });
+
+  test("renders the latest unsaved edits without saving or changing the public page", async ({ page, context }) => {
+    const api = await mockCmsApi(page);
+    await page.addInitScript(() => localStorage.setItem("inndos_token", "cms-e2e-token"));
+    await page.goto("/#/developer/cms");
+
+    await page.getByTestId("input-cms-page-title").fill("Unsaved contact page");
+    await page.getByTestId("input-section-title-contact-hero").fill("Preview this before saving");
+
+    const previewPagePromise = context.waitForEvent("page");
+    await page.getByTestId("link-cms-draft-preview").click();
+    const previewPage = await previewPagePromise;
+    await previewPage.waitForLoadState();
+
+    await expect(previewPage).toHaveTitle("Unsaved contact page");
+    await expect(previewPage.getByRole("heading", { name: "Preview this before saving" })).toBeVisible();
+    await expect(previewPage.getByTestId("cms-unsaved-preview-banner")).toBeVisible();
+    expect(api.saveRequests).toHaveLength(0);
+
+    await previewPage.close();
+    await page.goto("/contact");
+    await expect(page.getByRole("heading", { name: "Get in Touch" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Preview this before saving" })).toHaveCount(0);
   });
 
   test("edits, saves, publishes, and unpublishes a page through the browser", async ({ page }) => {

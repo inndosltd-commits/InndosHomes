@@ -98,6 +98,7 @@ describe("CMS editor access control", () => {
     { method: "GET", path: "/api/cms/pages" },
     { method: "GET", path: `/api/cms/pages${slug}` },
     { method: "GET", path: `/api/cms/preview${slug}` },
+    { method: "POST", path: `/api/cms/preview${slug}`, body: { draft: document } },
     { method: "PUT", path: `/api/cms/pages${slug}`, body: { draft: document } },
     { method: "POST", path: `/api/cms/pages${slug}/publish` },
     { method: "POST", path: `/api/cms/pages${slug}/unpublish` },
@@ -188,6 +189,47 @@ test("returns the saved draft for a developer preview without changing published
   const publicPage = await request(`/api/cms/public${slug}`);
   assert.equal(publicPage.status, 200);
   assert.deepEqual(publicPage.body.published, publishedDocument);
+});
+
+test("returns a validated unsaved preview without changing the saved or published document", async () => {
+  const token = signToken(developerId);
+  const savedDocument = structuredClone(document);
+  const save = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: savedDocument },
+  });
+  assert.equal(save.status, 200);
+
+  const unsavedDocument = structuredClone(document);
+  unsavedDocument.pageTitle = "Unsaved preview only";
+  unsavedDocument.sections[0]!.title = "This must not be saved";
+  const preview = await request(`/api/cms/preview${slug}`, {
+    method: "POST",
+    token,
+    body: { draft: unsavedDocument },
+  });
+  assert.equal(preview.status, 200);
+  assert.deepEqual(preview.body.draft, unsavedDocument);
+
+  const current = await request(`/api/cms/pages${slug}`, { token });
+  assert.equal(current.status, 200);
+  assert.deepEqual(current.body.draft, savedDocument);
+
+  const malformedDocument = structuredClone(unsavedDocument) as Record<string, unknown>;
+  const sections = malformedDocument.sections as Array<Record<string, unknown>>;
+  const items = sections[0]!.items as Array<Record<string, unknown>>;
+  items.push({ title: "Broken preview item", body: 42 });
+  const rejected = await request(`/api/cms/preview${slug}`, {
+    method: "POST",
+    token,
+    body: { draft: malformedDocument },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.body.error, "Invalid CMS draft document");
+
+  const unchanged = await request(`/api/cms/pages${slug}`, { token });
+  assert.deepEqual(unchanged.body.draft, savedDocument);
 });
 
 test("rejects malformed documents without replacing the existing draft", async () => {
