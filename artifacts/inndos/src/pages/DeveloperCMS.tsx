@@ -21,6 +21,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { CmsSectionEditor } from "@/components/cms/CmsSectionEditor";
 import { CmsPreviewRenderer, compareCmsDocuments } from "@/components/cms/CmsRenderer";
+import { CmsGlobalEditor } from "@/components/cms/CmsGlobalEditor";
 
 const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
 
@@ -73,23 +74,29 @@ function CmsReferenceItem({
   description,
   href,
   status = "Reference",
+  onClick,
+  active = false,
 }: {
   icon: LucideIcon;
   label: string;
   description: string;
-  href: string;
+  href?: string;
   status?: string;
+  onClick?: () => void;
+  active?: boolean;
 }) {
-  return (
-    <Link href={href} className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-[#f8f7f2]">
+  const content = (
+    <>
       <Icon className="h-4 w-4 shrink-0 text-[#81796e] transition-colors group-hover:text-[#1b1b1b]" />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-xs font-semibold text-[#4a453e] group-hover:text-[#1b1b1b]">{label}</span>
         <span className="mt-0.5 block truncate text-[10px] text-[#938b7f]">{description}</span>
       </span>
       <span className="shrink-0 rounded-full border border-[#d7d2c7] px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.08em] text-[#8a8378]">{status}</span>
-    </Link>
+    </>
   );
+  const className = `group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? "bg-[#f8f7f2] shadow-sm" : "hover:bg-[#f8f7f2]"}`;
+  return onClick ? <button type="button" onClick={onClick} className={className}>{content}</button> : <Link href={href ?? "/"} className={className}>{content}</Link>;
 }
 
 type CmsResizeTarget = "sidebar" | "preview";
@@ -387,6 +394,7 @@ export default function DeveloperCMS() {
   const { user, isLoading: authLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
   const [selectedSlug, setSelectedSlug] = useState("");
+  const [activeGlobalSurface, setActiveGlobalSurface] = useState<"header" | "footer" | null>(null);
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
   const [showComparison, setShowComparison] = useState(false);
@@ -657,7 +665,7 @@ export default function DeveloperCMS() {
           </div>
           <div className="space-y-3 overflow-y-auto p-3">
             <CmsSidebarGroup label="Header" description="Global navigation and actions" icon={PanelTop}>
-              <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" href="/" status="Global" />
+              <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" status="Editable" active={activeGlobalSurface === "header"} onClick={() => setActiveGlobalSurface("header")} />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Frontend pages" description={`${pages.length} public page${pages.length === 1 ? "" : "s"} available`} icon={Globe2}>
@@ -673,7 +681,7 @@ export default function DeveloperCMS() {
                   <button
                     key={page.slug}
                     type="button"
-                    onClick={() => { setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
+                    onClick={() => { setActiveGlobalSurface(null); setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
                     className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${active ? "border-[#1b1b1b] bg-[#f8f7f2] shadow-sm" : "border-transparent hover:bg-[#f8f7f2]"}`}
                     data-testid={`button-select-cms-page-${page.slug}`}
                   >
@@ -689,7 +697,7 @@ export default function DeveloperCMS() {
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Footer" description="Global links and site information" icon={PanelBottom}>
-              <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" href="/" status="Global" />
+              <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" status="Editable" active={activeGlobalSurface === "footer"} onClick={() => setActiveGlobalSurface("footer")} />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="User dashboard" description="Guest, tenant, owner and host flows" icon={LayoutDashboard} defaultOpen={false}>
@@ -713,7 +721,9 @@ export default function DeveloperCMS() {
         </aside>
         <main className="min-w-0 flex-1">
           <div className="mx-auto max-w-7xl p-5 md:p-8">
-            {pageQuery.isError ? (
+            {activeGlobalSurface ? (
+              <CmsGlobalEditor surface={activeGlobalSurface} />
+            ) : pageQuery.isError ? (
               <div className="border border-[#d7b1a8] bg-[#f8e9e4] p-6"><h2 className="font-bold text-[#6e2c25]">Could not load this draft</h2><p className="mt-2 text-sm text-[#81483e]">{errorMessage(pageQuery.error)}</p></div>
             ) : !selectedSlug || pageQuery.isLoading || !document ? (
               <div className="space-y-4"><div className="h-8 w-72 animate-pulse bg-[#d7d2c7]" /><div className="h-24 animate-pulse bg-[#dfdbd1]" /><div className="h-72 animate-pulse bg-[#dfdbd1]" /></div>

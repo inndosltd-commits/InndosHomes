@@ -11,12 +11,15 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import { MobileTopNav } from "./MobileTopNav";
 import { BrandWordmark } from "./BrandWordmark";
 import { AccountUpgradeDialog } from "@/components/auth/AccountUpgradeDialog";
+import { usePublicCmsGlobal } from "@/lib/cms-global";
 
 export function Navbar() {
   const [location] = useLocation();
   const { user, logout } = useAuth();
   const { currency, setCurrency } = useCurrency();
   const { language, setLanguage, t } = useLanguage();
+  const global = usePublicCmsGlobal();
+  const header = global.header;
   const [navHash, setNavHash] = useState(window.location.hash);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
@@ -47,7 +50,10 @@ export function Navbar() {
   
   return (
     <>
-    <nav className="sticky top-0 z-[600] w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60 dark:bg-black/95">
+    <nav
+      className="sticky top-0 z-[600] w-full border-b backdrop-blur supports-[backdrop-filter]:bg-white/60"
+      style={{ backgroundColor: `${header.backgroundColor}f2`, borderColor: header.borderColor, color: header.textColor }}
+    >
       <div className="container mx-auto flex h-20 items-center justify-between px-4">
         <Link href="/">
           <div className="flex items-center cursor-pointer">
@@ -56,85 +62,34 @@ export function Navbar() {
         </Link>
 
         <div className="hidden lg:flex items-center gap-6 xl:gap-8">
-          <Link href="/bnb">
-            <span className={`text-sm font-medium transition-colors hover:text-primary cursor-pointer whitespace-nowrap pb-1 ${location === '/bnb' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}>
-              {t('nav.bnb')}
-            </span>
-          </Link>
-          <div className="relative group cursor-pointer">
-            <Link href="/search?type=rent">
-              <span className={`text-sm font-medium transition-colors hover:text-primary whitespace-nowrap pb-1 ${location === '/search' && navType?.startsWith('rent') ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}>
-                {t('nav.rent')}
-              </span>
-            </Link>
-            <div className="absolute top-full left-0 mt-2 w-56 bg-white border border-gray-100 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[9999] py-2">
-              <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Apartments</div>
-              <Link href="/search?type=rent&filter=studio">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Studio / Bedsitter</div>
-              </Link>
-              <Link href="/search?type=rent&filter=bedrooms">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">By Bedrooms</div>
-              </Link>
-              <Link href="/search?type=rent&filter=penthouse">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Penthouse</div>
-              </Link>
-              <Link href="/search?type=rent&filter=own-compound">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Own Compound</div>
-              </Link>
-              <Link href="/search?type=rent&filter=condominium">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Condominiums</div>
-              </Link>
-              <div className="h-px bg-gray-100 my-1" />
-              <div className="px-4 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">Commercial</div>
-              <Link href="/search?type=rent-business">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Office Space</div>
-              </Link>
-              <Link href="/search?type=rent-godown">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Godowns</div>
-              </Link>
-              <Link href="/search?type=rent-stall">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Stalls</div>
-              </Link>
-              <Link href="/search?type=rent-shop">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Shops</div>
-              </Link>
-            </div>
-          </div>
-          <Link href="/search?type=hostel">
-            <span className={`text-sm font-medium transition-colors hover:text-primary cursor-pointer whitespace-nowrap pb-1 ${location === '/search' && navType === 'hostel' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}>
-              {t('nav.hostels')}
-            </span>
-          </Link>
-          <Link href="/search?type=hotel">
-            <span className={`text-sm font-medium transition-colors hover:text-primary cursor-pointer whitespace-nowrap pb-1 ${location === '/search' && navType === 'hotel' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}>
-              {t('nav.hotels')}
-            </span>
-          </Link>
-          <div className="relative group cursor-pointer">
-            <Link href="/search?type=sale">
-              <span className={`text-sm font-medium transition-colors hover:text-primary whitespace-nowrap pb-1 ${location === '/search' && navType === 'sale' ? 'text-primary border-b-2 border-primary' : 'text-muted-foreground'}`}>
-                {t('nav.buy')}
-              </span>
-            </Link>
-            <div className="absolute top-full left-0 mt-2 w-48 bg-white border border-gray-100 rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[9999] py-2">
-              <Link href="/search?type=sale&category=apartments">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Apartments</div>
-              </Link>
-              <Link href="/search?type=sale&category=homes">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Homes</div>
-              </Link>
-              <Link href="/search?type=sale&category=lands">
-                <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 hover:text-primary transition-colors">Lands</div>
-              </Link>
-            </div>
-          </div>
-          {user && (
-            <Link href="/dashboard">
-              <span className={`text-sm font-medium transition-colors hover:text-primary cursor-pointer whitespace-nowrap ${location === '/dashboard' ? 'text-primary' : 'text-muted-foreground'}`}>
-                {t('nav.dashboard')}
-              </span>
-            </Link>
-          )}
+          {header.navItems.filter((item) => item.visible && (!item.requiresAuth || user)).map((item) => {
+            const active = location === item.href.split("?")[0];
+            const children = item.children.filter((child) => child.visible);
+            return (
+              <div key={item.id} className="relative group cursor-pointer">
+                <Link href={item.href}>
+                  <span
+                    className={`text-sm font-medium transition-colors cursor-pointer whitespace-nowrap pb-1 ${active ? "border-b-2" : ""}`}
+                    style={{ color: active ? header.accentColor : header.mutedTextColor, borderColor: active ? header.accentColor : "transparent" }}
+                  >
+                    {item.label}
+                  </span>
+                </Link>
+                {children.length > 0 && (
+                  <div
+                    className="absolute top-full left-0 mt-2 min-w-52 bg-white border rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[9999] py-2"
+                    style={{ borderColor: header.borderColor }}
+                  >
+                    {children.map((child) => (
+                      <Link href={child.href} key={child.id}>
+                        <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors whitespace-nowrap">{child.label}</div>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <div className="flex items-center gap-2 md:gap-4">
@@ -166,18 +121,18 @@ export function Navbar() {
             </div>
           </div>
 
-          <Link href={user ? "#" : "/login?role=owner"} className="hidden lg:block" onClick={user ? (e) => { e.preventDefault(); handleListPropertyClick(); } : undefined}>
-            <Button variant="ghost" size="sm" className="gap-2 text-black font-medium hover:bg-gray-100 rounded-full px-3 xl:px-4 h-9">
+          {header.showListProperty && <Link href={user ? "#" : header.listPropertyHref} className="hidden lg:block" onClick={user ? (e) => { e.preventDefault(); handleListPropertyClick(); } : undefined}>
+            <Button variant="ghost" size="sm" className="gap-2 font-medium hover:bg-gray-100 rounded-full px-3 xl:px-4 h-9" style={{ color: header.textColor }}>
               <PlusCircle className="h-4 w-4" />
-              <span>{t('nav.list_property')}</span>
+              <span>{header.listPropertyLabel}</span>
             </Button>
-          </Link>
+          </Link>}
 
           <NotificationBell />
 
-          {user ? (
+          {header.showAuthActions && user ? (
             <>
-              <span className="hidden lg:inline text-sm font-medium text-muted-foreground whitespace-nowrap">
+              <span className="hidden lg:inline text-sm font-medium whitespace-nowrap" style={{ color: header.mutedTextColor }}>
                 Hi, {user.name.split(' ')[0]}
               </span>
               <Button 
@@ -190,7 +145,7 @@ export function Navbar() {
                 <span className="hidden xl:inline">{t('nav.signout')}</span>
               </Button>
             </>
-          ) : (
+          ) : header.showAuthActions ? (
             <div className="hidden lg:flex gap-2">
               <Link href="/login">
                 <Button variant="outline" className="gap-2 rounded-full h-9 shadow-sm text-black px-3 xl:px-4">
@@ -204,7 +159,7 @@ export function Navbar() {
                 </Button>
               </Link>
             </div>
-          )}
+          ) : null}
           <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
             <SheetTrigger asChild>
               <Button 
@@ -256,36 +211,35 @@ export function Navbar() {
                   </select>
                 </div>
 
-                {user ? (
-                  <>
-                    <Link href="/dashboard">
-                      <span className={`block text-lg font-medium transition-colors hover:text-primary cursor-pointer ${location === '/dashboard' ? 'text-primary' : 'text-muted-foreground'}`}>
-                        {t('nav.dashboard')}
+                {header.navItems.filter((item) => item.visible && (!item.requiresAuth || user)).map((item) => (
+                  <div key={item.id}>
+                    <Link href={item.href} onClick={() => setIsMenuOpen(false)}>
+                      <span className="block text-lg font-medium transition-colors cursor-pointer py-1" style={{ color: header.textColor }}>
+                        {item.label}
                       </span>
                     </Link>
+                    {item.children.filter((child) => child.visible).map((child) => (
+                      <Link href={child.href} key={child.id} onClick={() => setIsMenuOpen(false)}>
+                        <span className="block pl-4 text-sm py-1.5" style={{ color: header.mutedTextColor }}>{child.label}</span>
+                      </Link>
+                    ))}
+                  </div>
+                ))}
+                {header.showListProperty && user ? (
+                  <>
                     <Link href="#" onClick={(e) => { e.preventDefault(); handleListPropertyClick(); }}>
-                      <Button variant="ghost" className="w-full justify-start gap-2 text-primary px-0 hover:bg-transparent text-lg h-auto py-2">
+                      <Button variant="ghost" className="w-full justify-start gap-2 px-0 hover:bg-transparent text-lg h-auto py-2" style={{ color: header.accentColor }}>
                         <PlusCircle className="h-5 w-5" />
-                        {t('nav.list_property')}
+                        {header.listPropertyLabel}
                       </Button>
                     </Link>
-                    <Button 
-                      variant="outline" 
-                      className="w-full justify-start gap-2 h-12 text-lg mt-2"
-                      onClick={() => logout()}
-                    >
+                    {header.showAuthActions && <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2" onClick={() => logout()}>
                       <LogOut className="h-5 w-5" />
                       {t('nav.signout')}
-                    </Button>
+                    </Button>}
                   </>
-                ) : (
+                ) : header.showAuthActions ? (
                   <>
-                    <Link href="/login?role=owner">
-                      <Button variant="ghost" className="w-full justify-start gap-2 text-primary px-0 hover:bg-transparent text-lg h-auto py-2">
-                        <PlusCircle className="h-5 w-5" />
-                        {t('nav.list_property')}
-                      </Button>
-                    </Link>
                     <Link href="/login">
                       <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2">
                         <UserCircle className="h-5 w-5" />
@@ -298,7 +252,7 @@ export function Navbar() {
                       </Button>
                     </Link>
                   </>
-                )}
+                ) : null}
               </div>
             </SheetContent>
           </Sheet>

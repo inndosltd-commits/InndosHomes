@@ -68,6 +68,66 @@ export type CmsDocument = {
   sections: CmsSection[];
 };
 
+type CmsGlobalNavChild = {
+  id: string;
+  label: string;
+  href: string;
+  visible: boolean;
+};
+
+type CmsGlobalNavItem = {
+  id: string;
+  label: string;
+  href: string;
+  visible: boolean;
+  requiresAuth?: boolean;
+  children: CmsGlobalNavChild[];
+};
+
+type CmsGlobalFooterLink = {
+  id: string;
+  label: string;
+  href: string;
+  visible: boolean;
+};
+
+type CmsGlobalFooterColumn = {
+  id: string;
+  title: string;
+  visible: boolean;
+  links: CmsGlobalFooterLink[];
+};
+
+export type CmsGlobalDocument = {
+  contentVersion: number;
+  header: {
+    backgroundColor: string;
+    textColor: string;
+    mutedTextColor: string;
+    accentColor: string;
+    borderColor: string;
+    navItems: CmsGlobalNavItem[];
+    listPropertyLabel: string;
+    listPropertyHref: string;
+    showListProperty: boolean;
+    showAuthActions: boolean;
+  };
+  footer: {
+    backgroundColor: string;
+    textColor: string;
+    mutedTextColor: string;
+    accentColor: string;
+    brandDescription: string;
+    contactText: string;
+    columns: CmsGlobalFooterColumn[];
+    socialLinks: CmsGlobalFooterLink[];
+    copyrightText: string;
+  };
+};
+
+const GLOBAL_CMS_SLUG = "__global__";
+const GLOBAL_CONTENT_VERSION = 1;
+
 const cmsItemSchema = z.object({
   title: z.string(),
   body: z.string(),
@@ -131,6 +191,61 @@ const cmsDocumentSchema = z.object({
   sections: z.array(cmsSectionSchema),
 }).strict();
 
+const cmsGlobalNavChildSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  href: z.string(),
+  visible: z.boolean(),
+}).strict();
+
+const cmsGlobalNavItemSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  href: z.string(),
+  visible: z.boolean(),
+  requiresAuth: z.boolean().optional(),
+  children: z.array(cmsGlobalNavChildSchema),
+}).strict();
+
+const cmsGlobalFooterLinkSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  href: z.string(),
+  visible: z.boolean(),
+}).strict();
+
+const cmsGlobalDocumentSchema = z.object({
+  contentVersion: z.number().int(),
+  header: z.object({
+    backgroundColor: z.string(),
+    textColor: z.string(),
+    mutedTextColor: z.string(),
+    accentColor: z.string(),
+    borderColor: z.string(),
+    navItems: z.array(cmsGlobalNavItemSchema),
+    listPropertyLabel: z.string(),
+    listPropertyHref: z.string(),
+    showListProperty: z.boolean(),
+    showAuthActions: z.boolean(),
+  }).strict(),
+  footer: z.object({
+    backgroundColor: z.string(),
+    textColor: z.string(),
+    mutedTextColor: z.string(),
+    accentColor: z.string(),
+    brandDescription: z.string(),
+    contactText: z.string(),
+    columns: z.array(z.object({
+      id: z.string(),
+      title: z.string(),
+      visible: z.boolean(),
+      links: z.array(cmsGlobalFooterLinkSchema),
+    }).strict()),
+    socialLinks: z.array(cmsGlobalFooterLinkSchema),
+    copyrightText: z.string(),
+  }).strict(),
+}).strict();
+
 const FRONT_PAGES = [
   { slug: "/", label: "Home" },
   { slug: "/about", label: "About" },
@@ -142,6 +257,98 @@ const FRONT_PAGES = [
 ] as const;
 
 const CURRENT_CONTENT_VERSION = 3;
+
+function globalNav(id: string, label: string, href: string, children: CmsGlobalNavChild[] = [], requiresAuth = false): CmsGlobalNavItem {
+  return { id, label, href, visible: true, requiresAuth, children };
+}
+
+const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
+  contentVersion: GLOBAL_CONTENT_VERSION,
+  header: {
+    backgroundColor: "#ffffff",
+    textColor: "#111111",
+    mutedTextColor: "#6b7280",
+    accentColor: "#111111",
+    borderColor: "#e5e7eb",
+    navItems: [
+      globalNav("bnb", "B&B", "/bnb"),
+      globalNav("rent", "Rent", "/search?type=rent", [
+        { id: "rent-studio", label: "Studio / Bedsitter", href: "/search?type=rent&filter=studio", visible: true },
+        { id: "rent-bedrooms", label: "By Bedrooms", href: "/search?type=rent&filter=bedrooms", visible: true },
+        { id: "rent-penthouse", label: "Penthouse", href: "/search?type=rent&filter=penthouse", visible: true },
+        { id: "rent-compound", label: "Own Compound", href: "/search?type=rent&filter=own-compound", visible: true },
+        { id: "rent-condominium", label: "Condominiums", href: "/search?type=rent&filter=condominium", visible: true },
+        { id: "rent-office", label: "Office Space", href: "/search?type=rent-business", visible: true },
+        { id: "rent-godown", label: "Godowns", href: "/search?type=rent-godown", visible: true },
+        { id: "rent-stall", label: "Stalls", href: "/search?type=rent-stall", visible: true },
+        { id: "rent-shop", label: "Shops", href: "/search?type=rent-stall", visible: true },
+      ]),
+      globalNav("hostels", "Hostels", "/search?type=hostel"),
+      globalNav("hotels", "Hotels", "/search?type=hotel"),
+      globalNav("buy", "Buy", "/search?type=sale", [
+        { id: "buy-apartments", label: "Apartments", href: "/search?type=sale&category=apartments", visible: true },
+        { id: "buy-homes", label: "Homes", href: "/search?type=sale&category=homes", visible: true },
+        { id: "buy-lands", label: "Lands", href: "/search?type=sale&category=lands", visible: true },
+      ]),
+      globalNav("dashboard", "Dashboard", "/dashboard", [], true),
+    ],
+    listPropertyLabel: "List Property",
+    listPropertyHref: "/add-listing",
+    showListProperty: true,
+    showAuthActions: true,
+  },
+  footer: {
+    backgroundColor: "#111111",
+    textColor: "#ffffff",
+    mutedTextColor: "#d1d5db",
+    accentColor: "#ffffff",
+    brandDescription: "A unified platform connecting Owners, Landlords, Rental Agencies & Property Sellers with Tenants & Buyers.",
+    contactText: "Nairobi, Kenya\nsupport@inndos.com\n+254 143 361799",
+    columns: [
+      {
+        id: "platform",
+        title: "Platform",
+        visible: true,
+        links: [
+          { id: "platform-rent", label: "Rent", href: "/search?type=rent", visible: true },
+          { id: "platform-buy", label: "Buy", href: "/search?type=sale", visible: true },
+          { id: "platform-list", label: "List Property", href: "/dashboard", visible: true },
+          { id: "platform-pricing", label: "Pricing", href: "/pricing", visible: true },
+        ],
+      },
+      {
+        id: "support",
+        title: "Support",
+        visible: true,
+        links: [
+          { id: "support-about", label: "About", href: "/about", visible: true },
+          { id: "support-help", label: "Help", href: "/help", visible: true },
+          { id: "support-terms", label: "Terms", href: "/terms", visible: true },
+          { id: "support-privacy", label: "Privacy", href: "/privacy", visible: true },
+          { id: "support-contact", label: "Contact", href: "/contact", visible: true },
+        ],
+      },
+      {
+        id: "company",
+        title: "Company",
+        visible: true,
+        links: [
+          { id: "company-bnb", label: "B&B stays", href: "/bnb", visible: true },
+          { id: "company-hostels", label: "Hostels", href: "/search?type=hostel", visible: true },
+          { id: "company-hotels", label: "Hotels", href: "/search?type=hotel", visible: true },
+        ],
+      },
+    ],
+    socialLinks: [
+      { id: "instagram", label: "Instagram", href: "https://www.instagram.com/inndos_global", visible: true },
+      { id: "tiktok", label: "TikTok", href: "https://www.tiktok.com/@inndos_global", visible: true },
+      { id: "facebook", label: "Facebook", href: "https://www.facebook.com", visible: true },
+      { id: "threads", label: "Threads", href: "https://www.threads.com/@inndos_global", visible: true },
+      { id: "linkedin", label: "LinkedIn", href: "https://www.linkedin.com", visible: true },
+    ],
+    copyrightText: "© 2026 inndos. All rights reserved.",
+  },
+};
 
 function templateKeyForSlug(slug: string): NonNullable<CmsDocument["templateKey"]> {
   return slug === "/" ? "home" : slug.replace(/^\/+/, "") as NonNullable<CmsDocument["templateKey"]>;
@@ -505,8 +712,33 @@ async function ensurePage(slug: string, userId?: string) {
   return created;
 }
 
+async function ensureGlobalPage(userId?: string) {
+  const [existing] = await db.select().from(cmsPages).where(eq(cmsPages.slug, GLOBAL_CMS_SLUG)).limit(1);
+  if (existing) {
+    const draft = existing.draft as Partial<CmsGlobalDocument> | null;
+    if (draft?.contentVersion === GLOBAL_CONTENT_VERSION && draft.header && draft.footer) return existing;
+    const [upgraded] = await db.update(cmsPages).set({
+      draft: DEFAULT_GLOBAL_DOCUMENT,
+      updatedBy: userId ?? existing.updatedBy,
+      updatedAt: new Date(),
+    }).where(eq(cmsPages.id, existing.id)).returning();
+    return upgraded ?? existing;
+  }
+  const [created] = await db.insert(cmsPages).values({
+    slug: GLOBAL_CMS_SLUG,
+    label: "Global header & footer",
+    draft: DEFAULT_GLOBAL_DOCUMENT,
+    updatedBy: userId,
+  }).returning();
+  return created;
+}
+
 function parseDocument(value: unknown) {
   return cmsDocumentSchema.safeParse(value);
+}
+
+function parseGlobalDocument(value: unknown) {
+  return cmsGlobalDocumentSchema.safeParse(value);
 }
 
 function canonicalizeForHash(value: unknown): unknown {
@@ -525,7 +757,148 @@ function documentHash(document: CmsDocument) {
   return createHash("sha256").update(JSON.stringify(canonicalizeForHash(document))).digest("hex");
 }
 
+function globalDocumentHash(document: CmsGlobalDocument) {
+  return createHash("sha256").update(JSON.stringify(canonicalizeForHash(document))).digest("hex");
+}
+
 const router = Router();
+
+router.get("/cms/public-global", async (_req, res): Promise<void> => {
+  const [page] = await db.select({
+    published: cmsPages.published,
+    publishedAt: cmsPages.publishedAt,
+  }).from(cmsPages).where(eq(cmsPages.slug, GLOBAL_CMS_SLUG)).limit(1);
+  if (!page?.published) {
+    res.status(404).json({ error: "No published global CMS settings" });
+    return;
+  }
+  res.json(page);
+});
+
+router.get("/cms/global", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const page = await ensureGlobalPage(userId);
+  res.json({
+    draft: page.draft,
+    published: page.published,
+    publishedBackup: page.publishedBackup,
+    publishedAt: page.publishedAt,
+    publishedBackupAt: page.publishedBackupAt,
+    updatedAt: page.updatedAt,
+  });
+});
+
+router.post("/cms/global/preview", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const parsed = parseGlobalDocument(req.body?.draft);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "Invalid global CMS draft document",
+      details: parsed.error.issues.map(({ code, message, path }) => ({ code, message, path })),
+    });
+    return;
+  }
+  const page = await ensureGlobalPage(userId);
+  await db.update(cmsPages).set({
+    previewedBy: userId,
+    previewedDraftHash: globalDocumentHash(parsed.data),
+    previewedAt: new Date(),
+  }).where(eq(cmsPages.id, page.id));
+  res.json({ draft: parsed.data, published: page.published, updatedAt: page.updatedAt });
+});
+
+router.put("/cms/global", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const parsed = parseGlobalDocument(req.body?.draft);
+  if (!parsed.success) {
+    res.status(400).json({
+      error: "Invalid global CMS draft document",
+      details: parsed.error.issues.map(({ code, message, path }) => ({ code, message, path })),
+    });
+    return;
+  }
+  const page = await ensureGlobalPage(userId);
+  const draftHash = globalDocumentHash(parsed.data);
+  const preservesPreview = page.previewedBy === userId && page.previewedDraftHash === draftHash;
+  const [updated] = await db.update(cmsPages).set({
+    draft: parsed.data,
+    updatedBy: userId,
+    updatedAt: new Date(),
+    ...(preservesPreview ? {} : {
+      previewedBy: null,
+      previewedDraftHash: null,
+      previewedAt: null,
+    }),
+  }).where(eq(cmsPages.id, page.id)).returning();
+  res.json(updated);
+});
+
+router.post("/cms/global/publish", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const page = await ensureGlobalPage(userId);
+  const draft = page.draft as CmsGlobalDocument;
+  if (page.previewedBy !== userId || page.previewedDraftHash !== globalDocumentHash(draft)) {
+    res.status(409).json({
+      error: "Preview required before publishing",
+      code: "CMS_PREVIEW_REQUIRED",
+      message: "Open and review the current global draft preview, then confirm it before publishing.",
+    });
+    return;
+  }
+  const [updated] = await db.update(cmsPages).set({
+    published: page.draft,
+    publishedBackup: page.published,
+    publishedAt: new Date(),
+    publishedBackupAt: page.publishedAt,
+    updatedBy: userId,
+    updatedAt: new Date(),
+    previewedBy: null,
+    previewedDraftHash: null,
+    previewedAt: null,
+  }).where(eq(cmsPages.id, page.id)).returning();
+  res.json(updated);
+});
+
+router.post("/cms/global/restore", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const page = await ensureGlobalPage(userId);
+  if (!page.publishedBackup) {
+    res.status(409).json({ error: "No previous published version", code: "CMS_RESTORE_UNAVAILABLE" });
+    return;
+  }
+  const now = new Date();
+  const [updated] = await db.update(cmsPages).set({
+    draft: page.publishedBackup,
+    published: page.publishedBackup,
+    publishedBackup: page.published,
+    publishedAt: page.publishedBackupAt ?? now,
+    publishedBackupAt: page.publishedAt,
+    updatedBy: userId,
+    updatedAt: now,
+    previewedBy: null,
+    previewedDraftHash: null,
+    previewedAt: null,
+  }).where(eq(cmsPages.id, page.id)).returning();
+  res.json(updated);
+});
+
+router.post("/cms/global/unpublish", async (req, res): Promise<void> => {
+  const userId = await requireDeveloper(req, res);
+  if (!userId) return;
+  const page = await ensureGlobalPage(userId);
+  const [updated] = await db.update(cmsPages).set({
+    published: null,
+    publishedAt: null,
+    updatedBy: userId,
+    updatedAt: new Date(),
+  }).where(eq(cmsPages.id, page.id)).returning();
+  res.json(updated);
+});
 
 router.get("/cms/public/:slug", async (req, res): Promise<void> => {
   const slug = slugFromRequest(req);

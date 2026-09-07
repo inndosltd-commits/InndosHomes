@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import test, { after, before, describe } from "node:test";
 import { randomUUID } from "node:crypto";
 import { and, eq, sql } from "drizzle-orm";
-import type { CmsDocument } from "./cms.ts";
+import type { CmsDocument, CmsGlobalDocument } from "./cms.ts";
 
 process.env.JWT_SECRET ??= "cms-regression-test-secret";
 
@@ -44,6 +44,7 @@ const document: CmsDocument = {
 let server: Server;
 let baseUrl: string;
 let originalPage: typeof cmsPages.$inferSelect | undefined;
+let originalGlobalPage: typeof cmsPages.$inferSelect | undefined;
 
 type RequestOptions = {
   method?: string;
@@ -74,7 +75,9 @@ before(async () => {
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup JSONB`);
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup_at TIMESTAMPTZ`);
   [originalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
+  [originalGlobalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, "__global__")).limit(1);
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  await db.delete(cmsPages).where(eq(cmsPages.slug, "__global__"));
   await db.insert(users).values([
     { id: developerId, name: "CMS Test Developer", email: developerEmail, password: "not-used", role: "developer" },
     { id: adminId, name: "CMS Test Admin", email: adminEmail, password: "not-used", role: "admin" },
@@ -89,8 +92,12 @@ before(async () => {
 
 after(async () => {
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  await db.delete(cmsPages).where(eq(cmsPages.slug, "__global__"));
   if (originalPage) {
     await db.insert(cmsPages).values(originalPage);
+  }
+  if (originalGlobalPage) {
+    await db.insert(cmsPages).values(originalGlobalPage);
   }
   await db.delete(users).where(and(eq(users.id, developerId), eq(users.email, developerEmail)));
   await db.delete(users).where(and(eq(users.id, adminId), eq(users.email, adminEmail)));
@@ -107,6 +114,11 @@ describe("CMS editor access control", () => {
     { method: "PUT", path: `/api/cms/pages${slug}`, body: { draft: document } },
     { method: "POST", path: `/api/cms/pages${slug}/publish` },
     { method: "POST", path: `/api/cms/pages${slug}/unpublish` },
+    { method: "GET", path: "/api/cms/global" },
+    { method: "POST", path: "/api/cms/global/preview", body: {} },
+    { method: "PUT", path: "/api/cms/global", body: {} },
+    { method: "POST", path: "/api/cms/global/publish" },
+    { method: "POST", path: "/api/cms/global/unpublish" },
   ];
 
   test("rejects unauthenticated users from every CMS editor route", async () => {
@@ -129,6 +141,41 @@ describe("CMS editor access control", () => {
     assert.equal((await request(route.path, route)).status, 401);
     assert.equal((await request(route.path, { ...route, token: signToken(adminId) })).status, 403);
   });
+});
+
+test("lets a developer edit and publish global Header and Footer settings", async () => {
+  const token = signToken(developerId);
+  const initial = await request("/api/cms/global", { token });
+  assert.equal(initial.status, 200);
+  const globalDraft = structuredClone(initial.body.draft) as CmsGlobalDocument;
+  globalDraft.header.navItems = [
+    { id: "custom-home", label: "Start", href: "/", visible: true, children: [] },
+    ...globalDraft.header.navItems,
+  ];
+  globalDraft.footer.columns[0]!.title = "Explore";
+
+  const save = await request("/api/cms/global", { method: "PUT", token, body: { draft: globalDraft } });
+  assert.equal(save.status, 200);
+  assert.deepEqual(save.body.draft, globalDraft);
+
+  const blockedPublish = await request("/api/cms/global/publish", { method: "POST", token });
+  assert.equal(blockedPublish.status, 409);
+  assert.equal(blockedPublish.body.code, "CMS_PREVIEW_REQUIRED");
+
+  const preview = await request("/api/cms/global/preview", { method: "POST", token, body: { draft: globalDraft } });
+  assert.equal(preview.status, 200);
+
+  const publish = await request("/api/cms/global/publish", { method: "POST", token });
+  assert.equal(publish.status, 200);
+  assert.deepEqual(publish.body.published, globalDraft);
+
+  const publicGlobal = await request("/api/cms/public-global");
+  assert.equal(publicGlobal.status, 200);
+  assert.deepEqual(publicGlobal.body.published, globalDraft);
+
+  const unpublish = await request("/api/cms/global/unpublish", { method: "POST", token });
+  assert.equal(unpublish.status, 200);
+  assert.equal(unpublish.body.published, null);
 });
 
 test("lets a developer save, publish, and unpublish a page", async () => {
