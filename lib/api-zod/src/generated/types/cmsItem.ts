@@ -10,6 +10,7 @@ import type { CmsItemIconKey } from "./cmsItemIconKey";
 export interface CmsItem {
   title: string;
   body: string;
+  href?: string;
   imageSrc?: string;
   imageAlt?: string;
   iconKey?: CmsItemIconKey;

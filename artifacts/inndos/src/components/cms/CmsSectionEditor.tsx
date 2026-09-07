@@ -48,6 +48,12 @@ export function CmsSectionEditor({
   const addItem = () => update("items", [...section.items, { title: "New point", body: "Describe this point." }]);
   const componentKey = section.settings?.componentKey ?? section.componentKey
     ?? (section.id === "home-map-search" ? "home-map-search" : section.id === "home-process" ? "home-process" : section.id === "home-bnb-hotels" ? "home-bnb-hotels" : ["home-featured", "home-rentals", "home-sale"].includes(section.id) ? "home-property-collection" : undefined);
+  const runtimeKey = componentKey
+    ?? (section.id === "contact-details" || section.id.startsWith("contact-details-") ? "contact-details"
+      : section.id === "contact-form" || section.id.startsWith("contact-form-") ? "contact-form"
+        : section.id === "pricing-plans" || section.id.startsWith("pricing-plans-") ? "pricing-plans"
+          : section.id === "bnb-categories" || section.id.startsWith("bnb-directory-") ? "bnb-directory"
+            : section.id === "about-offerings" || section.id.startsWith("about-offerings-") ? "about-offerings" : undefined);
   const settings = {
     ...(section.id === "home-map-search" ? { searchPlaceholder: "Where to?", resultCountLabel: "properties visible on the map", showLocateButton: true, mapHeight: 620 } : {}),
     ...(section.id === "home-featured" ? { limit: 12, emptyStateText: "Featured listings will appear here when a lister promotes a property." } : {}),
@@ -63,12 +69,23 @@ export function CmsSectionEditor({
         { id: "explore-hotels", label: "Explore Hotels", href: "/search?type=hotel", placement: "footer" as const, variant: "outline" as const },
       ],
     } : {}),
+    ...(runtimeKey === "contact-form" ? {
+      formSubjects: ["General Inquiry", "Property Listing Support", "Technical Issue", "Partnership Opportunity"],
+      successTitle: "Message sent successfully.",
+      successText: "We'll get back to you within 24 hours.",
+    } : {}),
+    ...(runtimeKey === "bnb-directory" ? {
+      limit: 24,
+      emptyStateText: "No listings in this category yet.",
+      searchPlaceholder: "Search by name or location…",
+      maxPrice: 50000,
+    } : {}),
     ...(section.settings ?? {}),
   };
   const updateSettings = (patch: Partial<typeof settings>) => update("settings", { ...settings, ...patch });
   const updateAction = (index: number, patch: Partial<CmsAction>) => updateSettings({ actions: (settings.actions ?? []).map((action, actionIndex) => actionIndex === index ? { ...action, ...patch } : action) });
   const addAction = (placement: CmsAction["placement"]) => updateSettings({ actions: [...(settings.actions ?? []), { id: `home-action-${Date.now()}`, label: "New action", href: "/search", placement, variant: placement === "header" ? "ghost" : "primary" }] });
-  const isHomeBlock = Boolean(componentKey);
+  const isHomeBlock = Boolean(runtimeKey?.startsWith("home-"));
 
   return (
     <article
@@ -143,12 +160,27 @@ export function CmsSectionEditor({
           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Map height (px)<Input type="number" min={320} max={900} value={settings.mapHeight ?? 620} onChange={(event) => updateSettings({ mapHeight: Number(event.target.value) || 620 })} className={fieldClass} /></label>
           <label className="flex items-center gap-2 pt-7 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]"><input type="checkbox" checked={settings.showLocateButton !== false} onChange={(event) => updateSettings({ showLocateButton: event.target.checked })} /> Show location control</label>
         </div>}
-        {(componentKey === "home-property-collection" || componentKey === "home-bnb-hotels") && <div className="grid gap-3 border border-[#d7d2c7] bg-[#f2f0e9] p-4 md:col-span-2 md:grid-cols-2">
+         {(componentKey === "home-property-collection" || componentKey === "home-bnb-hotels") && <div className="grid gap-3 border border-[#d7d2c7] bg-[#f2f0e9] p-4 md:col-span-2 md:grid-cols-2">
           <div className="md:col-span-2"><p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Live listing collection</p><p className="mt-1 text-xs font-normal normal-case tracking-normal text-[#81796e]">Cards, prices, images, verification, and availability are always loaded from approved listings. Edit the block copy and how many live cards appear here.</p></div>
           {componentKey === "home-property-collection" && <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Live data source<select value={settings.collectionType ?? "all"} onChange={(event) => updateSettings({ collectionType: event.target.value as NonNullable<typeof settings.collectionType> })} className={`flex h-10 w-full rounded-md border px-3 py-2 text-sm font-normal normal-case tracking-normal outline-none ${fieldClass}`}><option value="all">All approved listings</option><option value="featured">Featured listings</option><option value="rent">Rental listings</option><option value="sale">Properties for sale</option><option value="bnb-hotels">B&B & Hotels</option></select></label>}
           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Cards to show<Input type="number" min={1} max={24} value={settings.limit ?? (section.id === "home-featured" || section.id === "home-bnb-hotels" ? 12 : 4)} onChange={(event) => updateSettings({ limit: Number(event.target.value) || 1 })} className={fieldClass} /></label>
           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Empty state copy<Input value={settings.emptyStateText ?? ""} onChange={(event) => updateSettings({ emptyStateText: event.target.value })} className={fieldClass} /></label>
         </div>}
+         {runtimeKey === "contact-form" && <div className="grid gap-3 border border-[#d7d2c7] bg-[#f2f0e9] p-4 md:col-span-2">
+           <div><p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Live contact form</p><p className="mt-1 text-xs font-normal normal-case tracking-normal text-[#81796e]">The form continues to submit to the real contact endpoint. Edit its subject choices and success copy without changing that behavior.</p></div>
+           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Subject choices<Textarea value={(settings.formSubjects ?? []).join("\n")} onChange={(event) => updateSettings({ formSubjects: event.target.value.split("\n").map((value) => value.trim()).filter(Boolean) })} className={`${fieldClass} min-h-24`} placeholder="One option per line" /></label>
+           <div className="grid gap-3 md:grid-cols-2">
+             <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Success title<Input value={settings.successTitle ?? ""} onChange={(event) => updateSettings({ successTitle: event.target.value })} className={fieldClass} /></label>
+             <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Success message<Input value={settings.successText ?? ""} onChange={(event) => updateSettings({ successText: event.target.value })} className={fieldClass} /></label>
+           </div>
+         </div>}
+         {runtimeKey === "bnb-directory" && <div className="grid gap-3 border border-[#d7d2c7] bg-[#f2f0e9] p-4 md:col-span-2 md:grid-cols-2">
+           <div className="md:col-span-2"><p className="text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Live B&B directory</p><p className="mt-1 text-xs font-normal normal-case tracking-normal text-[#81796e]">Categories, filters, and cards use approved B&B listings from the live API. These controls change the directory composition, not the source data.</p></div>
+           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Search placeholder<Input value={settings.searchPlaceholder ?? ""} onChange={(event) => updateSettings({ searchPlaceholder: event.target.value })} className={fieldClass} /></label>
+           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Maximum price (KES)<Input type="number" min={1} max={1000000} value={settings.maxPrice ?? 50000} onChange={(event) => updateSettings({ maxPrice: Number(event.target.value) || 50000 })} className={fieldClass} /></label>
+           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Cards to show<Input type="number" min={1} max={24} value={settings.limit ?? 24} onChange={(event) => updateSettings({ limit: Number(event.target.value) || 1 })} className={fieldClass} /></label>
+           <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">No-results copy<Input value={settings.emptyStateText ?? ""} onChange={(event) => updateSettings({ emptyStateText: event.target.value })} className={fieldClass} /></label>
+         </div>}
         <label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">
           Button text
           <Input value={section.buttonText} onChange={(event) => update("buttonText", event.target.value)} className={fieldClass} data-testid={`input-section-button-text-${section.id}`} />
@@ -187,7 +219,8 @@ export function CmsSectionEditor({
           {section.items.map((item, itemIndex) => (
             <div key={`${section.id}-item-${itemIndex}`} className="grid gap-2 border-l-2 border-[#d7d2c7] pl-3 md:grid-cols-[0.7fr_1.3fr_auto]">
               <Input value={item.title} onChange={(event) => updateItem(itemIndex, "title", event.target.value)} placeholder="Item title" className={fieldClass} data-testid={`input-item-title-${section.id}-${itemIndex}`} />
-              <Input value={item.body} onChange={(event) => updateItem(itemIndex, "body", event.target.value)} placeholder="Item body" className={fieldClass} data-testid={`input-item-body-${section.id}-${itemIndex}`} />
+               <Input value={item.body} onChange={(event) => updateItem(itemIndex, "body", event.target.value)} placeholder="Item body" className={fieldClass} data-testid={`input-item-body-${section.id}-${itemIndex}`} />
+               <Input value={item.href ?? ""} onChange={(event) => updateItem(itemIndex, "href", event.target.value)} placeholder="Functional link (optional)" className={fieldClass} data-testid={`input-item-href-${section.id}-${itemIndex}`} />
               <Button type="button" variant="ghost" size="icon" onClick={() => update("items", section.items.filter((_, currentIndex) => currentIndex !== itemIndex))} aria-label="Delete item" data-testid={`button-delete-item-${section.id}-${itemIndex}`}><Trash2 className="h-4 w-4 text-[#8b3028]" /></Button>
             </div>
           ))}

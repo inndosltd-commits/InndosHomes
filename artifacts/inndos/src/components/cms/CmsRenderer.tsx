@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight, Bed, CheckCircle, ClipboardList, Home as HomeIcon, Link2, LocateFixed, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bed, CheckCircle, ClipboardList, Home as HomeIcon, Link2, LocateFixed, Mail, Phone, Search } from "lucide-react";
 import { AlertCircle, Loader2 } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useJsApiLoader } from "@react-google-maps/api";
@@ -322,11 +322,13 @@ const BNB_SUBTYPE_BY_LABEL: Record<string, string | null> = {
 };
 
 function CmsBnbDirectory({ section, document }: { section: CmsSection; document: CmsDocument }) {
+  const settings = section.settings ?? {};
+  const maxPrice = settings.maxPrice ?? 50000;
   const [properties, setProperties] = useState<ApiProperty[]>([]);
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [minPrice, setMinPrice] = useState("0");
-  const [maxPrice, setMaxPrice] = useState("50000");
+  const [maxPriceDraft, setMaxPriceDraft] = useState(String(maxPrice));
   useEffect(() => {
     fetch("/api/properties?type=bnb").then((response) => response.json()).then((value) => setProperties(Array.isArray(value) ? value : [])).catch(() => setProperties([]));
   }, []);
@@ -334,28 +336,48 @@ function CmsBnbDirectory({ section, document }: { section: CmsSection; document:
     const subtype = BNB_SUBTYPE_BY_LABEL[category];
     const price = Number(property.price);
     const query = search.trim().toLowerCase();
-    return price >= (Number(minPrice) || 0) && price <= (Number(maxPrice) || 0)
+    return price >= (Number(minPrice) || 0) && price <= (Number(maxPriceDraft) || maxPrice)
       && (subtype === null || property.subtype === subtype)
       && (!query || property.title.toLowerCase().includes(query) || property.address.toLowerCase().includes(query));
   });
+  const categories = section.items.length ? section.items : [{ title: "All", body: "All B&B listings" }];
   return (
     <RuntimeSectionShell section={section} document={document}>
       <RuntimeHeading section={section} document={document} />
       <div className="mb-8 flex flex-wrap gap-2">
-        {section.items.map((item) => <button key={item.title} type="button" onClick={() => setCategory(item.title)} className={`rounded-full border px-3 py-1.5 text-sm ${category === item.title ? "bg-zinc-900 text-white" : "bg-white text-zinc-700"}`}>{item.title}</button>)}
+        {categories.map((item) => <button key={item.title} type="button" onClick={() => setCategory(item.title)} className="rounded-full border px-3 py-1.5 text-sm" style={category === item.title ? { backgroundColor: section.accentColor || document.accentColor, borderColor: section.accentColor || document.accentColor, color: section.backgroundColor || document.backgroundColor } : { backgroundColor: section.backgroundColor || document.backgroundColor, borderColor: `${section.textColor || document.textColor}33`, color: section.textColor || document.textColor }}>{item.title}</button>)}
       </div>
       <div className="mb-8 grid gap-3 border-y py-4 md:grid-cols-[1fr_140px_140px]">
-        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name or location…" />
+        <Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={settings.searchPlaceholder ?? "Search by name or location…"} />
         <Input value={minPrice} onChange={(event) => setMinPrice(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Min KES" />
-        <Input value={maxPrice} onChange={(event) => setMaxPrice(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder="Max KES" />
+        <Input value={maxPriceDraft} onChange={(event) => setMaxPriceDraft(event.target.value.replace(/\D/g, ""))} inputMode="numeric" placeholder={`Max KES (${maxPrice.toLocaleString()})`} />
       </div>
-      {filtered.length === 0 ? <p className="py-16 text-center text-sm opacity-60">No listings in this category yet.</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{filtered.map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+      {filtered.length === 0 ? <p className="py-16 text-center text-sm opacity-60">{settings.emptyStateText ?? "No listings in this category yet."}</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{filtered.slice(0, settings.limit ?? filtered.length).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+    </RuntimeSectionShell>
+  );
+}
+
+const contactIconMap: Record<string, typeof Phone> = { Phone, Email: Mail, Office: LocateFixed, Hours: CheckCircle };
+
+function CmsContactDetails({ section, document }: { section: CmsSection; document: CmsDocument }) {
+  return (
+    <RuntimeSectionShell section={section} document={document}>
+      <RuntimeHeading section={section} document={document} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {section.items.map((item, index) => {
+          const Icon = contactIconMap[item.title] ?? [Phone, Mail, LocateFixed, CheckCircle][index % 4]!;
+          const value = item.href ? <a href={item.href} className="underline decoration-current/30 underline-offset-4 hover:opacity-70">{item.body}</a> : item.body;
+          return <article key={`${item.title}-${index}`} className="border p-5" style={{ borderColor: `${section.textColor || document.textColor}22` }}><Icon className="mb-5 h-5 w-5" style={{ color: section.accentColor || document.accentColor }} /><h3 className="font-bold">{item.title}</h3><p className="mt-2 text-sm opacity-70">{value}</p></article>;
+        })}
+      </div>
     </RuntimeSectionShell>
   );
 }
 
 function CmsContactForm({ section, document }: { section: CmsSection; document: CmsDocument }) {
-  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", subject: "General Inquiry", message: "" });
+  const settings = section.settings ?? {};
+  const subjects = settings.formSubjects?.length ? settings.formSubjects : ["General Inquiry", "Property Listing Support", "Technical Issue", "Partnership Opportunity"];
+  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", subject: subjects[0]!, message: "" });
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
   const [error, setError] = useState("");
   const update = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
@@ -372,7 +394,7 @@ function CmsContactForm({ section, document }: { section: CmsSection; document: 
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Something went wrong.");
       setStatus("success");
-      setForm({ firstName: "", lastName: "", email: "", subject: "General Inquiry", message: "" });
+       setForm({ firstName: "", lastName: "", email: "", subject: subjects[0]!, message: "" });
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Something went wrong. Please try again.");
       setStatus("error");
@@ -381,14 +403,14 @@ function CmsContactForm({ section, document }: { section: CmsSection; document: 
   return (
     <RuntimeSectionShell section={section} document={document}>
       <RuntimeHeading section={section} document={document} />
-      {status === "success" ? <div className="flex items-center gap-3 border border-green-200 bg-green-50 p-5 text-green-800"><CheckCircle className="h-5 w-5" /> Message sent successfully. We'll get back to you within 24 hours.</div> : <form onSubmit={submit} className="grid max-w-3xl gap-4 md:grid-cols-2">
+      {status === "success" ? <div className="border border-green-200 bg-green-50 p-5 text-green-800"><div className="flex items-center gap-3"><CheckCircle className="h-5 w-5" /> <strong>{settings.successTitle ?? "Message sent successfully."}</strong></div><p className="mt-2 text-sm">{settings.successText ?? "We'll get back to you within 24 hours."}</p></div> : <form onSubmit={submit} className="grid max-w-3xl gap-4 md:grid-cols-2">
         <Input placeholder="John" value={form.firstName} onChange={(event) => update("firstName", event.target.value)} required aria-label="First Name" />
         <Input placeholder="Doe" value={form.lastName} onChange={(event) => update("lastName", event.target.value)} required aria-label="Last Name" />
         <Input className="md:col-span-2" type="email" placeholder="john@example.com" value={form.email} onChange={(event) => update("email", event.target.value)} required aria-label="Email Address" />
-        <select className="h-10 rounded-md border bg-background px-3 text-sm md:col-span-2" value={form.subject} onChange={(event) => update("subject", event.target.value)} aria-label="Subject"><option>General Inquiry</option><option>Property Listing Support</option><option>Technical Issue</option><option>Partnership Opportunity</option></select>
+         <select className="h-10 rounded-md border bg-background px-3 text-sm md:col-span-2" value={form.subject} onChange={(event) => update("subject", event.target.value)} aria-label="Subject">{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select>
         <Textarea className="min-h-36 md:col-span-2" placeholder="How can we help you?" value={form.message} onChange={(event) => update("message", event.target.value)} required aria-label="Message" />
         {status === "error" && <div className="flex items-center gap-2 text-sm text-red-700 md:col-span-2"><AlertCircle className="h-4 w-4" />{error}</div>}
-        <Button type="submit" disabled={status === "loading"} style={{ backgroundColor: section.accentColor || document.accentColor }} className="w-fit">{status === "loading" ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending…</> : section.buttonText || "Send Message"}</Button>
+         <Button type="submit" disabled={status === "loading"} style={{ backgroundColor: section.accentColor || document.accentColor }} className="w-fit">{status === "loading" ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Sending…</> : section.buttonText || "Send Message"}</Button>
       </form>}
     </RuntimeSectionShell>
   );
@@ -402,7 +424,7 @@ function CmsPricingPlans({ section, document }: { section: CmsSection; document:
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{section.items.map((item) => {
         const plan = Object.keys(links).find((name) => item.title.startsWith(name)) ?? "Free";
         const lines = item.body.split("\n").filter((line) => line && !line.startsWith("CTA:"));
-        return <article key={item.title} className="flex min-h-72 flex-col border bg-white p-6 shadow-sm"><h3 className="text-lg font-bold">{item.title}</h3><ul className="mt-5 flex-1 space-y-2 text-sm opacity-75">{lines.map((line) => <li key={line}>✓ {line}</li>)}</ul><Link href={links[plan]}><Button className="mt-5 w-full" variant={plan === "Pro" ? "default" : "outline"}>{item.body.match(/CTA: (.+)/)?.[1] ?? plan}</Button></Link></article>;
+        return <article key={item.title} className="flex min-h-72 flex-col border bg-white p-6 shadow-sm"><h3 className="text-lg font-bold">{item.title}</h3><ul className="mt-5 flex-1 space-y-2 text-sm opacity-75">{lines.map((line) => <li key={line}>✓ {line}</li>)}</ul><Link href={item.href || links[plan]}><Button className="mt-5 w-full" variant={plan === "Pro" ? "default" : "outline"}>{item.body.match(/CTA: (.+)/)?.[1] ?? plan}</Button></Link></article>;
       })}</div>
     </RuntimeSectionShell>
   );
@@ -486,13 +508,15 @@ function ComparisonMarker({ status }: { status: CmsSectionChange }) {
 
 function SectionBlockContent({ section, document, preview = false }: { section: CmsSection; document: CmsDocument; preview?: boolean }) {
   if (!section.visible) return null;
-  if (section.id === "home-map-search") return <CmsHomeSearch section={section} document={document} />;
-  if (section.id === "home-process") return <CmsHomeProcess section={section} document={document} preview={preview} />;
-  if (section.id === "home-bnb-hotels") return <CmsHomeBnbHotels section={section} document={document} preview={preview} />;
-  if (["home-featured", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} preview={preview} />;
-  if (section.id === "bnb-categories") return <CmsBnbDirectory section={section} document={document} />;
-  if (section.id === "contact-form") return <CmsContactForm section={section} document={document} />;
-  if (section.id === "pricing-plans") return <CmsPricingPlans section={section} document={document} />;
+  const runtimeKey = section.settings?.componentKey ?? section.componentKey ?? section.id;
+  if (runtimeKey === "home-map-search") return <CmsHomeSearch section={section} document={document} />;
+  if (runtimeKey === "home-process") return <CmsHomeProcess section={section} document={document} preview={preview} />;
+  if (runtimeKey === "home-bnb-hotels") return <CmsHomeBnbHotels section={section} document={document} preview={preview} />;
+  if (runtimeKey === "home-property-collection" || ["home-featured", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} preview={preview} />;
+  if (runtimeKey === "bnb-directory" || section.id === "bnb-categories" || section.id.startsWith("bnb-directory-")) return <CmsBnbDirectory section={section} document={document} />;
+  if (runtimeKey === "contact-details" || section.id.startsWith("contact-details-")) return <CmsContactDetails section={section} document={document} />;
+  if (runtimeKey === "contact-form" || section.id.startsWith("contact-form-")) return <CmsContactForm section={section} document={document} />;
+  if (runtimeKey === "pricing-plans" || section.id.startsWith("pricing-plans-")) return <CmsPricingPlans section={section} document={document} />;
   const background = section.backgroundColor || document.backgroundColor;
   const color = section.textColor || document.textColor;
   const accent = section.accentColor || document.accentColor;
@@ -528,8 +552,8 @@ function SectionBlockContent({ section, document, preview = false }: { section: 
               {section.items.map((item, index) => (
                 <article key={`${item.title}-${index}`} className="min-h-48 p-7 md:p-9" style={{ backgroundColor: background }}>
                   <p className="mb-8 font-mono text-xs font-bold" style={{ color: accent }}>{String(index + 1).padStart(2, "0")}</p>
-                  <h3 className="text-xl font-bold" style={{ color }}>{item.title}</h3>
-                  <p className="mt-3 leading-7 opacity-70">{item.body}</p>
+                   {item.href ? <a href={item.href} className="text-xl font-bold underline decoration-current/30 underline-offset-4 hover:opacity-70" style={{ color }}>{item.title}</a> : <h3 className="text-xl font-bold" style={{ color }}>{item.title}</h3>}
+                   <p className="mt-3 whitespace-pre-line leading-7 opacity-70">{item.body}</p>
                 </article>
               ))}
             </div>
@@ -554,8 +578,8 @@ function SectionBlockContent({ section, document, preview = false }: { section: 
           <div className="mt-12 space-y-5">
             {section.items.map((item, index) => (
               <div key={`${item.title}-${index}`} className="grid gap-3 border-t pt-5 md:grid-cols-[220px_1fr]" style={{ borderColor: `${color}22` }}>
-                <h3 className="font-bold" style={{ color }}>{item.title}</h3>
-                <p className="leading-7 opacity-70">{item.body}</p>
+                {item.href ? <a href={item.href} className="font-bold underline decoration-current/30 underline-offset-4 hover:opacity-70" style={{ color }}>{item.title}</a> : <h3 className="font-bold" style={{ color }}>{item.title}</h3>}
+                <p className="whitespace-pre-line leading-7 opacity-70">{item.body}</p>
               </div>
             ))}
           </div>

@@ -973,6 +973,10 @@ export const getPublicCmsPageResponsePublishedSectionsItemSettingsLimitMax = 24;
 export const getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMin = 320;
 export const getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMax = 900;
 
+export const getPublicCmsPageResponsePublishedSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getPublicCmsPageResponsePublishedSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const GetPublicCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
@@ -1040,6 +1044,21 @@ export const GetPublicCmsPageResponse = zod.object({
                 getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMax,
               )
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                getPublicCmsPageResponsePublishedSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(
+                getPublicCmsPageResponsePublishedSectionsItemSettingsMaxPriceMax,
+              )
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -1057,6 +1076,7 @@ export const GetPublicCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -1086,10 +1106,18 @@ export const getCmsPreviewResponseDraftSectionsItemSettingsLimitMax = 24;
 export const getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const getCmsPreviewResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getCmsPreviewResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const getCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
+
+export const getCmsPreviewResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getCmsPreviewResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const GetCmsPreviewResponse = zod.object({
   slug: zod.string(),
@@ -1152,6 +1180,19 @@ export const GetCmsPreviewResponse = zod.object({
               .min(getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin)
               .max(getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                getCmsPreviewResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(getCmsPreviewResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -1169,6 +1210,7 @@ export const GetCmsPreviewResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -1254,6 +1296,21 @@ export const GetCmsPreviewResponse = zod.object({
                   getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  getCmsPreviewResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  getCmsPreviewResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -1271,6 +1328,7 @@ export const GetCmsPreviewResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -1307,6 +1365,10 @@ export const createCmsPreviewBodyDraftSectionsItemSettingsLimitMax = 24;
 
 export const createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMin = 320;
 export const createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const createCmsPreviewBodyDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const createCmsPreviewBodyDraftSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const CreateCmsPreviewBody = zod.object({
   draft: zod.object({
@@ -1367,6 +1429,17 @@ export const CreateCmsPreviewBody = zod.object({
               .min(createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMin)
               .max(createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(createCmsPreviewBodyDraftSectionsItemSettingsFormSubjectsMax)
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(createCmsPreviewBodyDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -1384,6 +1457,7 @@ export const CreateCmsPreviewBody = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -1403,10 +1477,18 @@ export const createCmsPreviewResponseDraftSectionsItemSettingsLimitMax = 24;
 export const createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const createCmsPreviewResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const createCmsPreviewResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const createCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
+
+export const createCmsPreviewResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const createCmsPreviewResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const CreateCmsPreviewResponse = zod.object({
   slug: zod.string(),
@@ -1473,6 +1555,19 @@ export const CreateCmsPreviewResponse = zod.object({
                 createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax,
               )
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                createCmsPreviewResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(createCmsPreviewResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -1490,6 +1585,7 @@ export const CreateCmsPreviewResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -1575,6 +1671,21 @@ export const CreateCmsPreviewResponse = zod.object({
                   createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  createCmsPreviewResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  createCmsPreviewResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -1592,6 +1703,7 @@ export const CreateCmsPreviewResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -1623,15 +1735,27 @@ export const listCmsPagesResponseDraftSectionsItemSettingsLimitMax = 24;
 export const listCmsPagesResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const listCmsPagesResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const listCmsPagesResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const listCmsPagesResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const listCmsPagesResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const listCmsPagesResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const listCmsPagesResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const listCmsPagesResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const listCmsPagesResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const listCmsPagesResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const listCmsPagesResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const listCmsPagesResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const ListCmsPagesResponseItem = zod.object({
   slug: zod.string(),
@@ -1694,6 +1818,17 @@ export const ListCmsPagesResponseItem = zod.object({
               .min(listCmsPagesResponseDraftSectionsItemSettingsMapHeightMin)
               .max(listCmsPagesResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(listCmsPagesResponseDraftSectionsItemSettingsFormSubjectsMax)
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(listCmsPagesResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -1711,6 +1846,7 @@ export const ListCmsPagesResponseItem = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -1796,6 +1932,21 @@ export const ListCmsPagesResponseItem = zod.object({
                   listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  listCmsPagesResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  listCmsPagesResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -1813,6 +1964,7 @@ export const ListCmsPagesResponseItem = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -1906,6 +2058,21 @@ export const ListCmsPagesResponseItem = zod.object({
                   listCmsPagesResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  listCmsPagesResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  listCmsPagesResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -1923,6 +2090,7 @@ export const ListCmsPagesResponseItem = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -1961,15 +2129,27 @@ export const getCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
 export const getCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const getCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const getCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getCmsPageResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const getCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const getCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const getCmsPageResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const getCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const getCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const getCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const getCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const GetCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -2032,6 +2212,17 @@ export const GetCmsPageResponse = zod.object({
               .min(getCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
               .max(getCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(getCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax)
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(getCmsPageResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -2049,6 +2240,7 @@ export const GetCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -2132,6 +2324,21 @@ export const GetCmsPageResponse = zod.object({
                   getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  getCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  getCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -2149,6 +2356,7 @@ export const GetCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -2242,6 +2450,21 @@ export const GetCmsPageResponse = zod.object({
                   getCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  getCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  getCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -2259,6 +2482,7 @@ export const GetCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -2295,6 +2519,10 @@ export const updateCmsPageBodyDraftSectionsItemSettingsLimitMax = 24;
 
 export const updateCmsPageBodyDraftSectionsItemSettingsMapHeightMin = 320;
 export const updateCmsPageBodyDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const updateCmsPageBodyDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const updateCmsPageBodyDraftSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const UpdateCmsPageBody = zod.object({
   draft: zod.object({
@@ -2355,6 +2583,17 @@ export const UpdateCmsPageBody = zod.object({
               .min(updateCmsPageBodyDraftSectionsItemSettingsMapHeightMin)
               .max(updateCmsPageBodyDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(updateCmsPageBodyDraftSectionsItemSettingsFormSubjectsMax)
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(updateCmsPageBodyDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -2372,6 +2611,7 @@ export const UpdateCmsPageBody = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -2391,15 +2631,27 @@ export const updateCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
 export const updateCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const updateCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const updateCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const updateCmsPageResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const updateCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const updateCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const updateCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const updateCmsPageResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const updateCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const updateCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const updateCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const updateCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const UpdateCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -2462,6 +2714,19 @@ export const UpdateCmsPageResponse = zod.object({
               .min(updateCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
               .max(updateCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                updateCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(updateCmsPageResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -2479,6 +2744,7 @@ export const UpdateCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -2564,6 +2830,21 @@ export const UpdateCmsPageResponse = zod.object({
                   updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  updateCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  updateCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -2581,6 +2862,7 @@ export const UpdateCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -2674,6 +2956,21 @@ export const UpdateCmsPageResponse = zod.object({
                   updateCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  updateCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  updateCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -2691,6 +2988,7 @@ export const UpdateCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -2728,15 +3026,27 @@ export const publishCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
 export const publishCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const publishCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const publishCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const publishCmsPageResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const publishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const publishCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const publishCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const publishCmsPageResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const publishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const publishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const publishCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const publishCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const PublishCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -2799,6 +3109,19 @@ export const PublishCmsPageResponse = zod.object({
               .min(publishCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
               .max(publishCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                publishCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(publishCmsPageResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -2816,6 +3139,7 @@ export const PublishCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -2901,6 +3225,21 @@ export const PublishCmsPageResponse = zod.object({
                   publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  publishCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  publishCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -2918,6 +3257,7 @@ export const PublishCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -3011,6 +3351,21 @@ export const PublishCmsPageResponse = zod.object({
                   publishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  publishCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  publishCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -3028,6 +3383,7 @@ export const PublishCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -3065,15 +3421,27 @@ export const unpublishCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
 export const unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const unpublishCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const unpublishCmsPageResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const UnpublishCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -3140,6 +3508,19 @@ export const UnpublishCmsPageResponse = zod.object({
                 unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMax,
               )
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                unpublishCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(unpublishCmsPageResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -3157,6 +3538,7 @@ export const UnpublishCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -3242,6 +3624,21 @@ export const UnpublishCmsPageResponse = zod.object({
                   unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  unpublishCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  unpublishCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -3259,6 +3656,7 @@ export const UnpublishCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -3352,6 +3750,21 @@ export const UnpublishCmsPageResponse = zod.object({
                   unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  unpublishCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -3369,6 +3782,7 @@ export const UnpublishCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -3406,15 +3820,27 @@ export const restoreCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
 export const restoreCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
 export const restoreCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
 
+export const restoreCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax = 20;
+
+export const restoreCmsPageResponseDraftSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const restoreCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
 
 export const restoreCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
 export const restoreCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
+export const restoreCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const restoreCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax = 1000000;
+
 export const restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsLimitMax = 24;
 
 export const restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMin = 320;
 export const restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax = 900;
+
+export const restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax = 20;
+
+export const restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax = 1000000;
 
 export const RestoreCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -3477,6 +3903,19 @@ export const RestoreCmsPageResponse = zod.object({
               .min(restoreCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
               .max(restoreCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
               .optional(),
+            formSubjects: zod
+              .array(zod.string().min(1))
+              .max(
+                restoreCmsPageResponseDraftSectionsItemSettingsFormSubjectsMax,
+              )
+              .optional(),
+            successTitle: zod.string().optional(),
+            successText: zod.string().optional(),
+            maxPrice: zod
+              .number()
+              .min(1)
+              .max(restoreCmsPageResponseDraftSectionsItemSettingsMaxPriceMax)
+              .optional(),
             actions: zod
               .array(
                 zod.object({
@@ -3494,6 +3933,7 @@ export const RestoreCmsPageResponse = zod.object({
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            href: zod.string().optional(),
             imageSrc: zod.string().optional(),
             imageAlt: zod.string().optional(),
             iconKey: zod
@@ -3579,6 +4019,21 @@ export const RestoreCmsPageResponse = zod.object({
                   restoreCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  restoreCmsPageResponsePublishedOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  restoreCmsPageResponsePublishedOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -3596,6 +4051,7 @@ export const RestoreCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod
@@ -3689,6 +4145,21 @@ export const RestoreCmsPageResponse = zod.object({
                   restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsMapHeightMax,
                 )
                 .optional(),
+              formSubjects: zod
+                .array(zod.string().min(1))
+                .max(
+                  restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsFormSubjectsMax,
+                )
+                .optional(),
+              successTitle: zod.string().optional(),
+              successText: zod.string().optional(),
+              maxPrice: zod
+                .number()
+                .min(1)
+                .max(
+                  restoreCmsPageResponsePublishedBackupOneSectionsItemSettingsMaxPriceMax,
+                )
+                .optional(),
               actions: zod
                 .array(
                   zod.object({
@@ -3706,6 +4177,7 @@ export const RestoreCmsPageResponse = zod.object({
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              href: zod.string().optional(),
               imageSrc: zod.string().optional(),
               imageAlt: zod.string().optional(),
               iconKey: zod

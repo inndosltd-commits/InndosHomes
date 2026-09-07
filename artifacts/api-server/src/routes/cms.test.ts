@@ -357,3 +357,33 @@ test("rejects malformed documents without replacing the existing draft", async (
   assert.equal(unchanged.status, 200);
   assert.deepEqual(unchanged.body.draft, document);
 });
+
+test("accepts editable runtime settings and functional item links", async () => {
+  const token = signToken(developerId);
+  const pageSpecificDocument = structuredClone(document);
+  pageSpecificDocument.sections = [
+    {
+      ...pageSpecificDocument.sections[0]!,
+      id: "contact-form",
+      settings: {
+        formSubjects: ["Sales", "Support"],
+        successTitle: "Thanks for reaching out",
+        successText: "We will reply soon.",
+      },
+      items: [{
+        title: "Email",
+        body: "support@inndos.com",
+        href: "mailto:support@inndos.com",
+      }],
+    },
+  ];
+
+  const saved = await request(`/api/cms/pages${slug}`, {
+    method: "PUT",
+    token,
+    body: { draft: pageSpecificDocument },
+  });
+
+  assert.equal(saved.status, 200);
+  assert.deepEqual(saved.body.draft, pageSpecificDocument);
+});

@@ -8,6 +8,7 @@ import { requireAuth } from "../lib/requireAuth";
 type CmsItem = {
   title: string;
   body: string;
+  href?: string;
   imageSrc?: string;
   imageAlt?: string;
   iconKey?: "search" | "clipboard-list" | "link" | "home" | "star" | "bed";
@@ -31,6 +32,10 @@ type CmsSectionSettings = {
   resultCountLabel?: string;
   showLocateButton?: boolean;
   mapHeight?: number;
+  formSubjects?: string[];
+  successTitle?: string;
+  successText?: string;
+  maxPrice?: number;
   actions?: CmsAction[];
 };
 
@@ -66,6 +71,7 @@ export type CmsDocument = {
 const cmsItemSchema = z.object({
   title: z.string(),
   body: z.string(),
+  href: z.string().optional(),
   imageSrc: z.string().optional(),
   imageAlt: z.string().optional(),
   iconKey: z.enum(["search", "clipboard-list", "link", "home", "star", "bed"]).optional(),
@@ -89,6 +95,10 @@ const cmsSectionSettingsSchema = z.object({
   resultCountLabel: z.string().optional(),
   showLocateButton: z.boolean().optional(),
   mapHeight: z.number().int().min(320).max(900).optional(),
+  formSubjects: z.array(z.string().min(1)).max(20).optional(),
+  successTitle: z.string().optional(),
+  successText: z.string().optional(),
+  maxPrice: z.number().int().min(1).max(1000000).optional(),
   actions: z.array(cmsActionSchema).optional(),
 }).strict();
 
@@ -254,10 +264,10 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
       makeSection("about-story", "content", "Our story", "House hunting in Kenya is broken.", "Agents take 1-2 months' rent in fees. Listings are fake or hidden. You waste weeks calling numbers that never answer.\n\ninndos fixes that.\n\nWe connect you directly to property owners — no middlemen, no commissions, no drama.\n\nOpen the app and instantly see B&Bs and rentals around you. Filter amenities like WiFi, security, parking, gym. Chat the owner straight away.\n\nWhether you need a same-night B&B or a long-term keja, it's all in one place."),
       makeSection("about-offerings", "feature", "What you can find", "One place for your next move", "Find the right space for tonight, this month, or your next chapter.", {
         items: [
-          { title: "B&B – Stay Tonight", body: "Late out? Flight delayed? Need a safe spot right now?\n\ninndos shows available B&Bs the moment you open the app.\n\nMap lights up with options near you. Filter clean bedding, WiFi, hot shower, secure parking. Chat the owner directly. Book and pay via M-Pesa instantly.\n\nNo crazy mark-ups. No middlemen.\n\nList your extra room as a B&B and earn extra cash with zero fees. inndos — your spot tonight, direct from the owner." },
-          { title: "Rent – Find Your Keja", body: "Tired of agents eating your money?\n\ninndos lets you find bedsitters, 1-2 bedroom units straight from the owner.\n\nInstant map with units around you. Filter water tank, WiFi, gym, parking, security. Chat the owner directly. Move in faster, save thousands.\n\nLandlords: List free. Get serious tenants the same day. Keep 100% of the rent.\n\nNo middlemen. No commission. Just your next keja." },
-          { title: "Buy – Direct from Owner", body: "Want to buy a house, apartment or plot without agent fees?\n\ninndos connects you straight to real owners.\n\nVerified listings. Filter by location, size, amenities and price. Chat the seller directly. Negotiate with no middleman drama.\n\nBuyers save money. Sellers reach genuine buyers free.\n\nDirect. Transparent. No commissions." },
-          { title: "Hostels – Affordable Stays", body: "Student or on a tight budget?\n\ninndos has hostels listed directly by owners.\n\nSee hostels near universities instantly. Filter by price, WiFi, security, meals, room type. Chat the owner or manager directly. No agent fees.\n\nPerfect for JKUAT, UoN, Kenyatta or anywhere.\n\nHostel owners: List free. Fill rooms faster with serious students. Cheap. Safe. Direct from the owner." },
+          { title: "B&B – Stay Tonight", body: "Late out? Flight delayed? Need a safe spot right now?\n\ninndos shows available B&Bs the moment you open the app.\n\nMap lights up with options near you. Filter clean bedding, WiFi, hot shower, secure parking. Chat the owner directly. Book and pay via M-Pesa instantly.\n\nNo crazy mark-ups. No middlemen.\n\nList your extra room as a B&B and earn extra cash with zero fees. inndos — your spot tonight, direct from the owner.", href: "/search?type=bnb" },
+          { title: "Rent – Find Your Keja", body: "Tired of agents eating your money?\n\ninndos lets you find bedsitters, 1-2 bedroom units straight from the owner.\n\nInstant map with units around you. Filter water tank, WiFi, gym, parking, security. Chat the owner directly. Move in faster, save thousands.\n\nLandlords: List free. Get serious tenants the same day. Keep 100% of the rent.\n\nNo middlemen. No commission. Just your next keja.", href: "/search?type=rent" },
+          { title: "Buy – Direct from Owner", body: "Want to buy a house, apartment or plot without agent fees?\n\ninndos connects you straight to real owners.\n\nVerified listings. Filter by location, size, amenities and price. Chat the seller directly. Negotiate with no middleman drama.\n\nBuyers save money. Sellers reach genuine buyers free.\n\nDirect. Transparent. No commissions.", href: "/search?type=sale" },
+          { title: "Hostels – Affordable Stays", body: "Student or on a tight budget?\n\ninndos has hostels listed directly by owners.\n\nSee hostels near universities instantly. Filter by price, WiFi, security, meals, room type. Chat the owner or manager directly. No agent fees.\n\nPerfect for JKUAT, UoN, Kenyatta or anywhere.\n\nHostel owners: List free. Fill rooms faster with serious students. Cheap. Safe. Direct from the owner.", href: "/search?type=hostel" },
         ],
       }),
     ],
@@ -277,8 +287,8 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
       }),
       makeSection("contact-details", "feature", "Contact details", "We are here to help.", "Reach the inndos team through the channel that works best for you.", {
         items: [
-          { title: "Phone", body: "+254 713 361799" },
-          { title: "Email", body: "support@inndos.com" },
+          { title: "Phone", body: "+254 713 361799", href: "tel:+254713361799" },
+          { title: "Email", body: "support@inndos.com", href: "mailto:support@inndos.com" },
           { title: "Office", body: "Nairobi, Kenya" },
           { title: "Hours", body: "Mon-Fri: 9am - 6pm EAT" },
         ],
@@ -310,10 +320,10 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
       }),
       makeSection("pricing-plans", "feature", "Plans", "Choose the plan that fits your needs", "Start free and upgrade as your property portfolio grows.", {
         items: [
-          { title: "Free · KES 0 / month", body: "3 listings\n5 photos per listing\nNo video / virtual tour\n0 featured listings / month\nNo brand-profile search\nNo dedicated phone support\n\nCTA: Get Started" },
-          { title: "Basic · KES 399 / month", body: "7 listings\n10 photos per listing\nNo video / virtual tour\n1 featured listing / month\nBrand-profile search\nNo dedicated phone support\n\nCTA: Upgrade to Basic" },
-          { title: "Pro · KES 599 / month · Popular", body: "15 listings\n20 photos per listing\n1 video / virtual tour per listing\n3 featured listings / month\nBrand-profile search\n\nCTA: Upgrade to Pro" },
-          { title: "Enterprise · Custom pricing", body: "Unlimited listings\nUnlimited photos per listing\n5 videos / virtual tours per listing\nNegotiated featured allocation\nBrand-profile search\n24/7 phone support\nDedicated account manager\n\nCTA: Contact Admin" },
+          { title: "Free · KES 0 / month", body: "3 listings\n5 photos per listing\nNo video / virtual tour\n0 featured listings / month\nNo brand-profile search\nNo dedicated phone support\n\nCTA: Get Started", href: "/login?role=owner" },
+          { title: "Basic · KES 399 / month", body: "7 listings\n10 photos per listing\nNo video / virtual tour\n1 featured listing / month\nBrand-profile search\nNo dedicated phone support\n\nCTA: Upgrade to Basic", href: "/dashboard?tab=subscription" },
+          { title: "Pro · KES 599 / month · Popular", body: "15 listings\n20 photos per listing\n1 video / virtual tour per listing\n3 featured listings / month\nBrand-profile search\n\nCTA: Upgrade to Pro", href: "/dashboard?tab=subscription" },
+          { title: "Enterprise · Custom pricing", body: "Unlimited listings\nUnlimited photos per listing\n5 videos / virtual tours per listing\nNegotiated featured allocation\nBrand-profile search\n24/7 phone support\nDedicated account manager\n\nCTA: Contact Admin", href: "/dashboard?tab=subscription" },
         ],
       }),
     ],

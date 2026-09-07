@@ -1801,6 +1801,7 @@ components:
       properties:
         title: { type: string }
         body: { type: string }
+        href: { type: string }
         imageSrc: { type: string }
         imageAlt: { type: string }
         iconKey:
@@ -1845,6 +1846,18 @@ components:
           type: integer
           minimum: 320
           maximum: 900
+        formSubjects:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+        successTitle: { type: string }
+        successText: { type: string }
+        maxPrice:
+          type: integer
+          minimum: 1
+          maximum: 1000000
         actions:
           type: array
           items:

@@ -480,6 +480,7 @@ export const CmsItemIconKey = {
 export interface CmsItem {
   title: string;
   body: string;
+  href?: string;
   imageSrc?: string;
   imageAlt?: string;
   iconKey?: CmsItemIconKey;
@@ -549,6 +550,15 @@ export interface CmsSectionSettings {
    * @maximum 900
    */
   mapHeight?: number;
+  /** @maxItems 20 */
+  formSubjects?: string[];
+  successTitle?: string;
+  successText?: string;
+  /**
+   * @minimum 1
+   * @maximum 1000000
+   */
+  maxPrice?: number;
   actions?: CmsAction[];
 }
 

@@ -145,6 +145,83 @@ function homeDraftSection(componentKey: "home-map-search" | "home-process" | "ho
   return { ...base, ...presets[componentKey], id: `${componentKey}-${suffix}` };
 }
 
+type CmsPageSectionKey = "about-offerings" | "contact-details" | "contact-form" | "pricing-plans" | "bnb-directory";
+
+function pageDraftSection(componentKey: CmsPageSectionKey): CmsSection {
+  const base = draftSection(componentKey === "contact-form" ? "cta" : "feature");
+  const suffix = crypto.randomUUID();
+  const presets: Record<CmsPageSectionKey, Partial<CmsSection>> = {
+    "about-offerings": {
+      label: "What you can find",
+      title: "One place for your next move",
+      body: "Find the right space for tonight, this month, or your next chapter.",
+      items: [
+        { title: "B&B – Stay Tonight", body: "Show guests comfortable stays for tonight.", href: "/search?type=bnb" },
+        { title: "Rent – Find Your Keja", body: "Help tenants discover approved rental listings.", href: "/search?type=rent" },
+        { title: "Buy – Direct from Owner", body: "Connect buyers with verified properties for sale.", href: "/search?type=sale" },
+        { title: "Hostels – Affordable Stays", body: "Help students find affordable stays near campus.", href: "/search?type=hostel" },
+      ],
+    },
+    "contact-details": {
+      label: "Contact details",
+      title: "We are here to help.",
+      body: "Reach the inndos team through the channel that works best for you.",
+      items: [
+        { title: "Phone", body: "+254 713 361799", href: "tel:+254713361799" },
+        { title: "Email", body: "support@inndos.com", href: "mailto:support@inndos.com" },
+        { title: "Office", body: "Nairobi, Kenya" },
+        { title: "Hours", body: "Mon-Fri: 9am - 6pm EAT" },
+      ],
+    },
+    "contact-form": {
+      label: "Send us a message",
+      title: "Send us a Message",
+      body: "Fill out the form below and we'll get back to you within 24 hours.",
+      buttonText: "Send Message",
+      settings: {
+        formSubjects: ["General Inquiry", "Property Listing Support", "Technical Issue", "Partnership Opportunity"],
+        successTitle: "Message sent successfully.",
+        successText: "We'll get back to you within 24 hours.",
+      },
+    },
+    "pricing-plans": {
+      label: "Plans",
+      title: "Choose the plan that fits your needs",
+      body: "Start free and upgrade as your property portfolio grows.",
+      items: [
+        { title: "Free · KES 0 / month", body: "3 listings\n5 photos per listing\n\nCTA: Get Started", href: "/login?role=owner" },
+        { title: "Basic · KES 399 / month", body: "7 listings\n10 photos per listing\n\nCTA: Upgrade to Basic", href: "/dashboard?tab=subscription" },
+        { title: "Pro · KES 599 / month · Popular", body: "15 listings\n20 photos per listing\n\nCTA: Upgrade to Pro", href: "/dashboard?tab=subscription" },
+        { title: "Enterprise · Custom pricing", body: "Unlimited listings\nDedicated account manager\n\nCTA: Contact Admin", href: "/dashboard?tab=subscription" },
+      ],
+    },
+    "bnb-directory": {
+      label: "Categories",
+      title: "Find the stay that fits.",
+      body: "Browse approved B&B and short-stay listings by category, price, and location.",
+      settings: {
+        limit: 24,
+        emptyStateText: "No listings in this category yet.",
+        searchPlaceholder: "Search by name or location…",
+        maxPrice: 50000,
+      },
+      items: [
+        { title: "All", body: "All B&B listings" },
+        { title: "Serviced Apartments", body: "Fully furnished with hotel-like amenities" },
+        { title: "Entire Place", body: "Private home, apartment or villa" },
+        { title: "Private Room", body: "Own bedroom, shared common areas" },
+        { title: "Shared Room", body: "Shared bedroom and common areas" },
+        { title: "Unique Stays", body: "Treehouses, container homes, yurts, houseboats" },
+        { title: "Hotel & Boutique", body: "Hotels, hostels or Bed & Breakfasts" },
+        { title: "Vacation Homes", body: "Cabins, rustic villas or getaway properties" },
+        { title: "Nature-Focused", body: "Cabins, bungalows, containers, villas in nature" },
+        { title: "Others", body: "Other short-stay accommodations" },
+      ],
+    },
+  };
+  return { ...base, ...presets[componentKey], id: `${componentKey}-${suffix}` };
+}
+
 function DraftPreview({ document }: { document: CmsDocument }) {
   const visibleSections = document.sections.filter((section) => section.visible);
   return (
@@ -322,6 +399,10 @@ export default function DeveloperCMS() {
   const addHomeSection = (componentKey: "home-map-search" | "home-process" | "home-property-collection" | "home-bnb-hotels") => setDocument((current) => current ? {
     ...current,
     sections: [...current.sections, homeDraftSection(componentKey)],
+  } : current);
+  const addPageSection = (componentKey: CmsPageSectionKey) => setDocument((current) => current ? {
+    ...current,
+    sections: [...current.sections, pageDraftSection(componentKey)],
   } : current);
   const moveSection = (id: string, direction: -1 | 1) => setDocument((current) => {
     if (!current) return current;
@@ -561,8 +642,8 @@ export default function DeveloperCMS() {
                         </div>
                       </div>
                     </section>
-                    <section>
-                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex flex-wrap justify-end gap-2">{selectedSlug === "/" ? <><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-map-search")} data-testid="button-add-home-map-section"><Plus className="h-3.5 w-3.5" /> Map & search</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-process")} data-testid="button-add-home-process-section"><Plus className="h-3.5 w-3.5" /> Process</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-property-collection")} data-testid="button-add-home-collection-section"><Plus className="h-3.5 w-3.5" /> Listing collection</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-bnb-hotels")} data-testid="button-add-home-bnb-section"><Plus className="h-3.5 w-3.5" /> B&B & Hotels</Button></> : <><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></>}</div></div>
+                     <section>
+                       <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex flex-wrap justify-end gap-2">{selectedSlug === "/" ? <><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-map-search")} data-testid="button-add-home-map-section"><Plus className="h-3.5 w-3.5" /> Map & search</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-process")} data-testid="button-add-home-process-section"><Plus className="h-3.5 w-3.5" /> Process</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-property-collection")} data-testid="button-add-home-collection-section"><Plus className="h-3.5 w-3.5" /> Listing collection</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-bnb-hotels")} data-testid="button-add-home-bnb-section"><Plus className="h-3.5 w-3.5" /> B&B & Hotels</Button></> : <><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button>{selectedSlug === "/about" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("about-offerings")} data-testid="button-add-about-offerings-section"><Plus className="h-3.5 w-3.5" /> Offerings</Button>}{selectedSlug === "/contact" && <><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-details")} data-testid="button-add-contact-details-section"><Plus className="h-3.5 w-3.5" /> Contact details</Button><Button type="button" variant="outline" size="sm" onClick={() => addPageSection("contact-form")} data-testid="button-add-contact-form-section"><Plus className="h-3.5 w-3.5" /> Contact form</Button></>}{selectedSlug === "/pricing" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("pricing-plans")} data-testid="button-add-pricing-plans-section"><Plus className="h-3.5 w-3.5" /> Pricing plans</Button>}{selectedSlug === "/bnb" && <Button type="button" variant="outline" size="sm" onClick={() => addPageSection("bnb-directory")} data-testid="button-add-bnb-directory-section"><Plus className="h-3.5 w-3.5" /> Live directory</Button>}</>}</div></div>
                       <div className="space-y-4">
                         {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => (
                           <div
