@@ -8,6 +8,30 @@ import { requireAuth } from "../lib/requireAuth";
 type CmsItem = {
   title: string;
   body: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  iconKey?: "search" | "clipboard-list" | "link" | "home" | "star" | "bed";
+  number?: string;
+};
+
+type CmsAction = {
+  id: string;
+  label: string;
+  href: string;
+  placement: "header" | "footer";
+  variant: "ghost" | "primary" | "outline";
+};
+
+type CmsSectionSettings = {
+  componentKey?: "home-map-search" | "home-process" | "home-property-collection" | "home-bnb-hotels";
+  collectionType?: "featured" | "all" | "rent" | "sale" | "bnb-hotels";
+  limit?: number;
+  emptyStateText?: string;
+  searchPlaceholder?: string;
+  resultCountLabel?: string;
+  showLocateButton?: boolean;
+  mapHeight?: number;
+  actions?: CmsAction[];
 };
 
 export type CmsSection = {
@@ -24,6 +48,8 @@ export type CmsSection = {
   accentColor: string;
   items: CmsItem[];
   visible: boolean;
+  componentKey?: CmsSectionSettings["componentKey"];
+  settings?: CmsSectionSettings;
 };
 
 export type CmsDocument = {
@@ -40,6 +66,30 @@ export type CmsDocument = {
 const cmsItemSchema = z.object({
   title: z.string(),
   body: z.string(),
+  imageSrc: z.string().optional(),
+  imageAlt: z.string().optional(),
+  iconKey: z.enum(["search", "clipboard-list", "link", "home", "star", "bed"]).optional(),
+  number: z.string().optional(),
+}).strict();
+
+const cmsActionSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  href: z.string(),
+  placement: z.enum(["header", "footer"]),
+  variant: z.enum(["ghost", "primary", "outline"]),
+}).strict();
+
+const cmsSectionSettingsSchema = z.object({
+  componentKey: z.enum(["home-map-search", "home-process", "home-property-collection", "home-bnb-hotels"]).optional(),
+  collectionType: z.enum(["featured", "all", "rent", "sale", "bnb-hotels"]).optional(),
+  limit: z.number().int().min(1).max(24).optional(),
+  emptyStateText: z.string().optional(),
+  searchPlaceholder: z.string().optional(),
+  resultCountLabel: z.string().optional(),
+  showLocateButton: z.boolean().optional(),
+  mapHeight: z.number().int().min(320).max(900).optional(),
+  actions: z.array(cmsActionSchema).optional(),
 }).strict();
 
 const cmsSectionSchema = z.object({
@@ -56,6 +106,8 @@ const cmsSectionSchema = z.object({
   accentColor: z.string(),
   items: z.array(cmsItemSchema),
   visible: z.boolean(),
+  componentKey: z.enum(["home-map-search", "home-process", "home-property-collection", "home-bnb-hotels"]).optional(),
+  settings: cmsSectionSettingsSchema.optional(),
 }).strict();
 
 const cmsDocumentSchema = z.object({
@@ -79,7 +131,7 @@ const FRONT_PAGES = [
   { slug: "/privacy", label: "Privacy" },
 ] as const;
 
-const CURRENT_CONTENT_VERSION = 2;
+const CURRENT_CONTENT_VERSION = 3;
 
 function templateKeyForSlug(slug: string): NonNullable<CmsDocument["templateKey"]> {
   return slug === "/" ? "home" : slug.replace(/^\/+/, "") as NonNullable<CmsDocument["templateKey"]>;
@@ -122,23 +174,48 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
     accentColor: "#111111",
     sections: [
       makeSection("home-map-search", "hero", "Map & search", "Where to?", "Explore homes, rentals, B&Bs, hotels, land, and spaces around the places you want to live.", {
+        componentKey: "home-map-search",
+        settings: {
+          componentKey: "home-map-search",
+          searchPlaceholder: "Where to?",
+          resultCountLabel: "properties visible on the map",
+          showLocateButton: true,
+          mapHeight: 620,
+        },
         buttonText: "Explore properties",
         buttonHref: "/search",
         backgroundColor: "#f3f4f6",
       }),
       makeSection("home-process", "feature", "Our process", "Everything starts with the right place.", "From discovering a property to linking up with the right person, inndos makes finding your next place simpler.", {
+        componentKey: "home-process",
+        settings: { componentKey: "home-process" },
         items: [
-          { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live." },
-          { title: "Compare", body: "Compare features, prices and locations to choose the best fit." },
-          { title: "Link Up", body: "Talk directly with property owners and managers." },
-          { title: "Move In", body: "Complete the process and step into your new space with confidence." },
+          { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live.", number: "01", iconKey: "search", imageSrc: "/images/process-explore.jpeg", imageAlt: "Person searching for a home" },
+          { title: "Compare", body: "Compare features, prices and locations to choose the best fit.", number: "02", iconKey: "clipboard-list", imageSrc: "/images/process-evaluate.jpeg", imageAlt: "Bright modern living room interior" },
+          { title: "Link Up", body: "Talk directly with property owners and managers.", number: "03", iconKey: "link", imageSrc: "/images/process-connect.jpeg", imageAlt: "Couple shaking hands with property agent" },
+          { title: "Move In", body: "Complete the process and step into your new space with confidence.", number: "04", iconKey: "home", imageSrc: "/images/process-settle.jpeg", imageAlt: "Hand holding house keys" },
         ],
       }),
       makeSection("home-featured", "content", "Featured listings", "Featured listings", "Standout verified places from trusted listers.", {
+        componentKey: "home-property-collection",
+        settings: { componentKey: "home-property-collection", collectionType: "featured", limit: 12, emptyStateText: "Featured listings will appear here when a lister promotes a property." },
         buttonText: "View featured listings",
         buttonHref: "/search?featured=true",
       }),
       makeSection("home-bnb-hotels", "feature", "B&B & Hotels", "B&B & Hotels", "Unique accommodations, offices, and meeting spaces.", {
+        componentKey: "home-bnb-hotels",
+        settings: {
+          componentKey: "home-bnb-hotels",
+          collectionType: "bnb-hotels",
+          limit: 12,
+          emptyStateText: "B&B and hotel listings will appear here as they are approved.",
+          actions: [
+            { id: "view-bnbs", label: "View B&Bs", href: "/search?type=bnb", placement: "header", variant: "ghost" },
+            { id: "view-hotels", label: "View Hotels", href: "/search?type=hotel", placement: "header", variant: "ghost" },
+            { id: "explore-bnbs", label: "Explore B&Bs", href: "/search?type=bnb", placement: "footer", variant: "primary" },
+            { id: "explore-hotels", label: "Explore Hotels", href: "/search?type=hotel", placement: "footer", variant: "outline" },
+          ],
+        },
         items: [
           { title: "View B&Bs", body: "Browse available B&B stays.", },
           { title: "View Hotels", body: "Browse available hotel spaces.", },
@@ -147,10 +224,14 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
         ],
       }),
       makeSection("home-rentals", "content", "Latest rentals", "Latest Rentals", "Discover top-rated rental properties available now.", {
+        componentKey: "home-property-collection",
+        settings: { componentKey: "home-property-collection", collectionType: "rent", limit: 4, emptyStateText: "Rental listings will appear here when they are approved." },
         buttonText: "View All",
         buttonHref: "/search?type=rent",
       }),
       makeSection("home-sale", "content", "Properties for sale", "Properties For Sale", "Find your dream home from verified sellers.", {
+        componentKey: "home-property-collection",
+        settings: { componentKey: "home-property-collection", collectionType: "sale", limit: 4, emptyStateText: "Properties for sale will appear here when they are approved." },
         buttonText: "View All",
         buttonHref: "/search?type=sale",
       }),

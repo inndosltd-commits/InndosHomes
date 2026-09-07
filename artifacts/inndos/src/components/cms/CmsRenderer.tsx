@@ -1,7 +1,8 @@
-import { ArrowUpRight } from "lucide-react";
-import { AlertCircle, CheckCircle, Loader2, Search } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
-import type { CmsDocument, CmsPublicPage, CmsSection } from "@workspace/api-client-react";
+import { ArrowRight, ArrowUpRight, Bed, CheckCircle, ClipboardList, Home as HomeIcon, Link2, LocateFixed, Search } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useJsApiLoader } from "@react-google-maps/api";
+import type { CmsAction, CmsDocument, CmsItem, CmsPublicPage, CmsSection } from "@workspace/api-client-react";
 import { Link } from "wouter";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
@@ -16,6 +17,12 @@ import {
   useListFeaturedProperties,
   useListProperties,
 } from "@workspace/api-client-react";
+import { propertyCategorySearchValues } from "@workspace/property-categories";
+import { GOOGLE_MAPS_LIBRARIES } from "@/lib/maps";
+
+const GOOGLE_API_KEY = import.meta.env.VITE_GOOGLE_API_KEY as string;
+
+type PlacePrediction = { placeId: string; mainText: string; secondaryText: string };
 
 function ActionLink({ href, children, accent }: { href: string; children: string; accent: string }) {
   const className = "inline-flex items-center gap-2 border px-5 py-3 text-sm font-semibold transition-opacity hover:opacity-75";
@@ -43,58 +50,260 @@ function RuntimeHeading({ section, document }: { section: CmsSection; document: 
   );
 }
 
-function CmsHomeSearch({ section, document }: { section: CmsSection; document: CmsDocument }) {
+type HomeRuntimeValue = {
+  allProperties: ApiProperty[];
+  featuredProperties: ApiProperty[];
+  filteredProperties: ApiProperty[];
+  matchedProperties: ApiProperty[];
+  query: string;
+  setQuery: (value: string) => void;
+  mapsLoaded: boolean;
+  placePredictions: PlacePrediction[];
+  listerResults: Array<{ id: string; name: string; businessName?: string | null; propertyCount: number }>;
+  selectPlace: (prediction: PlacePrediction) => void;
+  onMapLoad: (map: google.maps.Map) => void;
+  userLocation: google.maps.LatLngLiteral | null;
+  requestLocation: () => void;
+  locating: boolean;
+};
+
+const HomeRuntimeContext = createContext<HomeRuntimeValue | null>(null);
+
+function HomeRuntimeProvider({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
-  const { data } = useListProperties(undefined, { query: { queryKey: getListPropertiesQueryKey(), staleTime: 30_000 } });
-  const properties = (data ?? []) as ApiProperty[];
-  const filtered = useMemo(() => {
+  const [placePredictions, setPlacePredictions] = useState<PlacePrediction[]>([]);
+  const [listerResults, setListerResults] = useState<Array<{ id: string; name: string; businessName?: string | null; propertyCount: number }>>([]);
+  const [placeOverride, setPlaceOverride] = useState<ApiProperty[] | null>(null);
+  const [userLocation, setUserLocation] = useState<google.maps.LatLngLiteral | null>(null);
+  const [locating, setLocating] = useState(false);
+  const mapRef = useRef<google.maps.Map | null>(null);
+  const predictionsDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { isLoaded: mapsLoaded } = useJsApiLoader({ googleMapsApiKey: GOOGLE_API_KEY, libraries: GOOGLE_MAPS_LIBRARIES });
+  const { data: allData } = useListProperties(undefined, {
+    query: { queryKey: getListPropertiesQueryKey(), staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true },
+  });
+  const { data: featuredData } = useListFeaturedProperties({
+    query: { queryKey: getListFeaturedPropertiesQueryKey(), staleTime: 30_000, refetchInterval: 60_000, refetchOnWindowFocus: true },
+  });
+  const allProperties = (allData ?? []) as ApiProperty[];
+  const featuredProperties = (featuredData ?? []) as ApiProperty[];
+  const matchedProperties = useMemo(() => {
     const normalized = query.trim().toLowerCase();
-    if (!normalized) return properties;
-    return properties.filter((property) => [property.title, property.address, property.ownerName, property.ownerBusinessName].filter(Boolean).some((value) => String(value).toLowerCase().includes(normalized)));
-  }, [properties, query]);
+    if (!normalized) return [];
+    return allProperties.filter((property) => [
+      property.title,
+      property.address,
+      property.ownerName,
+      property.ownerBusinessName,
+      ...propertyCategorySearchValues(property.type, property.subtype),
+    ].filter(Boolean).some((value) => String(value).toLowerCase().includes(normalized)));
+  }, [allProperties, query]);
+  const filteredProperties = placeOverride ?? (query.trim() ? matchedProperties : allProperties);
+  const setSearchQuery = useCallback((value: string) => {
+    setQuery(value);
+    setPlaceOverride(null);
+    if (predictionsDebounceRef.current) clearTimeout(predictionsDebounceRef.current);
+    if (value.trim().length < 2) {
+      setPlacePredictions([]);
+      setListerResults([]);
+      return;
+    }
+    fetch(`/api/properties/listers?q=${encodeURIComponent(value)}`)
+      .then((response) => response.ok ? response.json() : [])
+      .then((data) => setListerResults(Array.isArray(data) ? data : []))
+      .catch(() => setListerResults([]));
+    if (!mapsLoaded) {
+      setPlacePredictions([]);
+      return;
+    }
+    predictionsDebounceRef.current = setTimeout(async () => {
+      try {
+        const { AutocompleteSuggestion } = google.maps.places as unknown as { AutocompleteSuggestion?: { fetchAutocompleteSuggestions: (request: { input: string; includedRegionCodes: string[] }) => Promise<{ suggestions?: Array<{ placePrediction?: { placeId?: string; structuredFormat?: { mainText?: { text?: string }; secondaryText?: { text?: string } }; text?: { text?: string } } }> }> } };
+        if (!AutocompleteSuggestion) return setPlacePredictions([]);
+        const result = await AutocompleteSuggestion.fetchAutocompleteSuggestions({ input: value, includedRegionCodes: ["ke"] });
+        setPlacePredictions((result.suggestions ?? []).slice(0, 3).flatMap((suggestion) => {
+          const prediction = suggestion.placePrediction;
+          if (!prediction?.placeId) return [];
+          return [{ placeId: prediction.placeId, mainText: prediction.structuredFormat?.mainText?.text ?? prediction.text?.text ?? value, secondaryText: prediction.structuredFormat?.secondaryText?.text ?? "" }];
+        }));
+      } catch {
+        setPlacePredictions([]);
+      }
+    }, 250);
+  }, [mapsLoaded]);
+  const selectPlace = useCallback((prediction: PlacePrediction) => {
+    setPlacePredictions([]);
+    setQuery(prediction.mainText);
+    if (!mapRef.current || !mapsLoaded) return;
+    new google.maps.Geocoder().geocode({ placeId: prediction.placeId }, (results, status) => {
+      const geometry = results?.[0]?.geometry;
+      if (status !== "OK" || !geometry?.location) return;
+      const viewport = geometry.viewport;
+      if (viewport) mapRef.current?.fitBounds(viewport);
+      else {
+        mapRef.current?.panTo(geometry.location);
+        mapRef.current?.setZoom(14);
+      }
+      const northEast = viewport?.getNorthEast();
+      const southWest = viewport?.getSouthWest();
+      setPlaceOverride(allProperties.filter((property) => {
+        const lat = Number(property.lat);
+        const lng = Number(property.lng);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
+        return northEast && southWest ? lat >= southWest.lat() && lat <= northEast.lat() && lng >= southWest.lng() && lng <= northEast.lng() : Math.abs(lat - geometry.location.lat()) <= 0.08 && Math.abs(lng - geometry.location.lng()) <= 0.08;
+      }));
+    });
+  }, [allProperties, mapsLoaded]);
+  const requestLocation = () => {
+    if (!navigator.geolocation) return;
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setUserLocation({ lat: position.coords.latitude, lng: position.coords.longitude });
+        setLocating(false);
+      },
+      () => setLocating(false),
+    );
+  };
+  return <HomeRuntimeContext.Provider value={{ allProperties, featuredProperties, filteredProperties, matchedProperties, query, setQuery: setSearchQuery, mapsLoaded, placePredictions, listerResults, selectPlace, onMapLoad: (map) => { mapRef.current = map; }, userLocation, requestLocation, locating }}>{children}</HomeRuntimeContext.Provider>;
+}
+
+function useHomeRuntime() {
+  const runtime = useContext(HomeRuntimeContext);
+  if (!runtime) throw new Error("Home CMS sections must be rendered inside HomeRuntimeProvider");
+  return runtime;
+}
+
+function homeSettings(section: CmsSection) {
+  const settings = section.settings ?? {};
+  if (section.id === "home-map-search") {
+    return { searchPlaceholder: "Where to?", resultCountLabel: "properties visible on the map", showLocateButton: true, mapHeight: 620, ...settings };
+  }
+  if (section.id === "home-featured") {
+    return { collectionType: "featured" as const, limit: 12, emptyStateText: "Featured listings will appear here when a lister promotes a property.", ...settings };
+  }
+  if (section.id === "home-rentals") {
+    return { collectionType: "rent" as const, limit: 4, emptyStateText: "Rental listings will appear here when they are approved.", ...settings };
+  }
+  if (section.id === "home-sale") {
+    return { collectionType: "sale" as const, limit: 4, emptyStateText: "Properties for sale will appear here when they are approved.", ...settings };
+  }
+  if (section.id === "home-bnb-hotels") {
+    return {
+      collectionType: "bnb-hotels" as const,
+      limit: 12,
+      emptyStateText: "B&B and hotel listings will appear here as they are approved.",
+      actions: [
+        { id: "view-bnbs", label: "View B&Bs", href: "/search?type=bnb", placement: "header" as const, variant: "ghost" as const },
+        { id: "view-hotels", label: "View Hotels", href: "/search?type=hotel", placement: "header" as const, variant: "ghost" as const },
+        { id: "explore-bnbs", label: "Explore B&Bs", href: "/search?type=bnb", placement: "footer" as const, variant: "primary" as const },
+        { id: "explore-hotels", label: "Explore Hotels", href: "/search?type=hotel", placement: "footer" as const, variant: "outline" as const },
+      ],
+      ...settings,
+    };
+  }
+  return settings;
+}
+
+function CmsHomeSearch({ section, document }: { section: CmsSection; document: CmsDocument }) {
+  const { filteredProperties, matchedProperties, query, setQuery, mapsLoaded, placePredictions, listerResults, selectPlace, onMapLoad, userLocation, requestLocation, locating } = useHomeRuntime();
+  const settings = homeSettings(section);
   const accent = section.accentColor || document.accentColor;
   return (
-    <RuntimeSectionShell section={section} document={document}>
-      <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:items-stretch">
-        <div className="flex flex-col justify-center">
-          {section.eyebrow && <p className="mb-4 text-xs font-bold uppercase tracking-[0.24em]" style={{ color: accent }}>{section.eyebrow}</p>}
-          <h1 className="text-5xl font-black tracking-[-0.05em] md:text-7xl">{section.title}</h1>
-          <p className="mt-5 max-w-xl whitespace-pre-line text-lg leading-8 opacity-75">{section.body}</p>
-          <div className="mt-7 flex gap-2">
-            <div className="relative min-w-0 flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 opacity-50" />
-              <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search locations or listings" className="pl-9" />
-            </div>
-            <Link href={`/search${query.trim() ? `?query=${encodeURIComponent(query.trim())}` : ""}`}><Button style={{ backgroundColor: accent }}>Search</Button></Link>
-          </div>
-        </div>
-        <div className="min-h-[320px] overflow-hidden border bg-gray-100 lg:min-h-[460px]">
-          <PropertyMap properties={filtered} />
+    <section className="relative overflow-hidden border-b" style={{ backgroundColor: section.backgroundColor || document.backgroundColor, color: section.textColor || document.textColor, minHeight: `${settings.mapHeight ?? 620}px` }} data-testid={`cms-section-${section.id}`}>
+      <div className="absolute left-1/2 top-6 z-10 w-[min(90%,620px)] -translate-x-1/2">
+        <div className="relative flex items-center gap-2 rounded-full bg-white p-2 shadow-[0_4px_20px_rgb(0,0,0,0.14)]">
+          <Search className="ml-3 h-4 w-4 shrink-0 opacity-55" />
+          <Input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={settings.searchPlaceholder ?? "Where to?"} className="h-11 border-0 bg-transparent shadow-none focus-visible:ring-0" />
+          <Link href={`/search${query.trim() ? `?query=${encodeURIComponent(query.trim())}` : ""}`}><Button style={{ backgroundColor: accent }} className="rounded-full px-5">Search</Button></Link>
+          {query.trim().length > 0 && (placePredictions.length > 0 || matchedProperties.length > 0 || listerResults.length > 0) && <div className="absolute left-0 top-[calc(100%+10px)] z-20 max-h-80 w-full overflow-y-auto rounded-2xl border border-gray-100 bg-white py-2 text-gray-900 shadow-[0_8px_30px_rgb(0,0,0,0.14)]">
+            {placePredictions.map((prediction) => <button key={prediction.placeId} type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => selectPlace(prediction)} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-gray-50"><Search className="mt-0.5 h-4 w-4 shrink-0 opacity-50" /><span><strong className="block text-sm">{prediction.mainText}</strong><span className="text-xs text-gray-500">{prediction.secondaryText}</span></span></button>)}
+            {matchedProperties.slice(0, 4).map((property) => <Link key={property.id} href={`/property/${property.id}`} className="flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50"><Search className="mt-0.5 h-4 w-4 shrink-0 opacity-50" /><span><strong className="block text-sm">{property.title}</strong><span className="text-xs text-gray-500">{property.address}</span></span></Link>)}
+            {listerResults.slice(0, 3).map((lister) => <Link key={lister.id} href={`/search?lister=${encodeURIComponent(lister.id)}`} className="flex items-start gap-3 px-4 py-3 text-left hover:bg-gray-50"><span className="mt-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-gray-900 text-[9px] text-white">L</span><span><strong className="block text-sm">{lister.businessName || lister.name}</strong><span className="text-xs text-gray-500">{lister.propertyCount} listings</span></span></Link>)}
+          </div>}
         </div>
       </div>
-    </RuntimeSectionShell>
+      <PropertyMap properties={filteredProperties} userLocation={userLocation} onMapLoad={onMapLoad} />
+      <div className="absolute bottom-6 left-5 z-10 max-w-md border border-white/50 bg-white/95 p-5 shadow-lg md:left-10">
+        {section.eyebrow && <p className="mb-2 text-xs font-bold uppercase tracking-[0.24em]" style={{ color: accent }}>{section.eyebrow}</p>}
+        <h1 className="text-3xl font-black tracking-[-0.05em] md:text-5xl">{section.title}</h1>
+        {section.body && <p className="mt-3 whitespace-pre-line text-sm leading-6 opacity-75">{section.body}</p>}
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[0.14em] opacity-60">{filteredProperties.length} {settings.resultCountLabel ?? "properties visible on the map"}</p>
+      </div>
+      {settings.showLocateButton !== false && <button type="button" onClick={requestLocation} className="absolute bottom-6 right-5 z-10 flex items-center gap-2 border border-white/50 bg-white px-4 py-3 text-sm font-semibold shadow-lg md:right-10" title="Show my location"><LocateFixed className="h-4 w-4" /> {locating ? "Locating…" : "Use my location"}</button>}
+    </section>
   );
 }
 
 function CmsPropertyCollection({ section, document }: { section: CmsSection; document: CmsDocument }) {
-  const isFeatured = section.id === "home-featured";
-  const { data: allData } = useListProperties(undefined, { query: { queryKey: getListPropertiesQueryKey(), staleTime: 30_000 } });
-  const { data: featuredData } = useListFeaturedProperties({ query: { queryKey: getListFeaturedPropertiesQueryKey(), staleTime: 30_000 } });
-  const properties = ((isFeatured ? featuredData : allData) ?? []) as ApiProperty[];
-  const filtered = section.id === "home-rentals"
-    ? properties.filter((property) => property.type === "rent")
-    : section.id === "home-sale"
-      ? properties.filter((property) => property.type === "sale")
-      : section.id === "home-bnb-hotels"
-        ? properties.filter((property) => property.type === "bnb" || property.type === "hotel")
-        : properties;
+  const { featuredProperties, filteredProperties } = useHomeRuntime();
+  const settings = homeSettings(section);
+  const source = settings.collectionType ?? (section.id === "home-featured" ? "featured" : section.id === "home-rentals" ? "rent" : "sale");
+  const base = source === "featured" ? featuredProperties : filteredProperties;
+  const filtered = source === "rent" ? base.filter((property) => property.type === "rent")
+    : source === "sale" ? base.filter((property) => property.type === "sale")
+      : source === "bnb-hotels" ? base.filter((property) => property.type === "bnb" || property.type === "hotel")
+        : base;
+  if (source === "featured" && filtered.length === 0) return null;
+  const limit = settings.limit ?? (source === "featured" || source === "bnb-hotels" ? 12 : 4);
   return (
     <RuntimeSectionShell section={section} document={document}>
       <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
         <RuntimeHeading section={section} document={document} />
         {section.buttonText && section.buttonHref && <ActionLink href={section.buttonHref} accent={section.accentColor || document.accentColor}>{section.buttonText}</ActionLink>}
       </div>
-      {filtered.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">No listings are available yet.</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{filtered.slice(0, isFeatured ? 12 : 4).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+      {filtered.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "No listings are available yet."}</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{filtered.slice(0, limit).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+    </RuntimeSectionShell>
+  );
+}
+
+const homeIconMap = { search: Search, "clipboard-list": ClipboardList, link: Link2, home: HomeIcon } as const;
+
+function CmsHomeProcess({ section, document }: { section: CmsSection; document: CmsDocument }) {
+  const defaults = [
+    { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live.", number: "01", iconKey: "search", imageSrc: "/images/process-explore.jpeg", imageAlt: "Person searching for a home" },
+    { title: "Compare", body: "Compare features, prices and locations to choose the best fit.", number: "02", iconKey: "clipboard-list", imageSrc: "/images/process-evaluate.jpeg", imageAlt: "Bright modern living room interior" },
+    { title: "Link Up", body: "Talk directly with property owners and managers.", number: "03", iconKey: "link", imageSrc: "/images/process-connect.jpeg", imageAlt: "Couple shaking hands with property agent" },
+    { title: "Move In", body: "Complete the process and step into your new space with confidence.", number: "04", iconKey: "home", imageSrc: "/images/process-settle.jpeg", imageAlt: "Hand holding house keys" },
+  ] satisfies CmsItem[];
+  const items = (section.items.length ? section.items : defaults).map((item, index) => ({ ...defaults[index], ...item }));
+  return (
+    <RuntimeSectionShell section={section} document={document}>
+      <RuntimeHeading section={section} document={document} />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {items.map((item, index) => {
+          const Icon = homeIconMap[item.iconKey as keyof typeof homeIconMap] ?? HomeIcon;
+          return <article key={`${item.title}-${index}`} className="flex min-h-40 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+            <div className="flex min-w-0 flex-1 flex-col justify-center p-4">
+              <div className="mb-2 flex items-center gap-2"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-zinc-100"><Icon className="h-5 w-5 text-zinc-900" /></span><span className="text-xs font-bold text-zinc-900">{item.number ?? String(index + 1).padStart(2, "0")}</span></div>
+              <h3 className="text-sm font-bold leading-snug text-gray-900">{item.title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-gray-500">{item.body}</p>
+            </div>
+            {item.imageSrc && <div className="w-28 shrink-0 sm:w-32"><img src={item.imageSrc} alt={item.imageAlt ?? item.title} className="h-full w-full object-cover" loading="lazy" /></div>}
+          </article>;
+        })}
+      </div>
+    </RuntimeSectionShell>
+  );
+}
+
+function CmsHomeBnbHotels({ section, document }: { section: CmsSection; document: CmsDocument }) {
+  const { filteredProperties } = useHomeRuntime();
+  const settings = homeSettings(section);
+  const properties = filteredProperties.filter((property) => property.type === "bnb" || property.type === "hotel");
+  const actions = settings.actions ?? [];
+  const renderAction = (item: CmsAction) => {
+    const button = <Button variant={item.variant === "outline" ? "outline" : item.variant === "ghost" ? "ghost" : "default"} className="gap-2 text-primary">{item.label}<ArrowRight className="h-4 w-4" /></Button>;
+    return item.href.startsWith("/") ? <Link key={item.id} href={item.href}>{button}</Link> : <a key={item.id} href={item.href}>{button}</a>;
+  };
+  return (
+    <RuntimeSectionShell section={section} document={document}>
+      <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
+        <div className="flex items-start gap-2"><Bed className="mt-1 h-6 w-6 shrink-0 text-primary" /><RuntimeHeading section={section} document={document} /></div>
+        <div className="flex flex-wrap gap-2">{actions.filter((item) => item.placement === "header").map(renderAction)}</div>
+      </div>
+      {properties.length === 0 ? <p className="border border-dashed p-10 text-center text-sm opacity-60">{settings.emptyStateText ?? "B&B and hotel listings will appear here."}</p> : <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">{properties.slice(0, settings.limit ?? 12).map((property) => <PropertyCard key={property.id} property={property} />)}</div>}
+      <div className="mt-8 flex justify-center gap-4">{actions.filter((item) => item.placement === "footer").map(renderAction)}</div>
     </RuntimeSectionShell>
   );
 }
@@ -278,7 +487,9 @@ function ComparisonMarker({ status }: { status: CmsSectionChange }) {
 function SectionBlockContent({ section, document }: { section: CmsSection; document: CmsDocument }) {
   if (!section.visible) return null;
   if (section.id === "home-map-search") return <CmsHomeSearch section={section} document={document} />;
-  if (["home-featured", "home-bnb-hotels", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} />;
+  if (section.id === "home-process") return <CmsHomeProcess section={section} document={document} />;
+  if (section.id === "home-bnb-hotels") return <CmsHomeBnbHotels section={section} document={document} />;
+  if (["home-featured", "home-rentals", "home-sale"].includes(section.id)) return <CmsPropertyCollection section={section} document={document} />;
   if (section.id === "bnb-categories") return <CmsBnbDirectory section={section} document={document} />;
   if (section.id === "contact-form") return <CmsContactForm section={section} document={document} />;
   if (section.id === "pricing-plans") return <CmsPricingPlans section={section} document={document} />;
@@ -457,14 +668,18 @@ function CmsDocumentRenderer({
     description: document.metaDescription || "",
   }, includeChrome);
 
+  const content = (
+    <main>
+      {document.sections.filter((section) => section.visible).map((section) => (
+        <SectionBlock key={section.id} section={section} document={document} sectionStatus={sectionStatuses?.[section.id]} />
+      ))}
+    </main>
+  );
+
   return (
     <div className="min-h-screen" style={{ backgroundColor: document.backgroundColor, color: document.textColor }} data-testid={`cms-public-page-${slug}`}>
       {includeChrome && <Navbar />}
-      <main>
-        {document.sections.filter((section) => section.visible).map((section) => (
-          <SectionBlock key={section.id} section={section} document={document} sectionStatus={sectionStatuses?.[section.id]} />
-        ))}
-      </main>
+      {document.templateKey === "home" ? <HomeRuntimeProvider>{content}</HomeRuntimeProvider> : content}
       {includeChrome && <Footer />}
     </div>
   );

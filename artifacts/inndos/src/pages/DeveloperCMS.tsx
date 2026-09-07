@@ -53,6 +53,55 @@ function draftSection(type: CmsSection["type"]): CmsSection {
   };
 }
 
+function homeDraftSection(componentKey: "home-map-search" | "home-process" | "home-property-collection" | "home-bnb-hotels"): CmsSection {
+  const base = draftSection("content");
+  const suffix = crypto.randomUUID();
+  const presets: Record<typeof componentKey, Partial<CmsSection>> = {
+    "home-map-search": {
+      label: "Map & search",
+      title: "Where to?",
+      body: "Explore homes, rentals, B&Bs, hotels, land, and spaces around the places you want to live.",
+      settings: { componentKey, searchPlaceholder: "Where to?", resultCountLabel: "properties visible on the map", showLocateButton: true, mapHeight: 620 },
+    },
+    "home-process": {
+      label: "Our process",
+      title: "Everything starts with the right place.",
+      body: "From discovering a property to linking up with the right person, inndos makes finding your next place simpler.",
+      settings: { componentKey },
+      items: [
+        { title: "Discover", body: "Explore homes, rentals and stays in places you actually want to live.", number: "01", iconKey: "search", imageSrc: "/images/process-explore.jpeg", imageAlt: "Person searching for a home" },
+        { title: "Compare", body: "Compare features, prices and locations to choose the best fit.", number: "02", iconKey: "clipboard-list", imageSrc: "/images/process-evaluate.jpeg", imageAlt: "Bright modern living room interior" },
+        { title: "Link Up", body: "Talk directly with property owners and managers.", number: "03", iconKey: "link", imageSrc: "/images/process-connect.jpeg", imageAlt: "Couple shaking hands with property agent" },
+        { title: "Move In", body: "Complete the process and step into your new space with confidence.", number: "04", iconKey: "home", imageSrc: "/images/process-settle.jpeg", imageAlt: "Hand holding house keys" },
+      ],
+    },
+    "home-property-collection": {
+      label: "Live property collection",
+      title: "Latest listings",
+      body: "Approved live listings from inndos.",
+      settings: { componentKey, collectionType: "all", limit: 4, emptyStateText: "Listings will appear here when they are approved." },
+    },
+    "home-bnb-hotels": {
+      label: "B&B & Hotels",
+      title: "B&B & Hotels",
+      body: "Unique accommodations, offices, and meeting spaces.",
+      settings: {
+        componentKey,
+        collectionType: "bnb-hotels",
+        limit: 12,
+        emptyStateText: "B&B and hotel listings will appear here as they are approved.",
+        actions: [
+          { id: "view-bnbs", label: "View B&Bs", href: "/search?type=bnb", placement: "header", variant: "ghost" },
+          { id: "view-hotels", label: "View Hotels", href: "/search?type=hotel", placement: "header", variant: "ghost" },
+          { id: "explore-bnbs", label: "Explore B&Bs", href: "/search?type=bnb", placement: "footer", variant: "primary" },
+          { id: "explore-hotels", label: "Explore Hotels", href: "/search?type=hotel", placement: "footer", variant: "outline" },
+        ],
+      },
+    },
+  };
+  return { ...base, ...presets[componentKey], id: `${componentKey}-${suffix}` };
+}
+
 function DraftPreview({ document }: { document: CmsDocument }) {
   const visibleSections = document.sections.filter((section) => section.visible);
   return (
@@ -222,6 +271,10 @@ export default function DeveloperCMS() {
   const addSection = (type: CmsSection["type"]) => setDocument((current) => current ? {
     ...current,
     sections: [...current.sections, draftSection(type)],
+  } : current);
+  const addHomeSection = (componentKey: "home-map-search" | "home-process" | "home-property-collection" | "home-bnb-hotels") => setDocument((current) => current ? {
+    ...current,
+    sections: [...current.sections, homeDraftSection(componentKey)],
   } : current);
   const moveSection = (id: string, direction: -1 | 1) => setDocument((current) => {
     if (!current) return current;
@@ -404,7 +457,7 @@ export default function DeveloperCMS() {
                       </div>
                     </section>
                     <section>
-                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex gap-2"><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></div></div>
+                      <div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Page architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Sections</h3></div><div className="flex flex-wrap justify-end gap-2">{selectedSlug === "/" ? <><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-map-search")} data-testid="button-add-home-map-section"><Plus className="h-3.5 w-3.5" /> Map & search</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-process")} data-testid="button-add-home-process-section"><Plus className="h-3.5 w-3.5" /> Process</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-property-collection")} data-testid="button-add-home-collection-section"><Plus className="h-3.5 w-3.5" /> Listing collection</Button><Button type="button" variant="outline" size="sm" onClick={() => addHomeSection("home-bnb-hotels")} data-testid="button-add-home-bnb-section"><Plus className="h-3.5 w-3.5" /> B&B & Hotels</Button></> : <><Button type="button" variant="outline" size="sm" onClick={() => addSection("content")} data-testid="button-add-content-section"><Plus className="h-3.5 w-3.5" /> Section</Button><Button type="button" variant="outline" size="sm" onClick={() => addSection("feature")} data-testid="button-add-feature-section"><Plus className="h-3.5 w-3.5" /> Feature grid</Button></>}</div></div>
                       <div className="space-y-4">
                         {document.sections.length === 0 ? <div className="border border-dashed border-[#bcb5a9] px-6 py-12 text-center"><p className="font-bold">This page is empty.</p><p className="mt-2 text-sm text-[#81796e]">Start with a section and assemble the page from there.</p></div> : document.sections.map((section, index) => (
                           <div

@@ -5,8 +5,13 @@
  * INNDOS API specification
  * OpenAPI spec version: 0.2.0
  */
+import type { CmsItemIconKey } from "./cmsItemIconKey";
 
 export interface CmsItem {
   title: string;
   body: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  iconKey?: CmsItemIconKey;
+  number?: string;
 }

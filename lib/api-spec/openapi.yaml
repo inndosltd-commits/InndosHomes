@@ -1776,6 +1776,54 @@ components:
       properties:
         title: { type: string }
         body: { type: string }
+        imageSrc: { type: string }
+        imageAlt: { type: string }
+        iconKey:
+          type: string
+          enum: [search, clipboard-list, link, home, star, bed]
+        number: { type: string }
+
+    CmsAction:
+      type: object
+      additionalProperties: false
+      required: [id, label, href, placement, variant]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        href: { type: string }
+        placement:
+          type: string
+          enum: [header, footer]
+        variant:
+          type: string
+          enum: [ghost, primary, outline]
+
+    CmsSectionSettings:
+      type: object
+      additionalProperties: false
+      properties:
+        componentKey:
+          type: string
+          enum: [home-map-search, home-process, home-property-collection, home-bnb-hotels]
+        collectionType:
+          type: string
+          enum: [featured, all, rent, sale, bnb-hotels]
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 24
+        emptyStateText: { type: string }
+        searchPlaceholder: { type: string }
+        resultCountLabel: { type: string }
+        showLocateButton: { type: boolean }
+        mapHeight:
+          type: integer
+          minimum: 320
+          maximum: 900
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CmsAction"
 
     CmsSection:
       type: object
@@ -1795,6 +1843,11 @@ components:
         backgroundColor: { type: string }
         textColor: { type: string }
         accentColor: { type: string }
+        componentKey:
+          type: string
+          enum: [home-map-search, home-process, home-property-collection, home-bnb-hotels]
+        settings:
+          $ref: "#/components/schemas/CmsSectionSettings"
         items:
           type: array
           items:

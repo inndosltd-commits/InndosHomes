@@ -968,6 +968,11 @@ export const GetPublicCmsPageParams = zod.object({
     .describe("Page slug without the leading slash, or home for the homepage"),
 });
 
+export const getPublicCmsPageResponsePublishedSectionsItemSettingsLimitMax = 24;
+
+export const getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMin = 320;
+export const getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMax = 900;
+
 export const GetPublicCmsPageResponse = zod.object({
   slug: zod.string(),
   label: zod.string(),
@@ -994,10 +999,70 @@ export const GetPublicCmsPageResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(
+                getPublicCmsPageResponsePublishedSectionsItemSettingsLimitMax,
+              )
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(
+                getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMin,
+              )
+              .max(
+                getPublicCmsPageResponsePublishedSectionsItemSettingsMapHeightMax,
+              )
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1015,6 +1080,16 @@ export const GetCmsPreviewParams = zod.object({
     .string()
     .describe("Page slug without the leading slash, or home for the homepage"),
 });
+
+export const getCmsPreviewResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const getCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const GetCmsPreviewResponse = zod.object({
   slug: zod.string(),
@@ -1042,10 +1117,64 @@ export const GetCmsPreviewResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(getCmsPreviewResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin)
+              .max(getCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1084,10 +1213,77 @@ export const GetCmsPreviewResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  getCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  getCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1106,6 +1302,11 @@ export const CreateCmsPreviewParams = zod.object({
     .string()
     .describe("Page slug without the leading slash, or home for the homepage"),
 });
+
+export const createCmsPreviewBodyDraftSectionsItemSettingsLimitMax = 24;
+
+export const createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMin = 320;
+export const createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMax = 900;
 
 export const CreateCmsPreviewBody = zod.object({
   draft: zod.object({
@@ -1131,10 +1332,64 @@ export const CreateCmsPreviewBody = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(createCmsPreviewBodyDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMin)
+              .max(createCmsPreviewBodyDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1142,6 +1397,16 @@ export const CreateCmsPreviewBody = zod.object({
     ),
   }),
 });
+
+export const createCmsPreviewResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const createCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const CreateCmsPreviewResponse = zod.object({
   slug: zod.string(),
@@ -1169,10 +1434,68 @@ export const CreateCmsPreviewResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(createCmsPreviewResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(
+                createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMin,
+              )
+              .max(
+                createCmsPreviewResponseDraftSectionsItemSettingsMapHeightMax,
+              )
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1211,10 +1534,77 @@ export const CreateCmsPreviewResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  createCmsPreviewResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  createCmsPreviewResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1228,6 +1618,16 @@ export const CreateCmsPreviewResponse = zod.object({
 /**
  * @summary List editable website pages
  */
+export const listCmsPagesResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const listCmsPagesResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const listCmsPagesResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const listCmsPagesResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
+
 export const ListCmsPagesResponseItem = zod.object({
   slug: zod.string(),
   label: zod.string(),
@@ -1254,10 +1654,64 @@ export const ListCmsPagesResponseItem = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(listCmsPagesResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(listCmsPagesResponseDraftSectionsItemSettingsMapHeightMin)
+              .max(listCmsPagesResponseDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1296,10 +1750,77 @@ export const ListCmsPagesResponseItem = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  listCmsPagesResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  listCmsPagesResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1318,6 +1839,16 @@ export const ListCmsPagesResponse = zod.array(ListCmsPagesResponseItem);
 export const GetCmsPageParams = zod.object({
   slug: zod.coerce.string(),
 });
+
+export const getCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const getCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const getCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const getCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const GetCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -1345,10 +1876,64 @@ export const GetCmsPageResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(getCmsPageResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(getCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
+              .max(getCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1387,10 +1972,75 @@ export const GetCmsPageResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(getCmsPageResponsePublishedOneSectionsItemSettingsLimitMax)
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  getCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1408,6 +2058,11 @@ export const GetCmsPageResponse = zod.object({
 export const UpdateCmsPageParams = zod.object({
   slug: zod.coerce.string(),
 });
+
+export const updateCmsPageBodyDraftSectionsItemSettingsLimitMax = 24;
+
+export const updateCmsPageBodyDraftSectionsItemSettingsMapHeightMin = 320;
+export const updateCmsPageBodyDraftSectionsItemSettingsMapHeightMax = 900;
 
 export const UpdateCmsPageBody = zod.object({
   draft: zod.object({
@@ -1433,10 +2088,64 @@ export const UpdateCmsPageBody = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(updateCmsPageBodyDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(updateCmsPageBodyDraftSectionsItemSettingsMapHeightMin)
+              .max(updateCmsPageBodyDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1444,6 +2153,16 @@ export const UpdateCmsPageBody = zod.object({
     ),
   }),
 });
+
+export const updateCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const updateCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const updateCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const updateCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const UpdateCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -1471,10 +2190,64 @@ export const UpdateCmsPageResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(updateCmsPageResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(updateCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
+              .max(updateCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1513,10 +2286,77 @@ export const UpdateCmsPageResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  updateCmsPageResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  updateCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1534,6 +2374,16 @@ export const UpdateCmsPageResponse = zod.object({
 export const PublishCmsPageParams = zod.object({
   slug: zod.coerce.string(),
 });
+
+export const publishCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const publishCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const publishCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const publishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const PublishCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -1561,10 +2411,64 @@ export const PublishCmsPageResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(publishCmsPageResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(publishCmsPageResponseDraftSectionsItemSettingsMapHeightMin)
+              .max(publishCmsPageResponseDraftSectionsItemSettingsMapHeightMax)
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1603,10 +2507,77 @@ export const PublishCmsPageResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  publishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  publishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),
@@ -1624,6 +2595,16 @@ export const PublishCmsPageResponse = zod.object({
 export const UnpublishCmsPageParams = zod.object({
   slug: zod.coerce.string(),
 });
+
+export const unpublishCmsPageResponseDraftSectionsItemSettingsLimitMax = 24;
+
+export const unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMin = 320;
+export const unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMax = 900;
+
+export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax = 24;
+
+export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin = 320;
+export const unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax = 900;
 
 export const UnpublishCmsPageResponse = zod.object({
   slug: zod.string(),
@@ -1651,10 +2632,68 @@ export const UnpublishCmsPageResponse = zod.object({
         backgroundColor: zod.string(),
         textColor: zod.string(),
         accentColor: zod.string(),
+        componentKey: zod
+          .enum([
+            "home-map-search",
+            "home-process",
+            "home-property-collection",
+            "home-bnb-hotels",
+          ])
+          .optional(),
+        settings: zod
+          .object({
+            componentKey: zod
+              .enum([
+                "home-map-search",
+                "home-process",
+                "home-property-collection",
+                "home-bnb-hotels",
+              ])
+              .optional(),
+            collectionType: zod
+              .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+              .optional(),
+            limit: zod
+              .number()
+              .min(1)
+              .max(unpublishCmsPageResponseDraftSectionsItemSettingsLimitMax)
+              .optional(),
+            emptyStateText: zod.string().optional(),
+            searchPlaceholder: zod.string().optional(),
+            resultCountLabel: zod.string().optional(),
+            showLocateButton: zod.boolean().optional(),
+            mapHeight: zod
+              .number()
+              .min(
+                unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMin,
+              )
+              .max(
+                unpublishCmsPageResponseDraftSectionsItemSettingsMapHeightMax,
+              )
+              .optional(),
+            actions: zod
+              .array(
+                zod.object({
+                  id: zod.string(),
+                  label: zod.string(),
+                  href: zod.string(),
+                  placement: zod.enum(["header", "footer"]),
+                  variant: zod.enum(["ghost", "primary", "outline"]),
+                }),
+              )
+              .optional(),
+          })
+          .optional(),
         items: zod.array(
           zod.object({
             title: zod.string(),
             body: zod.string(),
+            imageSrc: zod.string().optional(),
+            imageAlt: zod.string().optional(),
+            iconKey: zod
+              .enum(["search", "clipboard-list", "link", "home", "star", "bed"])
+              .optional(),
+            number: zod.string().optional(),
           }),
         ),
         visible: zod.boolean(),
@@ -1693,10 +2732,77 @@ export const UnpublishCmsPageResponse = zod.object({
           backgroundColor: zod.string(),
           textColor: zod.string(),
           accentColor: zod.string(),
+          componentKey: zod
+            .enum([
+              "home-map-search",
+              "home-process",
+              "home-property-collection",
+              "home-bnb-hotels",
+            ])
+            .optional(),
+          settings: zod
+            .object({
+              componentKey: zod
+                .enum([
+                  "home-map-search",
+                  "home-process",
+                  "home-property-collection",
+                  "home-bnb-hotels",
+                ])
+                .optional(),
+              collectionType: zod
+                .enum(["featured", "all", "rent", "sale", "bnb-hotels"])
+                .optional(),
+              limit: zod
+                .number()
+                .min(1)
+                .max(
+                  unpublishCmsPageResponsePublishedOneSectionsItemSettingsLimitMax,
+                )
+                .optional(),
+              emptyStateText: zod.string().optional(),
+              searchPlaceholder: zod.string().optional(),
+              resultCountLabel: zod.string().optional(),
+              showLocateButton: zod.boolean().optional(),
+              mapHeight: zod
+                .number()
+                .min(
+                  unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMin,
+                )
+                .max(
+                  unpublishCmsPageResponsePublishedOneSectionsItemSettingsMapHeightMax,
+                )
+                .optional(),
+              actions: zod
+                .array(
+                  zod.object({
+                    id: zod.string(),
+                    label: zod.string(),
+                    href: zod.string(),
+                    placement: zod.enum(["header", "footer"]),
+                    variant: zod.enum(["ghost", "primary", "outline"]),
+                  }),
+                )
+                .optional(),
+            })
+            .optional(),
           items: zod.array(
             zod.object({
               title: zod.string(),
               body: zod.string(),
+              imageSrc: zod.string().optional(),
+              imageAlt: zod.string().optional(),
+              iconKey: zod
+                .enum([
+                  "search",
+                  "clipboard-list",
+                  "link",
+                  "home",
+                  "star",
+                  "bed",
+                ])
+                .optional(),
+              number: zod.string().optional(),
             }),
           ),
           visible: zod.boolean(),

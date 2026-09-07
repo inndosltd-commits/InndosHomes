@@ -465,9 +465,91 @@ export interface SubscriptionPayment {
   updatedAt?: string;
 }
 
+export type CmsItemIconKey =
+  (typeof CmsItemIconKey)[keyof typeof CmsItemIconKey];
+
+export const CmsItemIconKey = {
+  search: "search",
+  "clipboard-list": "clipboard-list",
+  link: "link",
+  home: "home",
+  star: "star",
+  bed: "bed",
+} as const;
+
 export interface CmsItem {
   title: string;
   body: string;
+  imageSrc?: string;
+  imageAlt?: string;
+  iconKey?: CmsItemIconKey;
+  number?: string;
+}
+
+export type CmsActionPlacement =
+  (typeof CmsActionPlacement)[keyof typeof CmsActionPlacement];
+
+export const CmsActionPlacement = {
+  header: "header",
+  footer: "footer",
+} as const;
+
+export type CmsActionVariant =
+  (typeof CmsActionVariant)[keyof typeof CmsActionVariant];
+
+export const CmsActionVariant = {
+  ghost: "ghost",
+  primary: "primary",
+  outline: "outline",
+} as const;
+
+export interface CmsAction {
+  id: string;
+  label: string;
+  href: string;
+  placement: CmsActionPlacement;
+  variant: CmsActionVariant;
+}
+
+export type CmsSectionSettingsComponentKey =
+  (typeof CmsSectionSettingsComponentKey)[keyof typeof CmsSectionSettingsComponentKey];
+
+export const CmsSectionSettingsComponentKey = {
+  "home-map-search": "home-map-search",
+  "home-process": "home-process",
+  "home-property-collection": "home-property-collection",
+  "home-bnb-hotels": "home-bnb-hotels",
+} as const;
+
+export type CmsSectionSettingsCollectionType =
+  (typeof CmsSectionSettingsCollectionType)[keyof typeof CmsSectionSettingsCollectionType];
+
+export const CmsSectionSettingsCollectionType = {
+  featured: "featured",
+  all: "all",
+  rent: "rent",
+  sale: "sale",
+  "bnb-hotels": "bnb-hotels",
+} as const;
+
+export interface CmsSectionSettings {
+  componentKey?: CmsSectionSettingsComponentKey;
+  collectionType?: CmsSectionSettingsCollectionType;
+  /**
+   * @minimum 1
+   * @maximum 24
+   */
+  limit?: number;
+  emptyStateText?: string;
+  searchPlaceholder?: string;
+  resultCountLabel?: string;
+  showLocateButton?: boolean;
+  /**
+   * @minimum 320
+   * @maximum 900
+   */
+  mapHeight?: number;
+  actions?: CmsAction[];
 }
 
 export type CmsSectionType =
@@ -478,6 +560,16 @@ export const CmsSectionType = {
   content: "content",
   feature: "feature",
   cta: "cta",
+} as const;
+
+export type CmsSectionComponentKey =
+  (typeof CmsSectionComponentKey)[keyof typeof CmsSectionComponentKey];
+
+export const CmsSectionComponentKey = {
+  "home-map-search": "home-map-search",
+  "home-process": "home-process",
+  "home-property-collection": "home-property-collection",
+  "home-bnb-hotels": "home-bnb-hotels",
 } as const;
 
 export interface CmsSection {
@@ -492,6 +584,8 @@ export interface CmsSection {
   backgroundColor: string;
   textColor: string;
   accentColor: string;
+  componentKey?: CmsSectionComponentKey;
+  settings?: CmsSectionSettings;
   items: CmsItem[];
   visible: boolean;
 }
@@ -550,6 +644,19 @@ export interface UpdateCmsPageInput {
 
 export interface CmsPreviewInput {
   draft: CmsDocument;
+}
+
+export type CmsPreviewRequiredErrorCode =
+  (typeof CmsPreviewRequiredErrorCode)[keyof typeof CmsPreviewRequiredErrorCode];
+
+export const CmsPreviewRequiredErrorCode = {
+  CMS_PREVIEW_REQUIRED: "CMS_PREVIEW_REQUIRED",
+} as const;
+
+export interface CmsPreviewRequiredError {
+  error: string;
+  code: CmsPreviewRequiredErrorCode;
+  message: string;
 }
 
 export type GetDirectionsParams = {

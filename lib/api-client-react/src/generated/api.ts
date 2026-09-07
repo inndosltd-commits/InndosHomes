@@ -24,6 +24,7 @@ import type {
   CmsPage,
   CmsPreviewInput,
   CmsPreviewPage,
+  CmsPreviewRequiredError,
   CmsPublicPage,
   CreateBookingInput,
   CreatePropertyInput,
@@ -3757,7 +3758,7 @@ export const publishCmsPage = async (
 };
 
 export const getPublishCmsPageMutationOptions = <
-  TError = ErrorType<void>,
+  TError = ErrorType<void | CmsPreviewRequiredError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<
@@ -3798,13 +3799,14 @@ export type PublishCmsPageMutationResult = NonNullable<
   Awaited<ReturnType<typeof publishCmsPage>>
 >;
 
-export type PublishCmsPageMutationError = ErrorType<void>;
+export type PublishCmsPageMutationError =
+  ErrorType<void | CmsPreviewRequiredError>;
 
 /**
  * @summary Publish a website page draft
  */
 export const usePublishCmsPage = <
-  TError = ErrorType<void>,
+  TError = ErrorType<void | CmsPreviewRequiredError>,
   TContext = unknown,
 >(options?: {
   mutation?: UseMutationOptions<

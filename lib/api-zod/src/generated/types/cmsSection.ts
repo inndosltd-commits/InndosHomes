@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.2.0
  */
 import type { CmsItem } from "./cmsItem";
+import type { CmsSectionComponentKey } from "./cmsSectionComponentKey";
+import type { CmsSectionSettings } from "./cmsSectionSettings";
 import type { CmsSectionType } from "./cmsSectionType";
 
 export interface CmsSection {
@@ -20,6 +22,8 @@ export interface CmsSection {
   backgroundColor: string;
   textColor: string;
   accentColor: string;
+  componentKey?: CmsSectionComponentKey;
+  settings?: CmsSectionSettings;
   items: CmsItem[];
   visible: boolean;
 }
