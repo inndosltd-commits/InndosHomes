@@ -360,6 +360,14 @@ function SectionBlock({ section, document, sectionStatus }: { section: CmsSectio
   return <div className="relative" data-testid={`cms-comparison-section-${section.id}`}><ComparisonMarker status={sectionStatus} />{content}</div>;
 }
 
+const socialMetadata = [
+  { selector: 'meta[name="description"]', attribute: "content" },
+  { selector: 'meta[property="og:title"]', attribute: "content" },
+  { selector: 'meta[property="og:description"]', attribute: "content" },
+  { selector: 'meta[name="twitter:title"]', attribute: "content" },
+  { selector: 'meta[name="twitter:description"]', attribute: "content" },
+] as const;
+
 function CmsDocumentRenderer({
   slug,
   label,
@@ -375,11 +383,41 @@ function CmsDocumentRenderer({
 }) {
   useEffect(() => {
     if (!includeChrome) return;
+
+    const previousTitle = window.document.title;
+    const previousMetadata = socialMetadata.map(({ selector }) => {
+      const element = window.document.querySelector<HTMLMetaElement>(selector);
+      return {
+        selector,
+        element,
+        content: element?.getAttribute("content"),
+      };
+    });
+
     window.document.title = document.pageTitle || label;
-    const description = window.document.querySelector('meta[name="description"]');
-    if (description) {
-      description.setAttribute("content", document.metaDescription || "");
-    }
+    const metadataValues = {
+      'meta[name="description"]': document.metaDescription || "",
+      'meta[property="og:title"]': document.pageTitle || label,
+      'meta[property="og:description"]': document.metaDescription || "",
+      'meta[name="twitter:title"]': document.pageTitle || label,
+      'meta[name="twitter:description"]': document.metaDescription || "",
+    };
+    socialMetadata.forEach(({ selector }) => {
+      const element = window.document.querySelector<HTMLMetaElement>(selector);
+      if (element) element.setAttribute("content", metadataValues[selector]);
+    });
+
+    return () => {
+      window.document.title = previousTitle;
+      previousMetadata.forEach(({ element, content }) => {
+        if (!element) return;
+        if (content === null || content === undefined) {
+          element.removeAttribute("content");
+        } else {
+          element.setAttribute("content", content);
+        }
+      });
+    };
   }, [document, includeChrome, label]);
 
   return (

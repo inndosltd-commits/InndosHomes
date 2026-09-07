@@ -65,6 +65,11 @@ type PublicCmsRoute = {
   legacyHeading: string;
 };
 
+const legacyMetadata = {
+  title: "inndos | Buy, Rent & Book Property in Kenya – Nairobi, Mombasa, Kisumu",
+  description: "Kenya's unified property marketplace. Buy houses, rent apartments, book hotels, B&B & hostels across Nairobi, Mombasa, Kisumu & Nakuru. Real estate listings for owners, agents, tenants & guests.",
+};
+
 const publicCmsRoutes: PublicCmsRoute[] = [
   { path: "/", apiSlug: "home", pageSlug: "/", metaDescription: "Home CMS metadata for property discovery.", legacyHeading: "Featured listings" },
   { path: "/about", apiSlug: "about", pageSlug: "/about", metaDescription: "About CMS metadata for the INNDOS team.", legacyHeading: "About inndos" },
@@ -497,6 +502,10 @@ test.describe("Public CMS route matrix", () => {
       await expect(page.getByRole("heading", { name: publishedTitle })).toBeVisible();
       await expect(page).toHaveTitle(publishedTitle);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", route.metaDescription);
+      await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", publishedTitle);
+      await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", route.metaDescription);
+      await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", publishedTitle);
+      await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute("content", route.metaDescription);
       await expect(page.getByRole("heading", { name: route.legacyHeading })).toHaveCount(0);
     }
   });
@@ -518,6 +527,11 @@ test.describe("Public CMS route matrix", () => {
       "content",
       "Kenya's #1 unified property marketplace. Find houses for sale in Nairobi, apartments for rent in Kenya, luxury & cheap hotels, B&B, hostels, land for sale and real estate listings across Nairobi, Mombasa, Kisumu & Nakuru.",
     );
+    await expect(page).toHaveTitle("inndos | Property Platform - B&B, Rent, Hostels, Hotels & Buy");
+    await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", legacyMetadata.title);
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", legacyMetadata.description);
+    await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", "inndos | Kenya Property – Buy, Rent, Hotels & B&B");
+    await expect(page.locator('meta[name="twitter:description"]')).toHaveAttribute("content", "Find houses for sale, apartments for rent, hotels & B&B across Kenya. The smart property platform for Nairobi, Mombasa, Kisumu & beyond.");
 
     for (const route of publicCmsRoutes.filter((candidate) => candidate.apiSlug !== unpublishedRoute.apiSlug)) {
       const publishedTitle = `Published ${route.apiSlug} CMS page`;
