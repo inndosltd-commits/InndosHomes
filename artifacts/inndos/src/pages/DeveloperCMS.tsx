@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ExternalLink, Eye, FileText, GitCompare, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
+import { ExternalLink, Eye, FileText, GitCompare, GripVertical, Loader2, LogOut, Monitor, Plus, Save, Send, Smartphone, Undo2 } from "lucide-react";
 import type { CmsDocument, CmsPage, CmsSection } from "@workspace/api-client-react";
 import {
   getGetCmsPageQueryKey,
@@ -33,6 +33,46 @@ function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
   if (typeof error === "object" && error && "error" in error) return String(error.error);
   return "Something went wrong. Please try again.";
+}
+
+type CmsResizeTarget = "sidebar" | "preview";
+
+function CmsResizeHandle({
+  target,
+  value,
+  min,
+  max,
+  onStart,
+  onKeyDown,
+}: {
+  target: CmsResizeTarget;
+  value: number;
+  min: number;
+  max: number;
+  onStart: (event: React.PointerEvent<HTMLDivElement>, target: CmsResizeTarget) => void;
+  onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>, target: CmsResizeTarget) => void;
+}) {
+  return (
+    <div
+      role="separator"
+      tabIndex={0}
+      aria-orientation="vertical"
+      aria-valuemin={min}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      aria-label={`Resize ${target === "sidebar" ? "page list" : "live composition"} panel`}
+      onPointerDown={(event) => onStart(event, target)}
+      onKeyDown={(event) => onKeyDown(event, target)}
+      className="group absolute inset-y-0 right-0 z-20 hidden w-3 translate-x-1/2 cursor-col-resize items-center justify-center outline-none lg:flex"
+      data-testid={`cms-resize-handle-${target}`}
+    >
+      <span className="flex h-full w-px items-center justify-center bg-[#c8c1b5] transition-colors group-hover:bg-[#1b1b1b] group-focus-visible:bg-[#1b1b1b]">
+        <span className="flex h-8 w-4 items-center justify-center border border-[#bcb5a9] bg-[#f8f7f2] text-[#81796e] shadow-sm transition-colors group-hover:text-[#1b1b1b] group-focus-visible:text-[#1b1b1b]">
+          <GripVertical className="h-3.5 w-3.5" />
+        </span>
+      </span>
+    </div>
+  );
 }
 
 function draftSection(type: CmsSection["type"]): CmsSection {
@@ -219,6 +259,9 @@ export default function DeveloperCMS() {
   const [confirmedDraftFingerprint, setConfirmedDraftFingerprint] = useState<string | null>(null);
   const [draggingSectionId, setDraggingSectionId] = useState<string | null>(null);
   const [dropTargetSectionId, setDropTargetSectionId] = useState<string | null>(null);
+  const [sidebarWidth, setSidebarWidth] = useState(288);
+  const [previewWidth, setPreviewWidth] = useState(360);
+  const [activeResize, setActiveResize] = useState<{ target: CmsResizeTarget; startX: number; startValue: number } | null>(null);
   const initializedForSlug = useRef<string | null>(null);
   const apiSlug = selectedSlug === "/" ? "home" : selectedSlug.replace(/^\/+/, "");
   const pagesQuery = useListCmsPages({ query: { queryKey: getListCmsPagesQueryKey(), enabled: !!user && user.role === "developer", retry: false } });
@@ -411,6 +454,44 @@ export default function DeveloperCMS() {
     }
   };
   const isSaving = saveMutation.isPending || previewMutation.isPending || publishMutation.isPending || restoreMutation.isPending || unpublishMutation.isPending;
+  const clampResize = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  const startResize = (event: React.PointerEvent<HTMLDivElement>, target: CmsResizeTarget) => {
+    event.preventDefault();
+    setActiveResize({
+      target,
+      startX: event.clientX,
+      startValue: target === "sidebar" ? sidebarWidth : previewWidth,
+    });
+  };
+  const updateResizeWithKeyboard = (event: React.KeyboardEvent<HTMLDivElement>, target: CmsResizeTarget) => {
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    if (target === "sidebar") setSidebarWidth((current) => clampResize(current + direction * 16, 220, 440));
+    else setPreviewWidth((current) => clampResize(current - direction * 16, 300, 680));
+  };
+
+  useEffect(() => {
+    if (!activeResize) return;
+    const handlePointerMove = (event: PointerEvent) => {
+      const delta = event.clientX - activeResize.startX;
+      if (activeResize.target === "sidebar") setSidebarWidth(clampResize(activeResize.startValue + delta, 220, 440));
+      else setPreviewWidth(clampResize(activeResize.startValue - delta, 300, 680));
+    };
+    const stopResize = () => setActiveResize(null);
+    document.addEventListener("pointermove", handlePointerMove);
+    document.addEventListener("pointerup", stopResize);
+    document.addEventListener("pointercancel", stopResize);
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+    return () => {
+      document.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("pointerup", stopResize);
+      document.removeEventListener("pointercancel", stopResize);
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    };
+  }, [activeResize]);
 
   return (
     <div className="min-h-[100dvh] bg-[#f1efe9] text-[#1b1b1b]">
@@ -427,7 +508,8 @@ export default function DeveloperCMS() {
         </div>
       </header>
       <div className="flex min-h-[calc(100dvh-4rem)] flex-col lg:flex-row">
-        <aside className="w-full shrink-0 border-b border-[#d7d2c7] bg-[#e9e6de] lg:w-72 lg:border-b-0 lg:border-r">
+        <aside className="relative w-full shrink-0 border-b border-[#d7d2c7] bg-[#e9e6de] lg:w-[var(--cms-sidebar-width)] lg:border-b-0 lg:border-r" style={{ "--cms-sidebar-width": `${sidebarWidth}px` } as React.CSSProperties}>
+          <CmsResizeHandle target="sidebar" value={sidebarWidth} min={220} max={440} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
           <div className="p-5 md:p-6">
             <p className="font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Editable surfaces</p>
             <h1 className="mt-2 text-xl font-black tracking-[-0.04em]">Front pages</h1>
@@ -465,7 +547,7 @@ export default function DeveloperCMS() {
                 </div>
                 {feedback && <div className={`mb-6 border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#a9c4af] bg-[#e8f0e8] text-[#315a3d]" : "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]"}`} role="status" data-testid="status-cms-feedback">{feedback.message}</div>}
                 {showComparison && savedDraft && <CmsComparison slug={apiSlug} label={selectedPage?.label ?? selectedSlug} draft={savedDraft} published={selectedPage?.published ?? null} updatedAt={selectedPage?.updatedAt ?? null} />}
-                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">
+                <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_12px_var(--cms-preview-width)] xl:gap-0" style={{ "--cms-preview-width": `${previewWidth}px` } as React.CSSProperties}>
                   <div className="space-y-6">
                     <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6">
                       <div className="mb-5 flex items-center gap-3"><FileText className="h-4 w-4 text-[#81796e]" /><div><h3 className="font-bold">Page foundation</h3><p className="text-xs text-[#81796e]">Search metadata and the base color system.</p></div></div>
@@ -514,6 +596,7 @@ export default function DeveloperCMS() {
                       </div>
                     </section>
                   </div>
+                  <CmsResizeHandle target="preview" value={previewWidth} min={300} max={680} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
                   <aside className="xl:sticky xl:top-24 xl:self-start">
                     <div className="mb-3 flex items-center justify-between"><p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-mono text-[10px] uppercase tracking-[0.14em] ${selectedPage?.published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{selectedPage?.published ? "Published" : "Draft only"}</span></div>
                      <div className="max-h-[720px] overflow-y-auto border border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)]" data-testid="cms-live-composition-preview">
