@@ -179,7 +179,7 @@ export function Navbar() {
               >
                 <BrandWordmark />
               </div>
-              <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+              <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
                 <div className="h-px bg-gray-100 my-2" />
                 
                 <div className="flex items-center justify-between mb-2">
@@ -225,19 +225,19 @@ export function Navbar() {
                     ))}
                   </div>
                 ))}
-                {header.showListProperty && user ? (
-                  <>
-                    <Link href="#" onClick={(e) => { e.preventDefault(); handleListPropertyClick(); }}>
+                {header.showListProperty && user && (
+                  <Link href="#" onClick={(e) => { e.preventDefault(); handleListPropertyClick(); }}>
                       <Button variant="ghost" className="w-full justify-start gap-2 px-0 hover:bg-transparent text-lg h-auto py-2" style={{ color: header.accentColor }}>
                         <PlusCircle className="h-5 w-5" />
                         {header.listPropertyLabel}
                       </Button>
-                    </Link>
-                    {header.showAuthActions && <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2" onClick={() => logout()}>
-                      <LogOut className="h-5 w-5" />
-                      {t('nav.signout')}
-                    </Button>}
-                  </>
+                  </Link>
+                )}
+                {header.showAuthActions && user ? (
+                  <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2" onClick={() => logout()}>
+                    <LogOut className="h-5 w-5" />
+                    {t('nav.signout')}
+                  </Button>
                 ) : header.showAuthActions ? (
                   <>
                     <Link href="/login">
