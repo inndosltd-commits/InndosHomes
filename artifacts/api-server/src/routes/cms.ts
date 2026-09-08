@@ -98,6 +98,23 @@ type CmsGlobalFooterColumn = {
   links: CmsGlobalFooterLink[];
 };
 
+type CmsGlobalLayoutSectionType =
+  | "announcement"
+  | "brand"
+  | "navigation"
+  | "actions"
+  | "columns"
+  | "contact"
+  | "social"
+  | "copyright";
+
+type CmsGlobalLayoutSection = {
+  id: string;
+  type: CmsGlobalLayoutSectionType;
+  label: string;
+  visible: boolean;
+};
+
 export type CmsGlobalDocument = {
   contentVersion: number;
   header: {
@@ -106,6 +123,7 @@ export type CmsGlobalDocument = {
     mutedTextColor: string;
     accentColor: string;
     borderColor: string;
+    layoutSections: CmsGlobalLayoutSection[];
     navItems: CmsGlobalNavItem[];
     listPropertyLabel: string;
     listPropertyHref: string;
@@ -117,6 +135,7 @@ export type CmsGlobalDocument = {
     textColor: string;
     mutedTextColor: string;
     accentColor: string;
+    layoutSections: CmsGlobalLayoutSection[];
     brandDescription: string;
     contactText: string;
     columns: CmsGlobalFooterColumn[];
@@ -214,6 +233,13 @@ const cmsGlobalFooterLinkSchema = z.object({
   visible: z.boolean(),
 }).strict();
 
+const cmsGlobalLayoutSectionSchema = z.object({
+  id: z.string(),
+  type: z.enum(["announcement", "brand", "navigation", "actions", "columns", "contact", "social", "copyright"]),
+  label: z.string(),
+  visible: z.boolean(),
+}).strict();
+
 const cmsGlobalDocumentSchema = z.object({
   contentVersion: z.number().int(),
   header: z.object({
@@ -222,6 +248,11 @@ const cmsGlobalDocumentSchema = z.object({
     mutedTextColor: z.string(),
     accentColor: z.string(),
     borderColor: z.string(),
+    layoutSections: z.array(cmsGlobalLayoutSectionSchema).default([
+      { id: "header-brand", type: "brand", label: "Brand", visible: true },
+      { id: "header-navigation", type: "navigation", label: "Navigation", visible: true },
+      { id: "header-actions", type: "actions", label: "Actions", visible: true },
+    ]),
     navItems: z.array(cmsGlobalNavItemSchema),
     listPropertyLabel: z.string(),
     listPropertyHref: z.string(),
@@ -233,6 +264,13 @@ const cmsGlobalDocumentSchema = z.object({
     textColor: z.string(),
     mutedTextColor: z.string(),
     accentColor: z.string(),
+    layoutSections: z.array(cmsGlobalLayoutSectionSchema).default([
+      { id: "footer-brand", type: "brand", label: "Brand", visible: true },
+      { id: "footer-columns", type: "columns", label: "Link columns", visible: true },
+      { id: "footer-contact", type: "contact", label: "Contact", visible: true },
+      { id: "footer-social", type: "social", label: "Social links", visible: true },
+      { id: "footer-copyright", type: "copyright", label: "Copyright", visible: true },
+    ]),
     brandDescription: z.string(),
     contactText: z.string(),
     columns: z.array(z.object({
@@ -270,6 +308,11 @@ const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
     mutedTextColor: "#6b7280",
     accentColor: "#111111",
     borderColor: "#e5e7eb",
+    layoutSections: [
+      { id: "header-brand", type: "brand", label: "Brand", visible: true },
+      { id: "header-navigation", type: "navigation", label: "Navigation", visible: true },
+      { id: "header-actions", type: "actions", label: "Actions", visible: true },
+    ],
     navItems: [
       globalNav("bnb", "B&B", "/bnb"),
       globalNav("rent", "Rent", "/search?type=rent", [
@@ -302,6 +345,13 @@ const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
     textColor: "#ffffff",
     mutedTextColor: "#d1d5db",
     accentColor: "#ffffff",
+    layoutSections: [
+      { id: "footer-brand", type: "brand", label: "Brand", visible: true },
+      { id: "footer-columns", type: "columns", label: "Link columns", visible: true },
+      { id: "footer-contact", type: "contact", label: "Contact", visible: true },
+      { id: "footer-social", type: "social", label: "Social links", visible: true },
+      { id: "footer-copyright", type: "copyright", label: "Copyright", visible: true },
+    ],
     brandDescription: "A unified platform connecting Owners, Landlords, Rental Agencies & Property Sellers with Tenants & Buyers.",
     contactText: "Nairobi, Kenya\nsupport@inndos.com\n+254 143 361799",
     columns: [

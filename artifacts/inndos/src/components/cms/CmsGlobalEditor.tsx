@@ -5,11 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandWordmark } from "@/components/layout/BrandWordmark";
 import {
-  cloneCmsGlobalDocument,
-  DEFAULT_CMS_GLOBAL_DOCUMENT,
+  normalizeCmsGlobalDocument,
   type CmsGlobalDocument,
   type CmsGlobalFooterColumn,
   type CmsGlobalFooterLink,
+  type CmsGlobalLayoutSection,
+  type CmsGlobalLayoutSectionType,
   type CmsGlobalNavChild,
   type CmsGlobalNavItem,
 } from "@/lib/cms-global";
@@ -51,35 +52,99 @@ function ColorField({ label, value, onChange }: { label: string; value: string; 
   );
 }
 
-function GlobalPreview({ document, surface }: { document: CmsGlobalDocument; surface: GlobalSurface }) {
+const HEADER_SECTION_TYPES: CmsGlobalLayoutSectionType[] = ["announcement", "brand", "navigation", "actions"];
+const FOOTER_SECTION_TYPES: CmsGlobalLayoutSectionType[] = ["brand", "columns", "contact", "social", "copyright"];
+
+function GlobalLayoutSectionEditor({
+  section,
+  onChange,
+  onDelete,
+  onDragStart,
+  onDrop,
+}: {
+  section: CmsGlobalLayoutSection;
+  onChange: (section: CmsGlobalLayoutSection) => void;
+  onDelete: () => void;
+  onDragStart: () => void;
+  onDrop: () => void;
+}) {
   return (
-    <div className="overflow-hidden rounded border border-[#d7d2c7] bg-white shadow-sm">
-      {surface === "header" ? (
-        <div style={{ backgroundColor: document.header.backgroundColor, color: document.header.textColor, borderColor: document.header.borderColor }} className="border-b p-4">
-          <div className="flex items-center justify-between gap-4">
-            <BrandWordmark className="h-7" />
-            <div className="hidden flex-wrap justify-end gap-3 sm:flex">
-              {document.header.navItems.filter((item) => item.visible).map((item) => (
-                <div key={item.id} className="relative text-xs font-semibold" style={{ color: document.header.mutedTextColor }}>
-                  {item.label}{item.children.some((child) => child.visible) ? " ▾" : ""}
-                </div>
-              ))}
-            </div>
-            {document.header.showListProperty && <span className="rounded-full border px-3 py-1 text-[10px]" style={{ borderColor: document.header.accentColor, color: document.header.accentColor }}>{document.header.listPropertyLabel}</span>}
-          </div>
-          <p className="mt-4 text-[10px] uppercase tracking-[0.18em]" style={{ color: document.header.accentColor }}>Header live composition</p>
-        </div>
-      ) : (
-        <div style={{ backgroundColor: document.footer.backgroundColor, color: document.footer.textColor }} className="p-5">
-          <div className="grid gap-5 sm:grid-cols-3">
-            <div><BrandWordmark className="h-7" /><p className="mt-2 whitespace-pre-line text-xs" style={{ color: document.footer.mutedTextColor }}>{document.footer.brandDescription}</p></div>
-            {document.footer.columns.filter((column) => column.visible).slice(0, 2).map((column) => (
-              <div key={column.id}><strong className="text-xs">{column.title}</strong><div className="mt-2 space-y-1">{column.links.filter((link) => link.visible).slice(0, 4).map((link) => <p key={link.id} className="text-xs" style={{ color: document.footer.mutedTextColor }}>{link.label}</p>)}</div></div>
-            ))}
-          </div>
-          <p className="mt-5 border-t pt-3 text-[10px]" style={{ borderColor: `${document.footer.textColor}1a`, color: document.footer.mutedTextColor }}>{document.footer.copyrightText}</p>
-        </div>
-      )}
+    <div
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={onDrop}
+      className="grid gap-3 border border-[#d7d2c7] bg-[#f8f7f2] p-3 sm:grid-cols-[auto_1fr_auto]"
+    >
+      <GripVertical className="mt-2 h-4 w-4 cursor-grab text-[#938b7f]" />
+      <div className="grid gap-2 sm:grid-cols-[150px_1fr]">
+        <p className="pt-2 text-[10px] font-bold uppercase tracking-[0.14em] text-[#81796e]">{section.type}</p>
+        <Input value={section.label} onChange={(event) => onChange({ ...section, label: event.target.value })} className={panelInput} placeholder="Section label" aria-label={`${section.type} section label`} />
+      </div>
+      <div className="flex items-center gap-2">
+        <label className="flex items-center gap-1 text-[10px] text-[#71695f]"><input type="checkbox" checked={section.visible} onChange={(event) => onChange({ ...section, visible: event.target.checked })} /> Show</label>
+        <Button type="button" variant="ghost" size="icon" onClick={onDelete} className="h-8 w-8 text-[#8b3028]" aria-label={`Delete ${section.type} section`}><Trash2 className="h-3.5 w-3.5" /></Button>
+      </div>
+    </div>
+  );
+}
+
+function PreviewLayoutSection({
+  section,
+  surface,
+  document,
+  onDragStart,
+  onDrop,
+}: {
+  section: CmsGlobalLayoutSection;
+  surface: GlobalSurface;
+  document: CmsGlobalDocument;
+  onDragStart: () => void;
+  onDrop: () => void;
+}) {
+  if (!section.visible) return null;
+  const isHeader = surface === "header";
+  return (
+    <div
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={onDrop}
+      className="group relative border border-dashed border-transparent p-2 transition-colors hover:border-[#bcb5a9]"
+      data-testid={`global-preview-section-${section.id}`}
+    >
+      <span className="pointer-events-none absolute right-2 top-1 hidden bg-[#1b1b1b] px-2 py-0.5 text-[9px] uppercase tracking-[0.12em] text-white group-hover:block">{section.label}</span>
+      {isHeader && section.type === "announcement" && <div className="px-3 py-2 text-center text-[10px] font-semibold uppercase tracking-[0.14em]" style={{ backgroundColor: document.header.accentColor, color: document.header.backgroundColor }}>{section.label}</div>}
+      {isHeader && section.type === "brand" && <div className="flex items-center justify-between gap-4"><BrandWordmark className="h-7" /><span className="text-[10px] text-[#81796e]">Brand row</span></div>}
+      {isHeader && section.type === "navigation" && <div className="flex flex-wrap items-center justify-end gap-3 text-xs font-semibold" style={{ color: document.header.mutedTextColor }}>{document.header.navItems.filter((item) => item.visible).map((item) => <span key={item.id}>{item.label}{item.children.some((child) => child.visible) ? " ▾" : ""}</span>)}</div>}
+      {isHeader && section.type === "actions" && <div className="flex flex-wrap justify-end gap-2"><span className="rounded-full border px-3 py-1 text-[10px]" style={{ borderColor: document.header.accentColor, color: document.header.accentColor }}>List Property</span><span className="rounded-full border px-3 py-1 text-[10px]" style={{ borderColor: document.header.borderColor, color: document.header.mutedTextColor }}>Account actions</span></div>}
+      {!isHeader && section.type === "brand" && <div><BrandWordmark className="h-7" /><p className="mt-2 whitespace-pre-line text-xs" style={{ color: document.footer.mutedTextColor }}>{document.footer.brandDescription}</p></div>}
+      {!isHeader && section.type === "columns" && <div className="grid gap-4 sm:grid-cols-3">{document.footer.columns.filter((column) => column.visible).map((column) => <div key={column.id}><strong className="text-xs">{column.title}</strong><div className="mt-2 space-y-1">{column.links.filter((link) => link.visible).slice(0, 3).map((link) => <p key={link.id} className="text-xs" style={{ color: document.footer.mutedTextColor }}>{link.label}</p>)}</div></div>)}</div>}
+      {!isHeader && section.type === "contact" && <p className="whitespace-pre-line text-xs" style={{ color: document.footer.mutedTextColor }}>{document.footer.contactText}</p>}
+      {!isHeader && section.type === "social" && <div className="flex flex-wrap gap-2">{document.footer.socialLinks.filter((link) => link.visible).map((link) => <span key={link.id} className="rounded-full border px-2 py-1 text-[10px]" style={{ borderColor: `${document.footer.textColor}33`, color: document.footer.mutedTextColor }}>{link.label}</span>)}</div>}
+      {!isHeader && section.type === "copyright" && <p className="border-t pt-3 text-center text-[10px]" style={{ borderColor: `${document.footer.textColor}1a`, color: document.footer.mutedTextColor }}>{document.footer.copyrightText}</p>}
+    </div>
+  );
+}
+
+function GlobalPreview({
+  document,
+  surface,
+  onLayoutDragStart,
+  onLayoutDrop,
+}: {
+  document: CmsGlobalDocument;
+  surface: GlobalSurface;
+  onLayoutDragStart: (id: string) => void;
+  onLayoutDrop: (id: string) => void;
+}) {
+  const sections = document[surface].layoutSections;
+  return (
+    <div className="overflow-hidden rounded border border-[#d7d2c7] bg-white shadow-sm" style={{ backgroundColor: document[surface].backgroundColor, color: document[surface].textColor }}>
+      <div className="space-y-2 p-3">
+        {sections.filter((section) => section.visible).map((section) => <PreviewLayoutSection key={section.id} section={section} surface={surface} document={document} onDragStart={() => onLayoutDragStart(section.id)} onDrop={() => onLayoutDrop(section.id)} />)}
+        {sections.length === 0 && <p className="border border-dashed border-[#bcb5a9] px-4 py-8 text-center text-xs text-[#81796e]">No sections. Add one to build this {surface}.</p>}
+      </div>
     </div>
   );
 }
@@ -193,6 +258,7 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
   const [confirmedFingerprint, setConfirmedFingerprint] = useState<string | null>(null);
   const [draggingNavId, setDraggingNavId] = useState<string | null>(null);
   const [draggingColumnId, setDraggingColumnId] = useState<string | null>(null);
+  const [draggingLayoutId, setDraggingLayoutId] = useState<string | null>(null);
 
   const load = async () => {
     setLoading(true);
@@ -200,9 +266,9 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
       const response = await fetch("/api/cms/global");
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Could not load global settings.");
-      setDocument(payload.draft ?? cloneCmsGlobalDocument());
-      setPublished(payload.published ?? null);
-      setBackup(payload.publishedBackup ?? null);
+       setDocument(normalizeCmsGlobalDocument(payload.draft));
+       setPublished(payload.published ? normalizeCmsGlobalDocument(payload.published) : null);
+       setBackup(payload.publishedBackup ? normalizeCmsGlobalDocument(payload.publishedBackup) : null);
     } catch (error) {
       setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not load global settings." });
     } finally {
@@ -280,6 +346,34 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     updateFooter({ columns: moveItem(document.footer.columns, document.footer.columns.findIndex((column) => column.id === draggingColumnId), document.footer.columns.findIndex((column) => column.id === targetId)) });
     setDraggingColumnId(null);
   };
+  const layoutSections = document ? document[surface].layoutSections : [];
+  const updateLayoutSection = (section: CmsGlobalLayoutSection) => {
+    if (!document) return;
+    const next = document[surface].layoutSections.map((current) => current.id === section.id ? section : current);
+    if (surface === "header") updateHeader({ layoutSections: next });
+    else updateFooter({ layoutSections: next });
+  };
+  const addLayoutSection = (type: CmsGlobalLayoutSectionType) => {
+    const section: CmsGlobalLayoutSection = {
+      id: uid(`${surface}-${type}`),
+      type,
+      label: type === "announcement" ? "New announcement" : type[0].toUpperCase() + type.slice(1),
+      visible: true,
+    };
+    if (surface === "header") updateHeader({ layoutSections: [...layoutSections, section] });
+    else updateFooter({ layoutSections: [...layoutSections, section] });
+  };
+  const deleteLayoutSection = (id: string) => {
+    if (surface === "header") updateHeader({ layoutSections: document!.header.layoutSections.filter((section) => section.id !== id) });
+    else updateFooter({ layoutSections: document!.footer.layoutSections.filter((section) => section.id !== id) });
+  };
+  const reorderLayoutSections = (targetId: string) => {
+    if (!draggingLayoutId || draggingLayoutId === targetId || !document) return;
+    const next = moveItem(layoutSections, layoutSections.findIndex((section) => section.id === draggingLayoutId), layoutSections.findIndex((section) => section.id === targetId));
+    if (surface === "header") updateHeader({ layoutSections: next });
+    else updateFooter({ layoutSections: next });
+    setDraggingLayoutId(null);
+  };
 
   if (loading || !document) return <div className="space-y-4"><div className="h-8 w-72 animate-pulse bg-[#d7d2c7]" /><div className="h-24 animate-pulse bg-[#dfdbd1]" /><div className="h-72 animate-pulse bg-[#dfdbd1]" /></div>;
   const isHeader = surface === "header";
@@ -296,22 +390,36 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
         </div>
       </div>
       {feedback && <div className={`mb-6 border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#a9c4af] bg-[#e8f0e8] text-[#315a3d]" : "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]"}`} role="status">{feedback.message}</div>}
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
+       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_minmax(260px,360px)]">
         <div className="space-y-6">
           {isHeader ? (
             <>
+               <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6">
+                 <div className="mb-5 flex items-end justify-between gap-4">
+                   <div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Visual layout</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Header sections</h3><p className="mt-1 text-xs text-[#81796e]">Drag sections here or directly in the preview to change the header order.</p></div>
+                   <div className="flex flex-wrap justify-end gap-2">{HEADER_SECTION_TYPES.map((type) => <Button key={type} type="button" variant="outline" size="sm" onClick={() => addLayoutSection(type)}><Plus className="h-3.5 w-3.5" /> {type}</Button>)}</div>
+                 </div>
+                 <div className="space-y-2">{layoutSections.map((section) => <GlobalLayoutSectionEditor key={section.id} section={section} onChange={updateLayoutSection} onDelete={() => deleteLayoutSection(section.id)} onDragStart={() => setDraggingLayoutId(section.id)} onDrop={() => reorderLayoutSections(section.id)} />)}</div>
+               </section>
               <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6"><div className="mb-5"><h3 className="font-bold">Header appearance</h3><p className="text-xs text-[#81796e]">These colors apply to the shared desktop and mobile header.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{(["backgroundColor", "textColor", "mutedTextColor", "accentColor", "borderColor"] as const).map((key) => <ColorField key={key} label={key.replace("Color", " color")} value={document.header[key]} onChange={(value) => updateHeader({ [key]: value })} />)}</div><div className="mt-5 grid gap-3 sm:grid-cols-2"><label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">List property label<Input value={document.header.listPropertyLabel} onChange={(event) => updateHeader({ listPropertyLabel: event.target.value })} className={panelInput} /></label><label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">List property link<Input value={document.header.listPropertyHref} onChange={(event) => updateHeader({ listPropertyHref: event.target.value })} className={panelInput} /></label></div><div className="mt-4 flex flex-wrap gap-4 text-xs text-[#71695f]"><label className="flex items-center gap-2"><input type="checkbox" checked={document.header.showListProperty} onChange={(event) => updateHeader({ showListProperty: event.target.checked })} /> Show list property action</label><label className="flex items-center gap-2"><input type="checkbox" checked={document.header.showAuthActions} onChange={(event) => updateHeader({ showAuthActions: event.target.checked })} /> Show sign-in/account actions</label></div></section>
               <section><div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Menu architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Menu items</h3><p className="mt-1 text-xs text-[#81796e]">Drag items to reorder. Each item can have its own submenu.</p></div><Button type="button" variant="outline" size="sm" onClick={addNavItem}><Plus className="h-3.5 w-3.5" /> Add menu item</Button></div><div className="space-y-4">{document.header.navItems.map((item) => <NavItemEditor key={item.id} item={item} onChange={updateNavItem} onDelete={() => updateHeader({ navItems: document.header.navItems.filter((current) => current.id !== item.id) })} onDragStart={() => setDraggingNavId(item.id)} onDrop={() => reorderNav(item.id)} />)}</div></section>
             </>
           ) : (
             <>
+               <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6">
+                 <div className="mb-5 flex items-end justify-between gap-4">
+                   <div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Visual layout</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Footer sections</h3><p className="mt-1 text-xs text-[#81796e]">Drag sections here or directly in the preview to change the footer order.</p></div>
+                   <div className="flex flex-wrap justify-end gap-2">{FOOTER_SECTION_TYPES.map((type) => <Button key={type} type="button" variant="outline" size="sm" onClick={() => addLayoutSection(type)}><Plus className="h-3.5 w-3.5" /> {type}</Button>)}</div>
+                 </div>
+                 <div className="space-y-2">{layoutSections.map((section) => <GlobalLayoutSectionEditor key={section.id} section={section} onChange={updateLayoutSection} onDelete={() => deleteLayoutSection(section.id)} onDragStart={() => setDraggingLayoutId(section.id)} onDrop={() => reorderLayoutSections(section.id)} />)}</div>
+               </section>
               <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5 md:p-6"><div className="mb-5"><h3 className="font-bold">Footer appearance and content</h3><p className="text-xs text-[#81796e]">Edit the shared site footer, contact block, and legal line.</p></div><div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">{(["backgroundColor", "textColor", "mutedTextColor", "accentColor"] as const).map((key) => <ColorField key={key} label={key.replace("Color", " color")} value={document.footer[key]} onChange={(value) => updateFooter({ [key]: value })} />)}</div><div className="mt-5 grid gap-4"><label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Brand description<Textarea value={document.footer.brandDescription} onChange={(event) => updateFooter({ brandDescription: event.target.value })} className={`${panelInput} min-h-20`} /></label><label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Contact details<Textarea value={document.footer.contactText} onChange={(event) => updateFooter({ contactText: event.target.value })} className={`${panelInput} min-h-20`} /></label><label className="space-y-2 text-xs font-bold uppercase tracking-[0.12em] text-[#5d5850]">Copyright line<Input value={document.footer.copyrightText} onChange={(event) => updateFooter({ copyrightText: event.target.value })} className={panelInput} /></label></div></section>
               <section><div className="mb-4 flex items-end justify-between gap-4"><div><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Footer architecture</p><h3 className="mt-1 text-2xl font-black tracking-[-0.04em]">Link columns</h3><p className="mt-1 text-xs text-[#81796e]">Drag columns and links to change the footer arrangement.</p></div><Button type="button" variant="outline" size="sm" onClick={addColumn}><Plus className="h-3.5 w-3.5" /> Add column</Button></div><div className="space-y-4">{document.footer.columns.map((column) => <FooterColumnEditor key={column.id} column={column} onChange={updateColumn} onDelete={() => updateFooter({ columns: document.footer.columns.filter((current) => current.id !== column.id) })} onDragStart={() => setDraggingColumnId(column.id)} onDrop={() => reorderColumns(column.id)} />)}</div></section>
               <section className="border border-[#d7d2c7] bg-[#f8f7f2] p-5"><div className="mb-4"><h3 className="font-bold">Social links</h3><p className="text-xs text-[#81796e]">Update the URLs used by the footer social icons.</p></div><div className="space-y-2">{document.footer.socialLinks.map((link) => <FooterLinkEditor key={link.id} link={link} onChange={(next) => updateFooter({ socialLinks: document.footer.socialLinks.map((current) => current.id === next.id ? next : current) })} onDelete={() => updateFooter({ socialLinks: document.footer.socialLinks.filter((current) => current.id !== link.id) })} onDragStart={() => {}} onDrop={() => {}} />)}</div></section>
             </>
           )}
         </div>
-        <aside className="xl:sticky xl:top-24 xl:self-start"><div className="mb-3 flex items-center justify-between"><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-sans text-[10px] uppercase tracking-[0.14em] ${published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{published ? "Published" : "Fallback active"}</span></div><GlobalPreview document={document} surface={surface} /><div className="mt-4 border border-[#d7d2c7] bg-[#e9e6de] p-4 text-xs leading-5 text-[#71695f]"><p className="font-bold text-[#3b3833]">Publishing note</p><p className="mt-1">Preview this exact draft before publishing. Unpublish returns the public site to its built-in Header and Footer.</p></div>{previewedFingerprint === fingerprint && <div className="mt-3 border border-[#a9c4af] bg-[#e8f0e8] p-3 text-xs leading-5 text-[#315a3d]"><p className="font-bold">Preview opened for this exact draft.</p><button type="button" onClick={() => setConfirmedFingerprint(fingerprint)} disabled={confirmed} className="mt-2 border border-[#4a765c] bg-[#4a765c] px-3 py-2 font-semibold text-white disabled:opacity-60">{confirmed ? "Preview confirmed" : "I reviewed this preview"}</button></div>}{!confirmed && <p className="mt-3 text-xs leading-5 text-[#8b3028]">Publishing is locked until this exact draft is previewed and confirmed.</p>}</aside>
+         <aside className="xl:sticky xl:top-24 xl:self-start"><div className="mb-3 flex items-center justify-between"><p className="font-sans text-[10px] uppercase tracking-[0.22em] text-[#81796e]">Live composition</p><span className={`font-sans text-[10px] uppercase tracking-[0.14em] ${published ? "text-[#4a765c]" : "text-[#81796e]"}`}>{published ? "Published" : "Fallback active"}</span></div><GlobalPreview document={document} surface={surface} onLayoutDragStart={setDraggingLayoutId} onLayoutDrop={reorderLayoutSections} /><div className="mt-4 border border-[#d7d2c7] bg-[#e9e6de] p-4 text-xs leading-5 text-[#71695f]"><p className="font-bold text-[#3b3833]">Publishing note</p><p className="mt-1">Preview this exact draft before publishing. Unpublish returns the public site to its built-in Header and Footer.</p></div>{previewedFingerprint === fingerprint && <div className="mt-3 border border-[#a9c4af] bg-[#e8f0e8] p-3 text-xs leading-5 text-[#315a3d]"><p className="font-bold">Preview opened for this exact draft.</p><button type="button" onClick={() => setConfirmedFingerprint(fingerprint)} disabled={confirmed} className="mt-2 border border-[#4a765c] bg-[#4a765c] px-3 py-2 font-semibold text-white disabled:opacity-60">{confirmed ? "Preview confirmed" : "I reviewed this preview"}</button></div>}{!confirmed && <p className="mt-3 text-xs leading-5 text-[#8b3028]">Publishing is locked until this exact draft is previewed and confirmed.</p>}</aside>
       </div>
     </>
   );

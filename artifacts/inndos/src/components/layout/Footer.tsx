@@ -34,38 +34,25 @@ export function Footer() {
   };
   return (
     <footer className="py-12" style={{ backgroundColor: footer.backgroundColor, color: footer.textColor }}>
-      <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
-        <div>
-           <div className="mb-4"><BrandWordmark inverse /></div>
-           <p className="text-sm whitespace-pre-line" style={{ color: footer.mutedTextColor }}>{footer.brandDescription}</p>
-        </div>
-        {footer.columns.filter((column) => column.visible).map((column) => (
-          <div key={column.id}>
-            <h4 className="font-bold mb-4">{column.title}</h4>
-            <ul className="space-y-2 text-sm">
-              {column.links.filter((link) => link.visible).map((link) => (
-                <li key={link.id}>
-                  <Link href={link.href} className="cursor-pointer transition-colors" style={{ color: footer.mutedTextColor }}>{link.label}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <div>
-          <h4 className="font-bold mb-4">{t("footer.follow")}</h4>
-          <p className="text-sm whitespace-pre-line mb-4" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p>
-          
-          <div className="flex items-center gap-4 mt-4">
-            {visibleSocialLinks.map((link) => (
-              <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className="p-2 rounded-full transition-colors" style={{ color: footer.mutedTextColor, backgroundColor: `${footer.textColor}1a` }}>
-                {socialIcon(link.id)}
-              </a>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="container mx-auto px-4 mt-12 pt-8 border-t text-center text-sm" style={{ borderColor: `${footer.textColor}1a`, color: footer.mutedTextColor }}>
-        {footer.copyrightText}
+      <div className="container mx-auto space-y-10 px-4">
+        {footer.layoutSections.filter((section) => section.visible).map((section) => {
+          if (section.type === "brand") {
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><div className="mb-4"><BrandWordmark inverse /></div><p className="max-w-2xl text-sm whitespace-pre-line" style={{ color: footer.mutedTextColor }}>{footer.brandDescription}</p></div>;
+          }
+          if (section.type === "columns") {
+            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-3">{footer.columns.filter((column) => column.visible).map((column) => <div key={column.id}><h4 className="mb-4 font-bold">{column.title}</h4><ul className="space-y-2 text-sm">{column.links.filter((link) => link.visible).map((link) => <li key={link.id}><Link href={link.href} className="cursor-pointer transition-colors" style={{ color: footer.mutedTextColor }}>{link.label}</Link></li>)}</ul></div>)}</div>;
+          }
+          if (section.type === "contact") {
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-bold">{section.label || t("footer.follow")}</h4><p className="max-w-xl whitespace-pre-line text-sm" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p></div>;
+          }
+          if (section.type === "social") {
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-bold">{section.label || t("footer.follow")}</h4><div className="flex items-center gap-4">{visibleSocialLinks.map((link) => <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className="rounded-full p-2 transition-colors" style={{ color: footer.mutedTextColor, backgroundColor: `${footer.textColor}1a` }}>{socialIcon(link.id)}</a>)}</div></div>;
+          }
+          if (section.type === "copyright") {
+            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="border-t pt-8 text-center text-sm" style={{ borderColor: `${footer.textColor}1a`, color: footer.mutedTextColor }}>{footer.copyrightText}</div>;
+          }
+          return null;
+        })}
       </div>
     </footer>
   );

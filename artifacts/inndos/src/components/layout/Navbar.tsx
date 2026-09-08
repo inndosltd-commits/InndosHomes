@@ -20,6 +20,13 @@ export function Navbar() {
   const { language, setLanguage, t } = useLanguage();
   const global = usePublicCmsGlobal();
   const header = global.header;
+  const headerSections = header.layoutSections ?? [];
+  const headerSectionVisible = (type: "brand" | "navigation" | "actions") => headerSections.some((section) => section.type === type && section.visible);
+  const headerSectionOrder = (type: "brand" | "navigation" | "actions") => {
+    const index = headerSections.findIndex((section) => section.type === type);
+    return index < 0 ? 0 : index;
+  };
+  const announcements = headerSections.filter((section) => section.type === "announcement" && section.visible);
   const [navHash, setNavHash] = useState(window.location.hash);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [showUpgradeDialog, setShowUpgradeDialog] = useState(false);
@@ -50,18 +57,23 @@ export function Navbar() {
   
   return (
     <>
+    {announcements.map((section) => (
+      <div key={section.id} className="px-4 py-2 text-center text-xs font-semibold uppercase tracking-[0.14em]" style={{ backgroundColor: header.accentColor, color: header.backgroundColor }}>
+        {section.label}
+      </div>
+    ))}
     <nav
       className="sticky top-0 z-[600] w-full border-b backdrop-blur supports-[backdrop-filter]:bg-white/60"
       style={{ backgroundColor: `${header.backgroundColor}f2`, borderColor: header.borderColor, color: header.textColor }}
     >
       <div className="container mx-auto flex h-20 items-center justify-between px-4">
-        <Link href="/">
-          <div className="flex items-center cursor-pointer">
-            <BrandWordmark />
-          </div>
-        </Link>
+         {headerSectionVisible("brand") && <Link href="/" style={{ order: headerSectionOrder("brand") }}>
+           <div className="flex items-center cursor-pointer">
+             <BrandWordmark />
+           </div>
+         </Link>}
 
-        <div className="hidden lg:flex items-center gap-6 xl:gap-8">
+         {headerSectionVisible("navigation") && <div className="hidden lg:flex items-center gap-6 xl:gap-8" style={{ order: headerSectionOrder("navigation") }}>
           {header.navItems.filter((item) => item.visible && (!item.requiresAuth || user)).map((item) => {
             const active = location === item.href.split("?")[0];
             const children = item.children.filter((child) => child.visible);
@@ -89,10 +101,10 @@ export function Navbar() {
                 )}
               </div>
             );
-          })}
-        </div>
+           })}
+          </div>}
 
-        <div className="flex items-center gap-2 md:gap-4">
+         {headerSectionVisible("actions") && <div className="flex items-center gap-2 md:gap-4" style={{ order: headerSectionOrder("actions") }}>
           <div className="hidden lg:flex gap-2">
             <div className="w-[85px] xl:w-[95px]">
               <Select value={language} onValueChange={(v: any) => setLanguage(v)}>
@@ -104,8 +116,8 @@ export function Navbar() {
                   <SelectItem value="FR">🇫🇷 FR</SelectItem>
                   <SelectItem value="DE">🇩🇪 DE</SelectItem>
                 </SelectContent>
-              </Select>
-            </div>
+               </Select>
+             </div>
             <div className="w-[85px] xl:w-[90px]">
               <Select value={currency} onValueChange={(v: any) => setCurrency(v)}>
                 <SelectTrigger className="h-9 text-xs border-gray-200 rounded-full bg-white shadow-sm hover:bg-gray-50 transition-colors">
@@ -255,8 +267,8 @@ export function Navbar() {
                 ) : null}
               </div>
             </SheetContent>
-          </Sheet>
-        </div>
+           </Sheet>
+         </div>}
       </div>
     </nav>
     <MobileTopNav />

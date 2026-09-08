@@ -30,6 +30,23 @@ export type CmsGlobalFooterColumn = {
   links: CmsGlobalFooterLink[];
 };
 
+export type CmsGlobalLayoutSectionType =
+  | "announcement"
+  | "brand"
+  | "navigation"
+  | "actions"
+  | "columns"
+  | "contact"
+  | "social"
+  | "copyright";
+
+export type CmsGlobalLayoutSection = {
+  id: string;
+  type: CmsGlobalLayoutSectionType;
+  label: string;
+  visible: boolean;
+};
+
 export type CmsGlobalDocument = {
   contentVersion: number;
   header: {
@@ -38,6 +55,7 @@ export type CmsGlobalDocument = {
     mutedTextColor: string;
     accentColor: string;
     borderColor: string;
+    layoutSections: CmsGlobalLayoutSection[];
     navItems: CmsGlobalNavItem[];
     listPropertyLabel: string;
     listPropertyHref: string;
@@ -49,6 +67,7 @@ export type CmsGlobalDocument = {
     textColor: string;
     mutedTextColor: string;
     accentColor: string;
+    layoutSections: CmsGlobalLayoutSection[];
     brandDescription: string;
     contactText: string;
     columns: CmsGlobalFooterColumn[];
@@ -65,6 +84,11 @@ export const DEFAULT_CMS_GLOBAL_DOCUMENT: CmsGlobalDocument = {
     mutedTextColor: "#6b7280",
     accentColor: "#111111",
     borderColor: "#e5e7eb",
+    layoutSections: [
+      { id: "header-brand", type: "brand", label: "Brand", visible: true },
+      { id: "header-navigation", type: "navigation", label: "Navigation", visible: true },
+      { id: "header-actions", type: "actions", label: "Actions", visible: true },
+    ],
     navItems: [
       { id: "bnb", label: "B&B", href: "/bnb", visible: true, children: [] },
       {
@@ -109,6 +133,13 @@ export const DEFAULT_CMS_GLOBAL_DOCUMENT: CmsGlobalDocument = {
     textColor: "#ffffff",
     mutedTextColor: "#d1d5db",
     accentColor: "#ffffff",
+    layoutSections: [
+      { id: "footer-brand", type: "brand", label: "Brand", visible: true },
+      { id: "footer-columns", type: "columns", label: "Link columns", visible: true },
+      { id: "footer-contact", type: "contact", label: "Contact", visible: true },
+      { id: "footer-social", type: "social", label: "Social links", visible: true },
+      { id: "footer-copyright", type: "copyright", label: "Copyright", visible: true },
+    ],
     brandDescription: "A unified platform connecting Owners, Landlords, Rental Agencies & Property Sellers with Tenants & Buyers.",
     contactText: "Nairobi, Kenya\nsupport@inndos.com\n+254 143 361799",
     columns: [
@@ -161,6 +192,17 @@ export function cloneCmsGlobalDocument(): CmsGlobalDocument {
   return JSON.parse(JSON.stringify(DEFAULT_CMS_GLOBAL_DOCUMENT)) as CmsGlobalDocument;
 }
 
+export function normalizeCmsGlobalDocument(value: Partial<CmsGlobalDocument> | null | undefined): CmsGlobalDocument {
+  const defaults = cloneCmsGlobalDocument();
+  if (!value) return defaults;
+  return {
+    ...defaults,
+    ...value,
+    header: { ...defaults.header, ...(value.header ?? {}), layoutSections: value.header?.layoutSections ?? defaults.header.layoutSections },
+    footer: { ...defaults.footer, ...(value.footer ?? {}), layoutSections: value.footer?.layoutSections ?? defaults.footer.layoutSections },
+  };
+}
+
 export function usePublicCmsGlobal() {
   // Kept as a small hook-local fetch instead of a generated query so public
   // chrome remains available even when the optional global CMS record is absent.
@@ -170,7 +212,7 @@ export function usePublicCmsGlobal() {
     fetch("/api/cms/public-global")
       .then((response) => response.ok ? response.json() : null)
       .then((payload) => {
-        if (!cancelled && payload?.published) setDocument(payload.published as CmsGlobalDocument);
+        if (!cancelled && payload?.published) setDocument(normalizeCmsGlobalDocument(payload.published));
       })
       .catch(() => {});
     return () => { cancelled = true; };
