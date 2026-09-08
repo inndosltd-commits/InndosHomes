@@ -100,6 +100,35 @@ function CmsReferenceItem({
   return onClick ? <button type="button" onClick={onClick} className={className}>{content}</button> : <Link href={href ?? "/"} className={className}>{content}</Link>;
 }
 
+const USER_DASHBOARD_COMMON_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
+  { icon: LayoutDashboard, label: "My profile", description: "Account details and verification", href: "/dashboard?tab=settings" },
+  { icon: UsersRound, label: "Messages & conversations", description: "Live inbox and customer chats", href: "/dashboard?tab=messages" },
+  { icon: FileText, label: "My bookings", description: "Bookings and stay requests", href: "/dashboard?tab=bookings" },
+  { icon: FileText, label: "Saved properties", description: "Personal saved-property collection", href: "/dashboard?tab=saved" },
+  { icon: Globe2, label: "Analytics", description: "Role-specific activity and performance", href: "/dashboard?tab=analytics" },
+  { icon: FileText, label: "Transactions", description: "Property transaction confirmations", href: "/dashboard?tab=transactions" },
+];
+
+const USER_DASHBOARD_LISTER_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
+  { icon: ListPlus, label: "List property form", description: "Create and publish a listing", href: "/add-listing" },
+  { icon: FileText, label: "My listings", description: "Edit, view, feature or deactivate listings", href: "/dashboard?tab=listings" },
+  { icon: UsersRound, label: "Reservations received", description: "Incoming guest and customer requests", href: "/dashboard?tab=reservations" },
+  { icon: FileText, label: "Listing notifications", description: "Booking and property alerts", href: "/dashboard?tab=notifications" },
+  { icon: FileText, label: "Property likes", description: "People who saved your listings", href: "/dashboard?tab=property-likes" },
+  { icon: LayoutTemplate, label: "Subscription", description: "Plan, limits and upgrades", href: "/dashboard?tab=subscription" },
+];
+
+const USER_DASHBOARD_ADMIN_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
+  { icon: FileText, label: "All properties", description: "Review, approve and manage listings", href: "/dashboard?tab=all-properties" },
+  { icon: UsersRound, label: "User management", description: "Accounts, roles and approvals", href: "/dashboard?tab=users" },
+  { icon: LayoutTemplate, label: "Subscription management", description: "Plans and user subscriptions", href: "/dashboard?tab=admin-subscriptions" },
+  { icon: LayoutTemplate, label: "Payment settings", description: "Gateway and payment controls", href: "/dashboard?tab=payment-settings" },
+  { icon: FileText, label: "SMS settings", description: "Messaging provider configuration", href: "/dashboard?tab=sms-settings" },
+  { icon: FileText, label: "Reviews", description: "Moderate customer reviews", href: "/dashboard?tab=admin-reviews" },
+  { icon: FileText, label: "Notification templates", description: "Manage system notification copy", href: "/dashboard?tab=notif-templates" },
+  { icon: UsersRound, label: "Marketing", description: "Manage referral and marketer activity", href: "/dashboard?tab=admin-marketing" },
+];
+
 type CmsResizeTarget = "sidebar" | "preview";
 
 function CmsResizeHandle({
@@ -703,7 +732,7 @@ export default function DeveloperCMS() {
               <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" status="Editable" active={activeGlobalSurface === "footer"} onClick={() => setActiveGlobalSurface("footer")} />
             </CmsSidebarGroup>
 
-            <CmsSidebarGroup label="User dashboard" description="Guest, tenant, owner and host flows" icon={LayoutDashboard} defaultOpen={false}>
+            <CmsSidebarGroup label="User dashboard" description="All role-based dashboard flows" icon={LayoutDashboard} defaultOpen={false}>
               <CmsReferenceItem
                 icon={LayoutDashboard}
                 label="Dashboard overview"
@@ -712,9 +741,14 @@ export default function DeveloperCMS() {
                 active={selectedSlug === "/dashboard" && !activeGlobalSurface}
                 onClick={() => { setActiveGlobalSurface(null); setSelectedSlug("/dashboard"); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
               />
-              <CmsReferenceItem icon={ListPlus} label="List property form" description="Create and publish a listing" href="/add-listing" />
-              <CmsReferenceItem icon={FileText} label="Listings & property display" description="Manage listings and view details" href="/search" />
-              <CmsReferenceItem icon={UsersRound} label="Bookings & messages" description="Customer conversations and reservations" href="/dashboard?tab=messages" />
+              <p className="px-3 pt-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Shared user panels</p>
+              {USER_DASHBOARD_COMMON_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Live panel" />)}
+              <p className="px-3 pt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Owner & host panels</p>
+              {USER_DASHBOARD_LISTER_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Live panel" />)}
+              <CmsReferenceItem icon={Globe2} label="Browse listings" description="Search the public listing directory" href="/search" status="Live page" />
+              <p className="px-3 pt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Admin panels</p>
+              {USER_DASHBOARD_ADMIN_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Admin panel" />)}
+              <CmsReferenceItem icon={Globe2} label="Marketer dashboard" description="Personal referral activity" href="/dashboard?tab=my-marketing" status="Marketer panel" />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Admin dashboard" description="Platform operations and moderation" icon={ShieldCheck} defaultOpen={false}>
@@ -726,7 +760,7 @@ export default function DeveloperCMS() {
           </div>
           <div className="border-t border-[#d7d2c7] bg-[#e1ded5] p-4">
             <Link href={selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/"} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> View selected page</Link>
-            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages, the User dashboard overview, and global surfaces are editable here.</p>
+            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages, the Dashboard overview, and global surfaces are editable here. Other dashboard entries open their live functional panels.</p>
           </div>
         </aside>
         <main className="min-w-0 flex-1">
