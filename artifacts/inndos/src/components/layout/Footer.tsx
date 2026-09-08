@@ -33,23 +33,23 @@ export function Footer() {
     return <ThreadsIcon className="h-5 w-5" />;
   };
   return (
-    <footer className="py-12" style={{ backgroundColor: footer.backgroundColor, color: footer.textColor }}>
-      <div className="container mx-auto space-y-10 px-4">
+    <footer className="border-t py-14" style={{ backgroundColor: footer.backgroundColor, borderColor: footer.mutedTextColor, color: footer.textColor }}>
+      <div className="container mx-auto space-y-10 px-5 md:px-8">
         {footer.layoutSections.filter((section) => section.visible).map((section) => {
           if (section.type === "brand") {
-            return <div key={section.id} data-testid={`footer-section-${section.id}`}><div className="mb-4"><BrandWordmark inverse /></div><p className="max-w-2xl text-sm whitespace-pre-line" style={{ color: footer.mutedTextColor }}>{footer.brandDescription}</p></div>;
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><div className="mb-4"><BrandWordmark /></div><p className="max-w-2xl font-sans text-sm leading-6 whitespace-pre-line" style={{ color: footer.mutedTextColor }}>{footer.brandDescription}</p></div>;
           }
           if (section.type === "columns") {
-            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-3">{footer.columns.filter((column) => column.visible).map((column) => <div key={column.id}><h4 className="mb-4 font-bold">{column.title}</h4><ul className="space-y-2 text-sm">{column.links.filter((link) => link.visible).map((link) => <li key={link.id}><Link href={link.href} className="cursor-pointer transition-colors" style={{ color: footer.mutedTextColor }}>{link.label}</Link></li>)}</ul></div>)}</div>;
+            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="grid grid-cols-1 gap-8 sm:grid-cols-2 md:grid-cols-3">{footer.columns.filter((column) => column.visible).map((column) => <div key={column.id}><h4 className="mb-4 font-sans text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: footer.textColor }}>{column.title}</h4><ul className="space-y-2 font-sans text-sm">{column.links.filter((link) => link.visible).map((link) => <li key={link.id}><Link href={link.href} className="cursor-pointer transition-colors hover:opacity-70" style={{ color: footer.mutedTextColor }}>{link.label}</Link></li>)}</ul></div>)}</div>;
           }
           if (section.type === "contact") {
-            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-bold">{section.label || t("footer.follow")}</h4><p className="max-w-xl whitespace-pre-line text-sm" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p></div>;
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-sans text-[11px] font-semibold uppercase tracking-[0.14em]">{section.label || t("footer.follow")}</h4><p className="max-w-xl whitespace-pre-line font-sans text-sm leading-6" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p></div>;
           }
           if (section.type === "social") {
-            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-bold">{section.label || t("footer.follow")}</h4><div className="flex items-center gap-4">{visibleSocialLinks.map((link) => <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className="rounded-full p-2 transition-colors" style={{ color: footer.mutedTextColor, backgroundColor: `${footer.textColor}1a` }}>{socialIcon(link.id)}</a>)}</div></div>;
+            return <div key={section.id} data-testid={`footer-section-${section.id}`}><h4 className="mb-4 font-sans text-[11px] font-semibold uppercase tracking-[0.14em]">{section.label || t("footer.follow")}</h4><div className="flex items-center gap-3">{visibleSocialLinks.map((link) => <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className="border p-2 transition-colors hover:opacity-70" style={{ color: footer.mutedTextColor, borderColor: `${footer.textColor}30`, backgroundColor: `${footer.textColor}08` }}>{socialIcon(link.id)}</a>)}</div></div>;
           }
           if (section.type === "copyright") {
-            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="border-t pt-8 text-center text-sm" style={{ borderColor: `${footer.textColor}1a`, color: footer.mutedTextColor }}>{footer.copyrightText}</div>;
+            return <div key={section.id} data-testid={`footer-section-${section.id}`} className="border-t pt-8 text-center font-sans text-xs" style={{ borderColor: `${footer.textColor}1a`, color: footer.mutedTextColor }}>{footer.copyrightText}</div>;
           }
           return null;
         })}

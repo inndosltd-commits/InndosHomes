@@ -464,15 +464,22 @@ export default function Login() {
   const linkedinConfigured = Boolean(LINKEDIN_CLIENT_ID && LINKEDIN_CLIENT_ID !== "placeholder");
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen overflow-x-hidden bg-[#f1efe9] font-sans text-[#1b1b1b]">
       <Navbar />
-      <div className="container mx-auto flex items-center justify-center px-4 py-16">
-        <Card className="w-full max-w-md shadow-xl">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-bold font-heading text-primary">
+      <div className="container mx-auto grid min-h-[calc(100dvh-4rem)] min-w-0 max-w-6xl items-center gap-10 px-5 py-12 md:px-8 lg:grid-cols-[minmax(0,1fr)_430px] lg:gap-20">
+        <div className="hidden lg:block">
+          <p className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Inndos account access</p>
+          <h1 className="mt-4 max-w-xl text-5xl font-black leading-[0.95] tracking-[-0.07em] text-[#1b1b1b]">A clear way back to your place.</h1>
+          <p className="mt-6 max-w-md text-sm leading-6 text-[#71695f]">Sign in to manage your listings, saved properties, conversations, bookings, and account details.</p>
+          <div className="mt-12 border-l-2 border-[#1b1b1b] pl-4 font-sans text-[11px] uppercase tracking-[0.14em] text-[#81796e]">Owners · Hosts · Tenants</div>
+        </div>
+        <Card className="w-full min-w-0 max-w-full justify-self-center rounded-none border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)] md:max-w-md">
+          <CardHeader className="border-b border-[#d7d2c7] px-6 py-6 text-left">
+            <p className="mb-2 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#81796e]">Secure access</p>
+            <CardTitle className="text-2xl font-black tracking-[-0.04em] text-[#1b1b1b]">
               {isResetPassword ? "Set New Password" : isForgotPassword ? "Reset Password" : (isSignUp ? "Create an Account" : "Welcome Back")}
             </CardTitle>
-            <CardDescription>
+            <CardDescription className="mt-2 text-sm leading-5 text-[#71695f]">
               {isResetPassword
                 ? "Enter your new password below."
                 : isForgotPassword
@@ -481,7 +488,7 @@ export default function Login() {
             </CardDescription>
           </CardHeader>
 
-          <CardContent>
+          <CardContent className="px-6 py-6">
             {isResetPassword ? (
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div className="space-y-2">
@@ -502,7 +509,7 @@ export default function Login() {
                     </button>
                   </div>
                 </div>
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]" disabled={isLoading}>
                   {isLoading ? "Saving..." : "Save New Password"}
                 </Button>
               </form>
@@ -520,9 +527,9 @@ export default function Login() {
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="reset-email">Email Address</Label>
-                    <Input id="reset-email" type="email" placeholder="name@example.com" required />
+                    <Input id="reset-email" type="email" placeholder="name@example.com" className="rounded-none border-[#d7d2c7] bg-[#fbfaf6]" required />
                   </div>
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]" disabled={isLoading}>
                     {isLoading ? "Sending..." : "Send Reset Link"}
                   </Button>
                   <div className="text-center mt-4">
@@ -534,9 +541,9 @@ export default function Login() {
               )
             ) : (
               <Tabs key={isSignUp ? "signup" : "login"} defaultValue="owner" className="w-full">
-                <TabsList className={`grid w-full mb-8 ${isSignUp ? "grid-cols-3" : "grid-cols-3"}`}>
+                <TabsList className={`grid w-full mb-8 rounded-none border border-[#d7d2c7] bg-[#eeebe3] p-1 ${isSignUp ? "grid-cols-3" : "grid-cols-3"}`}>
                   {(isSignUp ? SIGNUP_ROLES : LOGIN_ROLES).map((role) => (
-                    <TabsTrigger key={role} value={role} className="text-xs px-1">
+                    <TabsTrigger key={role} value={role} className="rounded-none text-[11px] font-semibold uppercase tracking-[0.08em] px-1 data-[state=active]:bg-[#f8f7f2] data-[state=active]:text-[#1b1b1b] data-[state=active]:shadow-sm">
                       {ROLE_LABELS[role]}
                     </TabsTrigger>
                   ))}
@@ -575,13 +582,13 @@ export default function Login() {
                               type="tel"
                               placeholder="07XXXXXXXX or +254XXXXXXXXX"
                               disabled={phoneVerified}
-                              className={phoneVerified ? "border-green-500 bg-green-50" : ""}
+                              className={`rounded-none border-[#d7d2c7] bg-[#fbfaf6] ${phoneVerified ? "border-green-500 bg-green-50" : ""}`}
                             />
                             <button
                               type="button"
                               onClick={() => handleSendOtp(role)}
                               disabled={isSendingOtp || phoneVerified}
-                              className="shrink-0 px-3 py-2 text-sm font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                              className="shrink-0 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] px-3 py-2 text-xs font-semibold uppercase tracking-[0.06em] hover:bg-[#eeebe3] disabled:opacity-50 transition-colors whitespace-nowrap"
                             >
                               {isSendingOtp ? "Sending…" : otpSent && !phoneVerified ? "Resend" : "Send OTP"}
                             </button>
@@ -609,7 +616,7 @@ export default function Login() {
                               type="button"
                               onClick={() => handleVerifyOtp(role)}
                               disabled={isVerifyingOtp}
-                              className="shrink-0 px-3 py-2 text-sm font-medium rounded-md bg-black text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors whitespace-nowrap"
+                              className="shrink-0 rounded-none bg-[#1b1b1b] px-3 py-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#f8f7f2] hover:bg-[#3b3833] disabled:opacity-50 transition-colors whitespace-nowrap"
                             >
                               {isVerifyingOtp ? "Verifying…" : "Verify"}
                             </button>
@@ -620,7 +627,7 @@ export default function Login() {
 
                       {/* Firm/Agency section — host only, signup only */}
                       {isSignUp && role === "host" && (
-                        <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-4 space-y-3">
+                        <div className="border border-[#d7d2c7] bg-[#eeebe3] p-4 space-y-3">
                           <div className="flex items-start gap-3">
                             <Checkbox
                               id="is-registered-firm"
@@ -681,10 +688,11 @@ export default function Login() {
 
                       <div className="space-y-2">
                         <Label htmlFor={`email-${role}`}>Email</Label>
-                        <Input
+                          <Input
                           id={`email-${role}`}
                           type="email"
                           placeholder="Enter your email"
+                            className="rounded-none border-[#d7d2c7] bg-[#fbfaf6]"
                         />
                       </div>
                       <div className="space-y-2">
@@ -693,7 +701,7 @@ export default function Login() {
                           <Input
                             id={`password-${role}`}
                             type={showPasswords[`pw-${role}`] ? "text" : "password"}
-                            className="pr-10"
+                             className="rounded-none border-[#d7d2c7] bg-[#fbfaf6] pr-10"
                           />
                           <button
                             type="button"
@@ -705,8 +713,8 @@ export default function Login() {
                           </button>
                         </div>
                       </div>
-                      <Button
-                        className="w-full"
+                       <Button
+                         className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]"
                         onClick={() => isSignUp ? handleSignUp(role) : handleLogin(role)}
                         disabled={isLoading}
                       >
@@ -725,7 +733,7 @@ export default function Login() {
                               <span className="w-full border-t" />
                             </div>
                             <div className="relative flex justify-center text-xs uppercase">
-                              <span className="bg-white px-2 text-muted-foreground">Or continue with</span>
+                               <span className="bg-[#f8f7f2] px-2 font-sans text-[10px] uppercase tracking-[0.12em] text-[#81796e]">Or continue with</span>
                             </div>
                           </div>
 
@@ -747,7 +755,7 @@ export default function Login() {
                                 type="button"
                                 onClick={() => handleFacebookLogin(role)}
                                 disabled={isLoading}
-                                className="flex items-center justify-center gap-3 w-full h-10 rounded border border-gray-300 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 disabled:opacity-50"
+                                className="flex items-center justify-center gap-3 w-full h-10 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] hover:bg-[#eeebe3] transition-colors text-xs font-semibold uppercase tracking-[0.05em] text-[#4a453e] disabled:opacity-50"
                               >
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
                                   <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.313 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
@@ -760,7 +768,7 @@ export default function Login() {
                                 type="button"
                                 onClick={() => handleLinkedInLogin(role)}
                                 disabled={isLoading}
-                                className="flex items-center justify-center gap-3 w-full h-10 rounded border border-gray-300 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 disabled:opacity-50"
+                                className="flex items-center justify-center gap-3 w-full h-10 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] hover:bg-[#eeebe3] transition-colors text-xs font-semibold uppercase tracking-[0.05em] text-[#4a453e] disabled:opacity-50"
                               >
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
                                   <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
@@ -773,14 +781,14 @@ export default function Login() {
                       )}
 
                       {isSignUp && (
-                        <div className={`flex items-start space-x-2 mt-4 pt-2 rounded-md p-2 transition-colors ${!termsAccepted ? "bg-transparent" : ""}`}>
+                        <div className={`flex items-start space-x-2 mt-4 border border-[#d7d2c7] p-2 transition-colors ${!termsAccepted ? "bg-transparent" : "bg-[#eeebe3]"}`}>
                           <Checkbox
                             id={`terms-${role}`}
                             className="mt-1"
                             checked={termsAccepted}
                             onCheckedChange={(checked) => setTermsAccepted(checked === true)}
                           />
-                          <label htmlFor={`terms-${role}`} className="text-sm text-gray-500 leading-tight cursor-pointer select-none">
+                          <label htmlFor={`terms-${role}`} className="text-xs leading-tight text-[#71695f] cursor-pointer select-none">
                             I agree to the <Link href="/terms" className="text-primary hover:underline font-medium">Terms and Conditions</Link> and acknowledge that I have read the privacy policy.
                           </label>
                         </div>
@@ -788,7 +796,7 @@ export default function Login() {
                       {!isSignUp && (
                         <>
                           <div className="flex justify-end mt-2">
-                            <Button variant="link" className="text-xs px-0 h-auto font-medium" onClick={() => setIsForgotPassword(true)}>
+                            <Button variant="link" className="h-auto px-0 text-xs font-semibold text-[#4a453e]" onClick={() => setIsForgotPassword(true)}>
                               Forgot Password?
                             </Button>
                           </div>
@@ -801,8 +809,8 @@ export default function Login() {
             )}
           </CardContent>
 
-          <CardFooter className="flex justify-center border-t p-4">
-            <p className="text-xs text-muted-foreground">
+          <CardFooter className="flex justify-center border-t border-[#d7d2c7] p-4">
+            <p className="font-sans text-xs text-[#81796e]">
               {isSignUp ? "Already have an account? " : "Don't have an account? "}
               <span
                 className="text-primary font-semibold cursor-pointer hover:underline"

@@ -304,11 +304,11 @@ function globalNav(id: string, label: string, href: string, children: CmsGlobalN
 const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
   contentVersion: GLOBAL_CONTENT_VERSION,
   header: {
-    backgroundColor: "#ffffff",
-    textColor: "#111111",
-    mutedTextColor: "#6b7280",
-    accentColor: "#111111",
-    borderColor: "#e5e7eb",
+    backgroundColor: "#f8f7f2",
+    textColor: "#2e2b27",
+    mutedTextColor: "#81796e",
+    accentColor: "#1b1b1b",
+    borderColor: "#d7d2c7",
     layoutSections: [
       { id: "header-brand", type: "brand", label: "Brand", visible: true },
       { id: "header-navigation", type: "navigation", label: "Navigation", visible: true },
@@ -342,10 +342,10 @@ const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
     showAuthActions: true,
   },
   footer: {
-    backgroundColor: "#111111",
-    textColor: "#ffffff",
-    mutedTextColor: "#d1d5db",
-    accentColor: "#ffffff",
+    backgroundColor: "#e1ded5",
+    textColor: "#2e2b27",
+    mutedTextColor: "#71695f",
+    accentColor: "#1b1b1b",
     layoutSections: [
       { id: "footer-brand", type: "brand", label: "Brand", visible: true },
       { id: "footer-columns", type: "columns", label: "Link columns", visible: true },

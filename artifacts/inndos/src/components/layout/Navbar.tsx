@@ -66,14 +66,15 @@ export function Navbar() {
       className="sticky top-0 z-[600] w-full border-b backdrop-blur supports-[backdrop-filter]:bg-white/60"
       style={{ backgroundColor: `${header.backgroundColor}f2`, borderColor: header.borderColor, color: header.textColor }}
     >
-      <div className="container mx-auto flex h-20 items-center justify-between px-4">
-         {headerSectionVisible("brand") && <Link href="/" style={{ order: headerSectionOrder("brand") }}>
-           <div className="flex items-center cursor-pointer">
+      <div className="container mx-auto flex h-16 items-center justify-between px-5 md:px-8">
+         {headerSectionVisible("brand") && <Link href="/" style={{ order: headerSectionOrder("brand") }} className="flex items-center gap-4">
+            <div className="flex items-center cursor-pointer">
              <BrandWordmark />
            </div>
+            <span className="hidden border-l pl-4 font-sans text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block" style={{ borderColor: header.borderColor }}>Public experience</span>
          </Link>}
 
-         {headerSectionVisible("navigation") && <div className="hidden lg:flex items-center gap-6 xl:gap-8" style={{ order: headerSectionOrder("navigation") }}>
+         {headerSectionVisible("navigation") && <div className="hidden lg:flex items-center gap-5 xl:gap-7" style={{ order: headerSectionOrder("navigation") }}>
           {header.navItems.filter((item) => item.visible && (!item.requiresAuth || user)).map((item) => {
             const active = location === item.href.split("?")[0];
             const children = item.children.filter((child) => child.visible);
@@ -81,7 +82,7 @@ export function Navbar() {
               <div key={item.id} className="relative group cursor-pointer">
                 <Link href={item.href}>
                   <span
-                    className={`text-sm font-medium transition-colors cursor-pointer whitespace-nowrap pb-1 ${active ? "border-b-2" : ""}`}
+                    className={`font-sans text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors cursor-pointer whitespace-nowrap pb-1 ${active ? "border-b-2" : ""}`}
                     style={{ color: active ? header.accentColor : header.mutedTextColor, borderColor: active ? header.accentColor : "transparent" }}
                   >
                     {item.label}
@@ -89,12 +90,12 @@ export function Navbar() {
                 </Link>
                 {children.length > 0 && (
                   <div
-                    className="absolute top-full left-0 mt-2 min-w-52 bg-white border rounded-md shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-[9999] py-2"
+                    className="absolute top-full left-0 mt-2 min-w-52 border bg-[#f8f7f2] py-2 opacity-0 invisible shadow-[0_18px_50px_rgba(38,32,22,0.12)] transition-all duration-200 group-hover:opacity-100 group-hover:visible z-[9999]"
                     style={{ borderColor: header.borderColor }}
                   >
                     {children.map((child) => (
                       <Link href={child.href} key={child.id}>
-                        <div className="px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors whitespace-nowrap">{child.label}</div>
+                        <div className="px-4 py-2 font-sans text-xs text-[#4a453e] hover:bg-[#eeebe3] transition-colors whitespace-nowrap">{child.label}</div>
                       </Link>
                     ))}
                   </div>
@@ -134,7 +135,7 @@ export function Navbar() {
           </div>
 
           {header.showListProperty && <Link href={user ? "#" : header.listPropertyHref} className="hidden lg:block" onClick={user ? (e) => { e.preventDefault(); handleListPropertyClick(); } : undefined}>
-            <Button variant="ghost" size="sm" className="gap-2 font-medium hover:bg-gray-100 rounded-full px-3 xl:px-4 h-9" style={{ color: header.textColor }}>
+               <Button variant="ghost" size="sm" className="gap-2 font-sans text-[11px] font-semibold uppercase tracking-[0.08em] hover:bg-[#eeebe3] rounded-none px-3 xl:px-4 h-9" style={{ color: header.textColor }}>
               <PlusCircle className="h-4 w-4" />
               <span>{header.listPropertyLabel}</span>
             </Button>
@@ -150,7 +151,7 @@ export function Navbar() {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="hidden lg:flex gap-2 rounded-full h-9"
+                 className="hidden lg:flex gap-2 rounded-none h-9 border-[#bcb5a9] bg-transparent font-sans text-[11px] uppercase tracking-[0.08em]"
                 onClick={logout}
               >
                 <LogOut className="h-4 w-4" />
@@ -160,13 +161,13 @@ export function Navbar() {
           ) : header.showAuthActions ? (
             <div className="hidden lg:flex gap-2">
               <Link href="/login">
-                <Button variant="outline" className="gap-2 rounded-full h-9 shadow-sm text-black px-3 xl:px-4">
+                 <Button variant="outline" className="gap-2 rounded-none h-9 border-[#bcb5a9] bg-transparent font-sans text-[11px] uppercase tracking-[0.08em] text-[#2e2b27] px-3 xl:px-4">
                   <UserCircle className="h-4 w-4 hidden xl:block" />
                   {t('nav.signin')}
                 </Button>
               </Link>
               <Link href="/login?signup=true">
-                <Button className="gap-2 bg-black text-white hover:bg-gray-800 rounded-full h-9 shadow-sm px-3 xl:px-4">
+                 <Button className="gap-2 rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833] h-9 font-sans text-[11px] uppercase tracking-[0.08em] px-3 xl:px-4">
                   {t('nav.signup')}
                 </Button>
               </Link>
@@ -183,23 +184,24 @@ export function Navbar() {
                 <Menu className="h-5 w-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 flex flex-col bg-white">
+             <SheetContent side="left" className="w-[300px] sm:w-[350px] p-0 flex flex-col bg-[#f8f7f2]">
               <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
               <div
-                className="p-4 border-b border-gray-100 flex items-center gap-3 cursor-pointer"
+                 className="p-4 border-b flex items-center gap-3 cursor-pointer"
+                 style={{ borderColor: header.borderColor }}
                 onClick={() => { setIsMenuOpen(false); window.location.hash = "/"; }}
               >
                 <BrandWordmark />
               </div>
               <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] flex flex-col gap-4">
-                <div className="h-px bg-gray-100 my-2" />
+                 <div className="h-px bg-[#d7d2c7] my-2" />
                 
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-base font-medium text-gray-500">Language</span>
+                   <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#81796e]">Language</span>
                   <select 
                     value={language} 
                     onChange={(e) => setLanguage(e.target.value as any)}
-                    className="h-10 w-[120px] text-sm border border-gray-200 rounded-md px-3 bg-white outline-none focus:ring-2 focus:ring-primary appearance-none"
+                     className="h-10 w-[120px] text-sm border border-[#d7d2c7] rounded-none px-3 bg-[#fbfaf6] outline-none focus:ring-2 focus:ring-[#1b1b1b] appearance-none"
                     style={{ WebkitAppearance: 'none' }}
                   >
                     <option value="EN">🇺🇸 EN</option>
@@ -209,11 +211,11 @@ export function Navbar() {
                 </div>
 
                 <div className="flex items-center justify-between mb-4">
-                  <span className="text-base font-medium text-gray-500">Currency</span>
+                   <span className="font-sans text-[11px] font-semibold uppercase tracking-[0.12em] text-[#81796e]">Currency</span>
                   <select 
                     value={currency} 
                     onChange={(e) => setCurrency(e.target.value as any)}
-                    className="h-10 w-[120px] text-sm border border-gray-200 rounded-md px-3 bg-white outline-none focus:ring-2 focus:ring-primary appearance-none"
+                     className="h-10 w-[120px] text-sm border border-[#d7d2c7] rounded-none px-3 bg-[#fbfaf6] outline-none focus:ring-2 focus:ring-[#1b1b1b] appearance-none"
                     style={{ WebkitAppearance: 'none' }}
                   >
                     <option value="KES">KES</option>
@@ -226,40 +228,40 @@ export function Navbar() {
                 {header.navItems.filter((item) => item.visible && (!item.requiresAuth || user)).map((item) => (
                   <div key={item.id}>
                     <Link href={item.href} onClick={() => setIsMenuOpen(false)}>
-                      <span className="block text-lg font-medium transition-colors cursor-pointer py-1" style={{ color: header.textColor }}>
+                       <span className="block font-sans text-xs font-semibold uppercase tracking-[0.1em] transition-colors cursor-pointer py-1" style={{ color: header.textColor }}>
                         {item.label}
                       </span>
                     </Link>
                     {item.children.filter((child) => child.visible).map((child) => (
                       <Link href={child.href} key={child.id} onClick={() => setIsMenuOpen(false)}>
-                        <span className="block pl-4 text-sm py-1.5" style={{ color: header.mutedTextColor }}>{child.label}</span>
+                         <span className="block pl-4 font-sans text-xs py-1.5" style={{ color: header.mutedTextColor }}>{child.label}</span>
                       </Link>
                     ))}
                   </div>
                 ))}
                 {header.showListProperty && user && (
                   <Link href="#" onClick={(e) => { e.preventDefault(); handleListPropertyClick(); }}>
-                      <Button variant="ghost" className="w-full justify-start gap-2 px-0 hover:bg-transparent text-lg h-auto py-2" style={{ color: header.accentColor }}>
+                       <Button variant="ghost" className="w-full justify-start gap-2 px-0 hover:bg-transparent font-sans text-xs uppercase tracking-[0.1em] h-auto py-2" style={{ color: header.accentColor }}>
                         <PlusCircle className="h-5 w-5" />
                         {header.listPropertyLabel}
                       </Button>
                   </Link>
                 )}
                 {header.showAuthActions && user ? (
-                  <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2" onClick={() => logout()}>
+                   <Button variant="outline" className="w-full justify-start gap-2 h-12 rounded-none border-[#bcb5a9] bg-transparent font-sans text-xs uppercase tracking-[0.1em] mt-2" onClick={() => logout()}>
                     <LogOut className="h-5 w-5" />
                     {t('nav.signout')}
                   </Button>
                 ) : header.showAuthActions ? (
                   <>
                     <Link href="/login">
-                      <Button variant="outline" className="w-full justify-start gap-2 h-12 text-lg mt-2">
+                       <Button variant="outline" className="w-full justify-start gap-2 h-12 rounded-none border-[#bcb5a9] bg-transparent font-sans text-xs uppercase tracking-[0.1em] mt-2">
                         <UserCircle className="h-5 w-5" />
                         {t('nav.signin')}
                       </Button>
                     </Link>
                     <Link href="/login?signup=true">
-                      <Button className="w-full justify-start gap-2 bg-black hover:bg-gray-800 text-white h-12 text-lg">
+                       <Button className="w-full justify-start gap-2 rounded-none bg-[#1b1b1b] hover:bg-[#3b3833] text-[#f8f7f2] h-12 font-sans text-xs uppercase tracking-[0.1em]">
                         {t('nav.signup')}
                       </Button>
                     </Link>
