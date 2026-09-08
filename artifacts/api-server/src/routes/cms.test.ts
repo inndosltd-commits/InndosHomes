@@ -12,6 +12,7 @@ const { db, cmsPages, pool, users } = await import("@workspace/db");
 const { signToken } = await import("./auth");
 
 const slug = "/contact";
+const dashboardSlug = "/dashboard";
 const testEmailPrefix = `cms-regression-${process.pid}-`;
 const developerId = randomUUID();
 const adminId = randomUUID();
@@ -44,6 +45,7 @@ const document: CmsDocument = {
 let server: Server;
 let baseUrl: string;
 let originalPage: typeof cmsPages.$inferSelect | undefined;
+let originalDashboardPage: typeof cmsPages.$inferSelect | undefined;
 let originalGlobalPage: typeof cmsPages.$inferSelect | undefined;
 
 type RequestOptions = {
@@ -75,8 +77,10 @@ before(async () => {
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup JSONB`);
   await db.execute(sql`ALTER TABLE cms_pages ADD COLUMN IF NOT EXISTS published_backup_at TIMESTAMPTZ`);
   [originalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, slug)).limit(1);
+  [originalDashboardPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, dashboardSlug)).limit(1);
   [originalGlobalPage] = await db.select().from(cmsPages).where(eq(cmsPages.slug, "__global__")).limit(1);
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  await db.delete(cmsPages).where(eq(cmsPages.slug, dashboardSlug));
   await db.delete(cmsPages).where(eq(cmsPages.slug, "__global__"));
   await db.insert(users).values([
     { id: developerId, name: "CMS Test Developer", email: developerEmail, password: "not-used", role: "developer" },
@@ -92,9 +96,13 @@ before(async () => {
 
 after(async () => {
   await db.delete(cmsPages).where(eq(cmsPages.slug, slug));
+  await db.delete(cmsPages).where(eq(cmsPages.slug, dashboardSlug));
   await db.delete(cmsPages).where(eq(cmsPages.slug, "__global__"));
   if (originalPage) {
     await db.insert(cmsPages).values(originalPage);
+  }
+  if (originalDashboardPage) {
+    await db.insert(cmsPages).values(originalDashboardPage);
   }
   if (originalGlobalPage) {
     await db.insert(cmsPages).values(originalGlobalPage);
@@ -228,6 +236,45 @@ test("lets a developer save, publish, and unpublish a page", async () => {
 
   const hiddenAgain = await request(`/api/cms/public${slug}`);
   assert.equal(hiddenAgain.status, 404);
+});
+
+test("seeds the User dashboard as an editable page and publishes its overview content", async () => {
+  const token = signToken(developerId);
+  const pages = await request("/api/cms/pages", { token });
+  assert.equal(pages.status, 200);
+  const dashboard = pages.body.find((page: { slug: string }) => page.slug === dashboardSlug);
+  assert.ok(dashboard);
+  assert.equal(dashboard.label, "User dashboard");
+  assert.equal(dashboard.draft.templateKey, "dashboard");
+  assert.ok(dashboard.draft.sections.length > 0);
+
+  const draft = structuredClone(dashboard.draft) as CmsDocument;
+  draft.pageTitle = "Editable dashboard overview";
+  const save = await request(`/api/cms/pages${dashboardSlug}`, {
+    method: "PUT",
+    token,
+    body: { draft },
+  });
+  assert.equal(save.status, 200);
+
+  const preview = await request(`/api/cms/preview${dashboardSlug}`, {
+    method: "POST",
+    token,
+    body: { draft },
+  });
+  assert.equal(preview.status, 200);
+
+  const publish = await request(`/api/cms/pages${dashboardSlug}/publish`, {
+    method: "POST",
+    token,
+  });
+  assert.equal(publish.status, 200);
+  assert.equal(publish.body.published.pageTitle, "Editable dashboard overview");
+
+  const publicPage = await request(`/api/cms/public${dashboardSlug}`);
+  assert.equal(publicPage.status, 200);
+  assert.equal(publicPage.body.published.templateKey, "dashboard");
+  assert.equal(publicPage.body.published.pageTitle, "Editable dashboard overview");
 });
 
 test("returns the saved draft for a developer preview without changing published content", async () => {

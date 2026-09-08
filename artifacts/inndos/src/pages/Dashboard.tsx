@@ -26,6 +26,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLanguage } from "@/lib/language";
 import { BrandWordmark } from "@/components/layout/BrandWordmark";
 import { normalizePropertySubtype, propertySubtypeLabelForType, propertyTypeLabel, propertyCategorySearchValues } from "@workspace/property-categories";
+import { CmsDashboardRenderer } from "@/components/cms/CmsRenderer";
+import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 
 function IdSideUpload({
   label, hint, currentPath, isUploading, isVerifying, inputRef, onChange
@@ -822,6 +824,7 @@ export default function Dashboard() {
   const { user, token, isLoading, logout, refreshUser } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
+  const { page: dashboardCmsPage } = usePublicCmsDocument("dashboard");
 
   // --- REAL-TIME STATE ---
   // Admin State
@@ -2361,6 +2364,11 @@ export default function Dashboard() {
                 )}
               </div>
             )}
+             {activeTab === "overview" && isPublishedCmsPage(dashboardCmsPage) && (
+               <div className="mb-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" data-testid="dashboard-cms-overview">
+                 <CmsDashboardRenderer document={dashboardCmsPage.published} />
+               </div>
+             )}
             {/* ANALYTICS TAB — role-specific */}
           <TabsContent value="analytics" className="space-y-6">
             {user.role === 'admin' && (

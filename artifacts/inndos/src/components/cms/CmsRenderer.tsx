@@ -735,3 +735,7 @@ export function CmsPreviewRenderer({
 }) {
   return <CmsDocumentRenderer slug={slug} label={label} document={document} sectionStatuses={sectionStatuses} includeChrome={includeChrome} previewMode={previewMode} />;
 }
+
+export function CmsDashboardRenderer({ document }: { document: CmsDocument }) {
+  return <CmsDocumentRenderer slug="dashboard" label="User dashboard" document={document} includeChrome={false} />;
+}

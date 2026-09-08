@@ -611,6 +611,7 @@ export const CmsDocumentTemplateKey = {
   bnb: "bnb",
   terms: "terms",
   privacy: "privacy",
+  dashboard: "dashboard",
 } as const;
 
 export interface CmsDocument {

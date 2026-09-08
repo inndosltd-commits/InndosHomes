@@ -982,7 +982,16 @@ export const GetPublicCmsPageResponse = zod.object({
   label: zod.string(),
   published: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -1124,7 +1133,16 @@ export const GetCmsPreviewResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -1234,6 +1252,7 @@ export const GetCmsPreviewResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -1373,7 +1392,16 @@ export const createCmsPreviewBodyDraftSectionsItemSettingsMaxPriceMax = 1000000;
 export const CreateCmsPreviewBody = zod.object({
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -1495,7 +1523,16 @@ export const CreateCmsPreviewResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -1609,6 +1646,7 @@ export const CreateCmsPreviewResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -1762,7 +1800,16 @@ export const ListCmsPagesResponseItem = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -1870,6 +1917,7 @@ export const ListCmsPagesResponseItem = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -1996,6 +2044,7 @@ export const ListCmsPagesResponseItem = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -2156,7 +2205,16 @@ export const GetCmsPageResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -2264,6 +2322,7 @@ export const GetCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -2388,6 +2447,7 @@ export const GetCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -2527,7 +2587,16 @@ export const updateCmsPageBodyDraftSectionsItemSettingsMaxPriceMax = 1000000;
 export const UpdateCmsPageBody = zod.object({
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -2658,7 +2727,16 @@ export const UpdateCmsPageResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -2768,6 +2846,7 @@ export const UpdateCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -2894,6 +2973,7 @@ export const UpdateCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -3053,7 +3133,16 @@ export const PublishCmsPageResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -3163,6 +3252,7 @@ export const PublishCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -3289,6 +3379,7 @@ export const PublishCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -3448,7 +3539,16 @@ export const UnpublishCmsPageResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -3562,6 +3662,7 @@ export const UnpublishCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -3688,6 +3789,7 @@ export const UnpublishCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -3847,7 +3949,16 @@ export const RestoreCmsPageResponse = zod.object({
   label: zod.string(),
   draft: zod.object({
     templateKey: zod
-      .enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"])
+      .enum([
+        "home",
+        "about",
+        "contact",
+        "pricing",
+        "bnb",
+        "terms",
+        "privacy",
+        "dashboard",
+      ])
       .optional(),
     contentVersion: zod.number().optional(),
     pageTitle: zod.string(),
@@ -3957,6 +4068,7 @@ export const RestoreCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),
@@ -4083,6 +4195,7 @@ export const RestoreCmsPageResponse = zod.object({
           "bnb",
           "terms",
           "privacy",
+          "dashboard",
         ])
         .optional(),
       contentVersion: zod.number().optional(),

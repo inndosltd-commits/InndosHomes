@@ -447,6 +447,8 @@ export default function DeveloperCMS() {
   if (!user || user.role !== "developer") return null;
 
   const pages = pagesQuery.data ?? [];
+  const frontendPages = pages.filter((page) => page.slug !== "/dashboard");
+  const dashboardPage = pages.find((page) => page.slug === "/dashboard");
   const selectedPage = pageQuery.data?.slug === selectedSlug ? pageQuery.data : pages.find((page) => page.slug === selectedSlug);
   const savedDraft = selectedPage?.draft ?? document;
   const updateDocument = <K extends keyof CmsDocument>(key: K, value: CmsDocument[K]) => setDocument((current) => current ? { ...current, [key]: value } : current);
@@ -669,14 +671,14 @@ export default function DeveloperCMS() {
               <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" status="Editable" active={activeGlobalSurface === "header"} onClick={() => setActiveGlobalSurface("header")} />
             </CmsSidebarGroup>
 
-            <CmsSidebarGroup label="Frontend pages" description={`${pages.length} public page${pages.length === 1 ? "" : "s"} available`} icon={Globe2}>
+            <CmsSidebarGroup label="Frontend pages" description={`${frontendPages.length} public page${frontendPages.length === 1 ? "" : "s"} available`} icon={Globe2}>
               {pagesQuery.isLoading ? (
                 <div className="space-y-2 px-2 py-1"><div className="h-12 animate-pulse rounded-lg bg-[#d7d2c7]" /><div className="h-12 animate-pulse rounded-lg bg-[#d7d2c7]" /></div>
               ) : pagesQuery.isError ? (
                 <div className="rounded-lg border border-[#d7b1a8] bg-[#f8e9e4] p-3 text-xs text-[#8b3028]">Could not load pages. Refresh to retry.</div>
-              ) : pages.length === 0 ? (
+              ) : frontendPages.length === 0 ? (
                 <div className="rounded-lg bg-[#f0ede6] p-3 text-xs text-[#6f685e]">No editable pages are configured yet.</div>
-              ) : pages.map((page) => {
+              ) : frontendPages.map((page) => {
                 const active = page.slug === selectedSlug;
                 return (
                   <button
@@ -702,7 +704,14 @@ export default function DeveloperCMS() {
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="User dashboard" description="Guest, tenant, owner and host flows" icon={LayoutDashboard} defaultOpen={false}>
-              <CmsReferenceItem icon={LayoutDashboard} label="Dashboard overview" description="Personal activity and account home" href="/dashboard" />
+              <CmsReferenceItem
+                icon={LayoutDashboard}
+                label="Dashboard overview"
+                description="Personal activity and account home"
+                status={dashboardPage?.published ? "Published" : "Editable"}
+                active={selectedSlug === "/dashboard" && !activeGlobalSurface}
+                onClick={() => { setActiveGlobalSurface(null); setSelectedSlug("/dashboard"); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
+              />
               <CmsReferenceItem icon={ListPlus} label="List property form" description="Create and publish a listing" href="/add-listing" />
               <CmsReferenceItem icon={FileText} label="Listings & property display" description="Manage listings and view details" href="/search" />
               <CmsReferenceItem icon={UsersRound} label="Bookings & messages" description="Customer conversations and reservations" href="/dashboard?tab=messages" />
@@ -717,7 +726,7 @@ export default function DeveloperCMS() {
           </div>
           <div className="border-t border-[#d7d2c7] bg-[#e1ded5] p-4">
             <Link href={selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/"} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> View selected page</Link>
-            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages are editable here. Dashboard and global surfaces are quick references.</p>
+            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages, the User dashboard overview, and global surfaces are editable here.</p>
           </div>
         </aside>
         <main className="min-w-0 flex-1">

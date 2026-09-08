@@ -58,7 +58,7 @@ export type CmsSection = {
 };
 
 export type CmsDocument = {
-  templateKey?: "home" | "about" | "contact" | "pricing" | "bnb" | "terms" | "privacy";
+  templateKey?: "home" | "about" | "contact" | "pricing" | "bnb" | "terms" | "privacy" | "dashboard";
   contentVersion?: number;
   pageTitle: string;
   metaDescription: string;
@@ -200,7 +200,7 @@ const cmsSectionSchema = z.object({
 }).strict();
 
 const cmsDocumentSchema = z.object({
-  templateKey: z.enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy"]).optional(),
+  templateKey: z.enum(["home", "about", "contact", "pricing", "bnb", "terms", "privacy", "dashboard"]).optional(),
   contentVersion: z.number().int().optional(),
   pageTitle: z.string(),
   metaDescription: z.string(),
@@ -290,6 +290,7 @@ const FRONT_PAGES = [
   { slug: "/contact", label: "Contact" },
   { slug: "/pricing", label: "Pricing" },
   { slug: "/bnb", label: "B&B" },
+  { slug: "/dashboard", label: "User dashboard" },
   { slug: "/terms", label: "Terms" },
   { slug: "/privacy", label: "Privacy" },
 ] as const;
@@ -527,6 +528,30 @@ const DEFAULT_DOCUMENTS: Record<string, CmsDocument> = {
           { title: "Hostels – Affordable Stays", body: "Student or on a tight budget?\n\ninndos has hostels listed directly by owners.\n\nSee hostels near universities instantly. Filter by price, WiFi, security, meals, room type. Chat the owner or manager directly. No agent fees.\n\nPerfect for JKUAT, UoN, Kenyatta or anywhere.\n\nHostel owners: List free. Fill rooms faster with serious students. Cheap. Safe. Direct from the owner.", href: "/search?type=hostel" },
         ],
       }),
+    ],
+  },
+  "/dashboard": {
+    templateKey: "dashboard",
+    contentVersion: CURRENT_CONTENT_VERSION,
+    pageTitle: "Your inndos dashboard",
+    metaDescription: "Manage your inndos activity, saved properties, messages, bookings, and listings from one place.",
+    backgroundColor: "#f9fafb",
+    textColor: "#111827",
+    accentColor: "#111827",
+    sections: [
+      makeSection("dashboard-hero", "hero", "Your dashboard", "Everything you need, in one place.", "Keep track of your property activity, saved places, messages, bookings, and profile from one simple workspace.", {
+        backgroundColor: "#111827",
+        textColor: "#ffffff",
+        accentColor: "#ffffff",
+      }),
+      makeSection("dashboard-activity", "feature", "Your activity", "Stay close to what matters.", "Your dashboard keeps the next step visible, whether you are finding a place, managing a listing, or connecting with a customer.", {
+        items: [
+          { title: "Saved properties", body: "Return to the places you want to compare or visit." },
+          { title: "Messages & link-ups", body: "Keep conversations with owners, guests, and property seekers moving." },
+          { title: "Bookings & reservations", body: "Review your requests, upcoming stays, and incoming customer enquiries." },
+        ],
+      }),
+      makeSection("dashboard-guidance", "content", "Make your next move", "Use your dashboard as your home base.", "Complete your profile, review new activity, and move between your personal and property tools whenever you need them."),
     ],
   },
   "/contact": {
