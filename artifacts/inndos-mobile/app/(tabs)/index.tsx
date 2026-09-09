@@ -10,7 +10,6 @@ import * as Location from "expo-location";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Dimensions,
   Image,
   Modal,
   Platform,
@@ -21,6 +20,7 @@ import {
   Text,
   TextInput,
   View,
+  useWindowDimensions,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
@@ -33,9 +33,6 @@ import { getApiBaseUrl } from "@/utils/api";
 import { AccountUpgradeModal } from "@/components/AccountUpgradeModal";
 import { PriceRangeSlider } from "@/components/PriceRangeSlider";
 import { normalizePropertySubtype } from "@workspace/property-categories";
-
-const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
-const MAP_HEIGHT = Math.round(SCREEN_HEIGHT * 0.36);
 
 // ── Filter types ────────────────────────────────────────────────────────────
 type FilterItem = {
@@ -276,6 +273,7 @@ function SectionBlock({
   onExploreMore?: () => void;
   colors: ReturnType<typeof useColors>;
 }) {
+  const { width } = useWindowDimensions();
   if (properties.length === 0) return null;
   // Pair items for 2-column layout
   const rows: Property[][] = [];
@@ -296,7 +294,7 @@ function SectionBlock({
       {rows.map((row, idx) => (
         <View key={idx} style={secStyles.row}>
           {row.map((p) => <PropertyCard key={p.id} property={p} />)}
-          {row.length === 1 && <View style={{ width: (SCREEN_WIDTH - 48) / 2 }} />}
+          {row.length === 1 && <View style={{ width: (width - 48) / 2 }} />}
         </View>
       ))}
       {total > 10 && onExploreMore && (
@@ -571,6 +569,7 @@ const filterS = StyleSheet.create({
 // ── Main screen ──────────────────────────────────────────────────────────────
 export default function BrowseScreen() {
   const colors = useColors();
+  const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const navigation = useNavigation();
@@ -1022,7 +1021,7 @@ export default function BrowseScreen() {
 
   const isWeb = Platform.OS === "web";
   const topPadding = isWeb ? 67 : insets.top;
-  const styles = getStyles(colors, topPadding);
+  const styles = getStyles(colors, topPadding, width, height);
 
   const hasAnySections = bnbHotelProperties.length > 0 || rentProperties.length > 0 || saleProperties.length > 0;
   const activeFilterCount = [
@@ -1447,13 +1446,14 @@ export default function BrowseScreen() {
   );
 }
 
-function getStyles(colors: ReturnType<typeof useColors>, topPadding: number) {
+function getStyles(colors: ReturnType<typeof useColors>, topPadding: number, width: number, height: number) {
   const hPad = 12;
   const chipGap = 6;
   const filterCount = FILTER_TYPES.length;
   const sortCount = SORT_OPTIONS.length;
-  const filterChipW = Math.floor((SCREEN_WIDTH - hPad * 2 - chipGap * (filterCount - 1)) / filterCount);
-  const sortChipW   = Math.floor((SCREEN_WIDTH - hPad * 2 - chipGap * (sortCount - 1)) / sortCount);
+  const filterChipW = Math.floor((width - hPad * 2 - chipGap * (filterCount - 1)) / filterCount);
+  const sortChipW   = Math.floor((width - hPad * 2 - chipGap * (sortCount - 1)) / sortCount);
+  const mapHeight = Math.round(height * 0.36);
 
   return StyleSheet.create({
     container: { flex: 1 },
@@ -1509,10 +1509,10 @@ function getStyles(colors: ReturnType<typeof useColors>, topPadding: number) {
     viewToggle: { flexDirection: "row", borderWidth: 1, borderRadius: 7, overflow: "hidden" },
     viewToggleButton: { flexDirection: "row", alignItems: "center", gap: 5, paddingHorizontal: 10, paddingVertical: 8 },
     viewToggleText: { fontSize: 11, fontFamily: "Outfit_600SemiBold" },
-    mapWrapper: { height: MAP_HEIGHT, marginTop: 4 },
+    mapWrapper: { height: mapHeight, marginTop: 4 },
     center: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, paddingHorizontal: 40 },
-    loadingState: { minHeight: MAP_HEIGHT },
-    emptyState: { minHeight: MAP_HEIGHT * 0.5 },
+    loadingState: { minHeight: mapHeight },
+    emptyState: { minHeight: mapHeight * 0.5 },
     emptyText: { fontSize: 14, fontFamily: "Outfit_400Regular", textAlign: "center" },
     retryBtn: { paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8, marginTop: 8 },
     retryText: { fontSize: 14, fontFamily: "Outfit_600SemiBold" },
