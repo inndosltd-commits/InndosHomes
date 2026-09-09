@@ -674,12 +674,12 @@ export default function DeveloperCMS() {
   }, [activeResize]);
 
   return (
-    <div className="min-h-[100dvh] bg-[#f1efe9] font-sans text-[#1b1b1b]">
+    <div className="cms-control-room min-h-[100dvh] bg-[#f1efe9] font-sans text-[#1b1b1b]">
       <header className="sticky top-0 z-30 border-b border-[#d7d2c7] bg-[#f8f7f2]/95 backdrop-blur">
         <div className="flex min-h-16 items-center justify-between gap-4 px-5 md:px-8">
           <div className="flex items-center gap-4">
             <Link href="/" className="flex items-center gap-2" data-testid="link-cms-logo"><BrandWordmark /></Link>
-            <span className="hidden border-l border-[#d7d2c7] pl-4 font-sans text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
+            <span className="cms-label hidden border-l border-[#d7d2c7] pl-4 font-sans text-[10px] uppercase tracking-[0.2em] text-[#81796e] md:block">Website control room</span>
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs text-[#6f685e] sm:inline">{user.name}</span>
@@ -692,7 +692,7 @@ export default function DeveloperCMS() {
           <CmsResizeHandle target="sidebar" value={sidebarWidth} min={220} max={440} onStart={startResize} onKeyDown={updateResizeWithKeyboard} />
           <div className="border-b border-[#d7d2c7] p-5 md:p-6">
             <p className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Website control room</p>
-            <h1 className="mt-2 text-2xl font-black tracking-[-0.05em]">Site map</h1>
+            <h1 className="cms-display mt-2 text-2xl font-black tracking-[-0.05em]">Site map</h1>
             <p className="mt-2 max-w-xs text-xs leading-5 text-[#71695f]">Organize the public experience and keep every dashboard surface easy to find.</p>
           </div>
           <div className="space-y-3 overflow-y-auto p-3">
