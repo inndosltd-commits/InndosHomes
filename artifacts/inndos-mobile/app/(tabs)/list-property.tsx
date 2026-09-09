@@ -1477,8 +1477,8 @@ export default function ListPropertyScreen() {
   const pickPhotosFromLibrary = async ()=>{
     if(!mediaLimitsLoaded){Alert.alert("Checking plan allowance","Please wait while we load your photo upload limit.");return;}
     if(currentPhotoCount>=imageLimit){Alert.alert("Limit reached",`Your plan allows up to ${imageLimit} photo(s).`);return;}
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if(perm.status!=="granted"){Alert.alert("Permission needed","Please allow photo library access.");return;}
+    // Android uses the system Photo Picker here. Do not request broad
+    // READ_MEDIA_* permissions; Google Play requires the picker for uploads.
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes:ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection:true,
@@ -1505,8 +1505,8 @@ export default function ListPropertyScreen() {
     if(videoLimit===0){Alert.alert("Upgrade required","Video upload is included with Pro (1 video) and Enterprise (5 videos).");return;}
     if(currentVideoCount>=videoLimit){Alert.alert("Limit reached",`Your plan allows up to ${videoLimit} video(s).`);return;}
     if(Platform.OS==="web"){Alert.alert("Not supported","Video library not available on web.");return;}
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if(perm.status!=="granted"){Alert.alert("Permission needed","Please allow media library access.");return;}
+    // Android uses the system Photo Picker here. Do not request broad
+    // READ_MEDIA_* permissions; Google Play requires the picker for uploads.
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes:ImagePicker.MediaTypeOptions.Videos,
       allowsMultipleSelection:false,

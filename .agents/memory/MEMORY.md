@@ -3,6 +3,7 @@
 - [Expo Launch Maps key](expo-launch-maps-key.md) — Expo Launch native prebuild needs the Maps key under an EXPO_PUBLIC-prefixed Replit secret.
 - [Expo project ownership](expo-launch-auth.md) — Trust EAS project lookup for the owner; the CLI user needs project access and may be a member under a different username.
 - [Native Google Maps attribution](native-google-maps-attribution.md) — Keep the provider-rendered watermark untouched; its text, color, and placement are not app styling controls.
+- [Android system media picker](android-photo-picker-policy.md) — Android uploads must use the system Photo Picker without broad READ_MEDIA or external-storage permissions.
 - [Presigned listing media trust](presigned-listing-media-trust.md) — Treat upload-grant metadata as untrusted; verify owner and stored bytes before attaching media.
 - [Authorization-dependent query caches](authorization-dependent-query-caches.md) — Scope caches by user when an API response changes with caller authorization.
 - [Subscription payment binding](subscription-payment-binding.md) — Activate paid plans only from a completed gateway result bound to the exact pending payment.

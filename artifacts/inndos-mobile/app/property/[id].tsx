@@ -14,7 +14,6 @@ import { getImageUrl } from "@/utils/imageUrl";
 import { resolveAmenityLabel } from "@/utils/amenities";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import * as MediaLibrary from "expo-media-library";
 import * as FileSystem from "expo-file-system/legacy";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -277,15 +276,6 @@ export default function PropertyDetailScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     let localUri: string | null = null;
     try {
-      const permission = await MediaLibrary.requestPermissionsAsync();
-      if (!permission.granted) {
-        Alert.alert(
-          "Photos permission needed",
-          "Allow INNDOS to access your photo library so the watermarked file can be saved.",
-        );
-        return;
-      }
-
       const cacheDirectory = FileSystem.cacheDirectory;
       if (!cacheDirectory) throw new Error("Device cache is unavailable");
       const extension = kind === "video" ? "mp4" : "jpg";
@@ -293,12 +283,14 @@ export default function PropertyDetailScreen() {
       const result = await FileSystem.downloadAsync(downloadUrl, localUri);
       if (result.status !== 200) throw new Error(`Download failed with status ${result.status}`);
 
-      await MediaLibrary.createAssetAsync(result.uri);
+      // Use the native share sheet instead of requesting photo-library access.
+      // Users can choose Files, Photos, or another installed destination.
+      await Share.share({
+        message: `Watermarked ${kind} from INNDOS`,
+        title: `Save watermarked ${kind}`,
+        url: result.uri,
+      });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert(
-        "Downloaded",
-        `Watermarked ${kind} saved to your photo library.`,
-      );
     } catch {
       Alert.alert(
         "Download failed",
