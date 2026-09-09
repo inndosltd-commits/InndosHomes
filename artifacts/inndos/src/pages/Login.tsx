@@ -464,22 +464,15 @@ export default function Login() {
   const linkedinConfigured = Boolean(LINKEDIN_CLIENT_ID && LINKEDIN_CLIENT_ID !== "placeholder");
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#f1efe9] font-sans text-[#1b1b1b]">
+    <div className="min-h-screen overflow-x-hidden bg-gray-50">
       <Navbar />
-      <div className="container mx-auto grid min-h-[calc(100dvh-4rem)] min-w-0 max-w-6xl items-center gap-10 px-5 py-12 md:px-8 lg:grid-cols-[minmax(0,1fr)_430px] lg:gap-20">
-        <div className="hidden lg:block">
-          <p className="font-sans text-[10px] font-bold uppercase tracking-[0.22em] text-[#81796e]">Inndos account access</p>
-          <h1 className="mt-4 max-w-xl text-5xl font-black leading-[0.95] tracking-[-0.07em] text-[#1b1b1b]">A clear way back to your place.</h1>
-          <p className="mt-6 max-w-md text-sm leading-6 text-[#71695f]">Sign in to manage your listings, saved properties, conversations, bookings, and account details.</p>
-          <div className="mt-12 border-l-2 border-[#1b1b1b] pl-4 font-sans text-[11px] uppercase tracking-[0.14em] text-[#81796e]">Owners · Hosts · Tenants</div>
-        </div>
-        <Card className="w-full min-w-0 max-w-full justify-self-center rounded-none border-[#d7d2c7] bg-[#f8f7f2] shadow-[0_18px_50px_rgba(38,32,22,0.12)] md:max-w-md">
-          <CardHeader className="border-b border-[#d7d2c7] px-6 py-6 text-left">
-            <p className="mb-2 font-sans text-[10px] font-bold uppercase tracking-[0.2em] text-[#81796e]">Secure access</p>
-            <CardTitle className="text-2xl font-black tracking-[-0.04em] text-[#1b1b1b]">
+      <div className="container mx-auto flex items-center justify-center px-4 py-16">
+        <Card className="w-full max-w-md shadow-xl">
+          <CardHeader className="text-center">
+            <CardTitle className="text-2xl font-bold font-heading text-primary">
               {isResetPassword ? "Set New Password" : isForgotPassword ? "Reset Password" : (isSignUp ? "Create an Account" : "Welcome Back")}
             </CardTitle>
-            <CardDescription className="mt-2 text-sm leading-5 text-[#71695f]">
+            <CardDescription>
               {isResetPassword
                 ? "Enter your new password below."
                 : isForgotPassword
@@ -488,7 +481,7 @@ export default function Login() {
             </CardDescription>
           </CardHeader>
 
-          <CardContent className="px-6 py-6">
+          <CardContent>
             {isResetPassword ? (
               <form onSubmit={handleResetPassword} className="space-y-4">
                 <div className="space-y-2">
@@ -509,7 +502,7 @@ export default function Login() {
                     </button>
                   </div>
                 </div>
-                <Button type="submit" className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]" disabled={isLoading}>
+                <Button type="submit" className="w-full" disabled={isLoading}>
                   {isLoading ? "Saving..." : "Save New Password"}
                 </Button>
               </form>
@@ -527,9 +520,9 @@ export default function Login() {
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="reset-email">Email Address</Label>
-                    <Input id="reset-email" type="email" placeholder="name@example.com" className="rounded-none border-[#d7d2c7] bg-[#fbfaf6]" required />
+                    <Input id="reset-email" type="email" placeholder="name@example.com" required />
                   </div>
-                  <Button type="submit" className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]" disabled={isLoading}>
+                  <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Sending..." : "Send Reset Link"}
                   </Button>
                   <div className="text-center mt-4">
@@ -541,9 +534,9 @@ export default function Login() {
               )
             ) : (
               <Tabs key={isSignUp ? "signup" : "login"} defaultValue="owner" className="w-full">
-                <TabsList className={`grid w-full mb-8 rounded-none border border-[#d7d2c7] bg-[#eeebe3] p-1 ${isSignUp ? "grid-cols-3" : "grid-cols-3"}`}>
+                <TabsList className={`grid w-full mb-8 ${isSignUp ? "grid-cols-3" : "grid-cols-3"}`}>
                   {(isSignUp ? SIGNUP_ROLES : LOGIN_ROLES).map((role) => (
-                    <TabsTrigger key={role} value={role} className="rounded-none text-[11px] font-semibold uppercase tracking-[0.08em] px-1 data-[state=active]:bg-[#f8f7f2] data-[state=active]:text-[#1b1b1b] data-[state=active]:shadow-sm">
+                    <TabsTrigger key={role} value={role} className="text-xs px-1">
                       {ROLE_LABELS[role]}
                     </TabsTrigger>
                   ))}
@@ -582,13 +575,13 @@ export default function Login() {
                               type="tel"
                               placeholder="07XXXXXXXX or +254XXXXXXXXX"
                               disabled={phoneVerified}
-                              className={`rounded-none border-[#d7d2c7] bg-[#fbfaf6] ${phoneVerified ? "border-green-500 bg-green-50" : ""}`}
+                              className={phoneVerified ? "border-green-500 bg-green-50" : ""}
                             />
                             <button
                               type="button"
                               onClick={() => handleSendOtp(role)}
                               disabled={isSendingOtp || phoneVerified}
-                              className="shrink-0 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] px-3 py-2 text-xs font-semibold uppercase tracking-[0.06em] hover:bg-[#eeebe3] disabled:opacity-50 transition-colors whitespace-nowrap"
+                              className="shrink-0 px-3 py-2 text-sm font-medium rounded-md border border-gray-300 bg-white hover:bg-gray-50 disabled:opacity-50 transition-colors whitespace-nowrap"
                             >
                               {isSendingOtp ? "Sending…" : otpSent && !phoneVerified ? "Resend" : "Send OTP"}
                             </button>
@@ -616,7 +609,7 @@ export default function Login() {
                               type="button"
                               onClick={() => handleVerifyOtp(role)}
                               disabled={isVerifyingOtp}
-                              className="shrink-0 rounded-none bg-[#1b1b1b] px-3 py-2 text-xs font-semibold uppercase tracking-[0.06em] text-[#f8f7f2] hover:bg-[#3b3833] disabled:opacity-50 transition-colors whitespace-nowrap"
+                              className="shrink-0 px-3 py-2 text-sm font-medium rounded-md bg-black text-white hover:bg-zinc-800 disabled:opacity-50 transition-colors whitespace-nowrap"
                             >
                               {isVerifyingOtp ? "Verifying…" : "Verify"}
                             </button>
