@@ -31,7 +31,7 @@
       },
       "icon": "./assets/images/icon.png",
       "package": "com.inndos.app",
-      "versionCode": 23,
+      "versionCode": 25,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
