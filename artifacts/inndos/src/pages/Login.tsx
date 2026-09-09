@@ -620,7 +620,7 @@ export default function Login() {
 
                       {/* Firm/Agency section — host only, signup only */}
                       {isSignUp && role === "host" && (
-                        <div className="border border-[#d7d2c7] bg-[#eeebe3] p-4 space-y-3">
+                        <div className="rounded-lg border border-blue-100 bg-blue-50/60 p-4 space-y-3">
                           <div className="flex items-start gap-3">
                             <Checkbox
                               id="is-registered-firm"
@@ -685,7 +685,6 @@ export default function Login() {
                           id={`email-${role}`}
                           type="email"
                           placeholder="Enter your email"
-                            className="rounded-none border-[#d7d2c7] bg-[#fbfaf6]"
                         />
                       </div>
                       <div className="space-y-2">
@@ -694,7 +693,7 @@ export default function Login() {
                           <Input
                             id={`password-${role}`}
                             type={showPasswords[`pw-${role}`] ? "text" : "password"}
-                             className="rounded-none border-[#d7d2c7] bg-[#fbfaf6] pr-10"
+                             className="pr-10"
                           />
                           <button
                             type="button"
@@ -707,7 +706,7 @@ export default function Login() {
                         </div>
                       </div>
                        <Button
-                         className="w-full rounded-none bg-[#1b1b1b] text-[#f8f7f2] hover:bg-[#3b3833]"
+                         className="w-full"
                         onClick={() => isSignUp ? handleSignUp(role) : handleLogin(role)}
                         disabled={isLoading}
                       >
@@ -726,7 +725,7 @@ export default function Login() {
                               <span className="w-full border-t" />
                             </div>
                             <div className="relative flex justify-center text-xs uppercase">
-                               <span className="bg-[#f8f7f2] px-2 font-sans text-[10px] uppercase tracking-[0.12em] text-[#81796e]">Or continue with</span>
+                               <span className="bg-white px-2 text-muted-foreground">Or continue with</span>
                             </div>
                           </div>
 
@@ -748,7 +747,7 @@ export default function Login() {
                                 type="button"
                                 onClick={() => handleFacebookLogin(role)}
                                 disabled={isLoading}
-                                className="flex items-center justify-center gap-3 w-full h-10 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] hover:bg-[#eeebe3] transition-colors text-xs font-semibold uppercase tracking-[0.05em] text-[#4a453e] disabled:opacity-50"
+                                className="flex items-center justify-center gap-3 w-full h-10 rounded border border-gray-300 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 disabled:opacity-50"
                               >
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="#1877F2">
                                   <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.41c0-3.025 1.792-4.697 4.533-4.697 1.313 0 2.686.236 2.686.236v2.97h-1.513c-1.491 0-1.956.93-1.956 1.886v2.268h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z"/>
@@ -761,7 +760,7 @@ export default function Login() {
                                 type="button"
                                 onClick={() => handleLinkedInLogin(role)}
                                 disabled={isLoading}
-                                className="flex items-center justify-center gap-3 w-full h-10 rounded-none border border-[#d7d2c7] bg-[#fbfaf6] hover:bg-[#eeebe3] transition-colors text-xs font-semibold uppercase tracking-[0.05em] text-[#4a453e] disabled:opacity-50"
+                                className="flex items-center justify-center gap-3 w-full h-10 rounded border border-gray-300 bg-white hover:bg-gray-50 transition-colors text-sm font-medium text-gray-700 disabled:opacity-50"
                               >
                                 <svg width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
                                   <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/>
@@ -774,14 +773,14 @@ export default function Login() {
                       )}
 
                       {isSignUp && (
-                        <div className={`flex items-start space-x-2 mt-4 border border-[#d7d2c7] p-2 transition-colors ${!termsAccepted ? "bg-transparent" : "bg-[#eeebe3]"}`}>
+                        <div className={`flex items-start space-x-2 mt-4 pt-2 rounded-md p-2 transition-colors ${!termsAccepted ? "bg-transparent" : ""}`}>
                           <Checkbox
                             id={`terms-${role}`}
                             className="mt-1"
                             checked={termsAccepted}
                             onCheckedChange={(checked) => setTermsAccepted(checked === true)}
                           />
-                          <label htmlFor={`terms-${role}`} className="text-xs leading-tight text-[#71695f] cursor-pointer select-none">
+                          <label htmlFor={`terms-${role}`} className="text-sm text-gray-500 leading-tight cursor-pointer select-none">
                             I agree to the <Link href="/terms" className="text-primary hover:underline font-medium">Terms and Conditions</Link> and acknowledge that I have read the privacy policy.
                           </label>
                         </div>
@@ -789,7 +788,7 @@ export default function Login() {
                       {!isSignUp && (
                         <>
                           <div className="flex justify-end mt-2">
-                            <Button variant="link" className="h-auto px-0 text-xs font-semibold text-[#4a453e]" onClick={() => setIsForgotPassword(true)}>
+                            <Button variant="link" className="text-xs px-0 h-auto font-medium" onClick={() => setIsForgotPassword(true)}>
                               Forgot Password?
                             </Button>
                           </div>
@@ -802,8 +801,8 @@ export default function Login() {
             )}
           </CardContent>
 
-          <CardFooter className="flex justify-center border-t border-[#d7d2c7] p-4">
-            <p className="font-sans text-xs text-[#81796e]">
+          <CardFooter className="flex justify-center border-t p-4">
+            <p className="text-xs text-muted-foreground">
               {isSignUp ? "Already have an account? " : "Don't have an account? "}
               <span
                 className="text-primary font-semibold cursor-pointer hover:underline"
