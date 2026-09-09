@@ -54,7 +54,6 @@ export function Footer() {
         <div>
           <h4 className="font-bold mb-4">{t("footer.follow")}</h4>
           <p className="text-sm whitespace-pre-line mb-4" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p>
-          
           <div className="flex items-center gap-4 mt-4">
             {visibleSocialLinks.map((link) => (
               <a key={link.id} href={link.href} target="_blank" rel="noopener noreferrer" aria-label={link.label} className="p-2 rounded-full transition-colors" style={{ color: footer.mutedTextColor, backgroundColor: `${footer.textColor}1a` }}>
