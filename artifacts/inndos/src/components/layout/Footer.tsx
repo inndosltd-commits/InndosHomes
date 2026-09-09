@@ -41,7 +41,7 @@ export function Footer() {
         </div>
         {footer.columns.filter((column) => column.visible).map((column) => (
           <div key={column.id}>
-            <h4 className="font-bold mb-4">{column.title}</h4>
+            <h4 className="font-bold mb-4" style={{ color: footer.textColor }}>{column.title}</h4>
             <ul className="space-y-2 text-sm">
               {column.links.filter((link) => link.visible).map((link) => (
                 <li key={link.id}>
@@ -52,7 +52,7 @@ export function Footer() {
           </div>
         ))}
         <div>
-          <h4 className="font-bold mb-4">{t("footer.follow")}</h4>
+          <h4 className="font-bold mb-4" style={{ color: footer.textColor }}>{t("footer.follow")}</h4>
           <p className="text-sm whitespace-pre-line mb-4" style={{ color: footer.mutedTextColor }}>{footer.contactText}</p>
           <div className="flex items-center gap-4 mt-4">
             {visibleSocialLinks.map((link) => (
