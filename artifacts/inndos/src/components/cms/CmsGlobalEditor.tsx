@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { GripVertical, Loader2, Plus, Save, Send, Trash2, Undo2, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { BrandWordmark } from "@/components/layout/BrandWordmark";
+import { useAuth } from "@/lib/auth";
 import {
   normalizeCmsGlobalDocument,
   type CmsGlobalDocument,
@@ -248,6 +249,7 @@ function FooterColumnEditor({ column, onChange, onDelete, onDragStart, onDrop }:
 }
 
 export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
+  const { token } = useAuth();
   const [document, setDocument] = useState<CmsGlobalDocument | null>(null);
   const [published, setPublished] = useState<CmsGlobalDocument | null>(null);
   const [backup, setBackup] = useState<CmsGlobalDocument | null>(null);
@@ -260,10 +262,12 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
   const [draggingColumnId, setDraggingColumnId] = useState<string | null>(null);
   const [draggingLayoutId, setDraggingLayoutId] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetch("/api/cms/global");
+      const response = await fetch("/api/cms/global", {
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Could not load global settings.");
        setDocument(normalizeCmsGlobalDocument(payload.draft));
@@ -274,8 +278,8 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     } finally {
       setLoading(false);
     }
-  };
-  useEffect(() => { void load(); }, []);
+  }, [token]);
+  useEffect(() => { if (token) void load(); }, [load, token]);
 
   const fingerprint = useMemo(() => document ? JSON.stringify(document) : "", [document]);
   const publishedFingerprint = useMemo(() => published ? JSON.stringify(published) : "", [published]);
@@ -284,7 +288,14 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
   const updateFooter = (patch: Partial<CmsGlobalDocument["footer"]>) => setDocument((current) => current ? { ...current, footer: { ...current.footer, ...patch } } : current);
 
   const request = async (url: string, options: RequestInit = {}) => {
-    const response = await fetch(url, { ...options, headers: { "Content-Type": "application/json", ...(options.headers ?? {}) } });
+    const response = await fetch(url, {
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(options.headers ?? {}),
+      },
+    });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(payload.message ?? payload.error ?? "Request failed.");
     return payload;
