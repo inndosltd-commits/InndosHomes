@@ -34,3 +34,4 @@
 - [CMS styling boundary](cms-style-scope.md) — CMS control-room typography must stay scoped to CMS surfaces; preserve the original public header typography.
 - [Hash-router links](hash-router-links.md) — internal CMS references must keep destinations and dashboard queries inside the URL hash.
 - [CMS global client auth](cms-global-client-auth.md) — direct Header/Footer editor requests must explicitly include the developer bearer token.
+- [Auth-gated hook order](auth-gated-hook-order.md) — keep every hook above loading and role-based early returns to avoid React error #310.

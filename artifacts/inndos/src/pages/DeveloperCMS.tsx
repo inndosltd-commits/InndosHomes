@@ -488,6 +488,28 @@ export default function DeveloperCMS() {
     }
   }, [pageQuery.data, selectedSlug]);
 
+  useEffect(() => {
+    if (!activeResize) return;
+    const handlePointerMove = (event: PointerEvent) => {
+      const delta = event.clientX - activeResize.startX;
+      if (activeResize.target === "sidebar") setSidebarWidth(clampResize(activeResize.startValue + delta, 220, 440));
+      else setPreviewWidth(clampResize(activeResize.startValue - delta, 300, 680));
+    };
+    const stopResize = () => setActiveResize(null);
+    window.document.addEventListener("pointermove", handlePointerMove);
+    window.document.addEventListener("pointerup", stopResize);
+    window.document.addEventListener("pointercancel", stopResize);
+    window.document.body.style.cursor = "col-resize";
+    window.document.body.style.userSelect = "none";
+    return () => {
+      window.document.removeEventListener("pointermove", handlePointerMove);
+      window.document.removeEventListener("pointerup", stopResize);
+      window.document.removeEventListener("pointercancel", stopResize);
+      window.document.body.style.cursor = "";
+      window.document.body.style.userSelect = "";
+    };
+  }, [activeResize]);
+
   if (authLoading) {
     return <div className="min-h-[100dvh] bg-[#f1efe9] p-8"><div className="mx-auto max-w-7xl animate-pulse space-y-5"><div className="h-16 bg-[#dfdbd1]" /><div className="h-[500px] bg-[#dfdbd1]" /></div></div>;
   }
@@ -668,28 +690,6 @@ export default function DeveloperCMS() {
     if (target === "sidebar") setSidebarWidth((current) => clampResize(current + direction * 16, 220, 440));
     else setPreviewWidth((current) => clampResize(current - direction * 16, 300, 680));
   };
-
-  useEffect(() => {
-    if (!activeResize) return;
-    const handlePointerMove = (event: PointerEvent) => {
-      const delta = event.clientX - activeResize.startX;
-      if (activeResize.target === "sidebar") setSidebarWidth(clampResize(activeResize.startValue + delta, 220, 440));
-      else setPreviewWidth(clampResize(activeResize.startValue - delta, 300, 680));
-    };
-    const stopResize = () => setActiveResize(null);
-    window.document.addEventListener("pointermove", handlePointerMove);
-    window.document.addEventListener("pointerup", stopResize);
-    window.document.addEventListener("pointercancel", stopResize);
-    window.document.body.style.cursor = "col-resize";
-    window.document.body.style.userSelect = "none";
-    return () => {
-      window.document.removeEventListener("pointermove", handlePointerMove);
-      window.document.removeEventListener("pointerup", stopResize);
-      window.document.removeEventListener("pointercancel", stopResize);
-      window.document.body.style.cursor = "";
-      window.document.body.style.userSelect = "";
-    };
-  }, [activeResize]);
 
   return (
     <div className="cms-control-room min-h-[100dvh] bg-[#f1efe9] font-sans text-[#1b1b1b]">
