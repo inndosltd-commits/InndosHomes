@@ -97,7 +97,25 @@ function CmsReferenceItem({
     </>
   );
   const className = `group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? "bg-[#f8f7f2] shadow-sm" : "hover:bg-[#f8f7f2]"}`;
-  return onClick ? <button type="button" onClick={onClick} className={className}>{content}</button> : <Link href={href ?? "/"} className={className}>{content}</Link>;
+  if (onClick) {
+    return <button type="button" onClick={onClick} className={className}>{content}</button>;
+  }
+
+  // The web app uses a hash router, while a normal `href="/dashboard?..."`
+  // would first navigate the browser pathname and lose the dashboard tab.
+  const target = href ?? "/";
+  return (
+    <a
+      href={`#${target}`}
+      onClick={(event) => {
+        event.preventDefault();
+        window.location.hash = target;
+      }}
+      className={className}
+    >
+      {content}
+    </a>
+  );
 }
 
 const USER_DASHBOARD_COMMON_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [

@@ -32,3 +32,4 @@
 - [CMS publish restore snapshots](cms-publish-restore.md) — publishing keeps one reversible prior version; restore swaps the current version into that snapshot slot.
 - [CMS specialized runtime blocks](cms-specialized-runtime.md) — resolve page-specific behavior from stable settings keys or ID prefixes so added presets retain live functionality.
 - [CMS styling boundary](cms-style-scope.md) — CMS control-room typography must stay scoped to CMS surfaces; preserve the original public header typography.
+- [Hash-router links](hash-router-links.md) — internal CMS references must keep destinations and dashboard queries inside the URL hash.

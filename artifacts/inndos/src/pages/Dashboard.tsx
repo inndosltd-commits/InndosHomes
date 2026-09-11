@@ -819,6 +819,22 @@ function formatProfileSubscriptionDate(value: unknown): string {
     : date.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
 
+function dashboardTabFromUrl(): string {
+  const hashQuery = window.location.hash.split("?")[1] ?? "";
+  const query = hashQuery || window.location.search.replace(/^\?/, "");
+  return new URLSearchParams(query).get("tab") || "overview";
+}
+
+function roleRequiredForDashboardTab(tab: string): "owner or host" | "admin" | null {
+  if (["listings", "reservations", "notifications", "property-likes", "subscription"].includes(tab)) {
+    return "owner or host";
+  }
+  if (["all-properties", "users", "admin-subscriptions", "payment-settings", "sms-settings", "admin-reviews", "notif-templates", "admin-marketing"].includes(tab)) {
+    return "admin";
+  }
+  return null;
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, token, isLoading, logout, refreshUser } = useAuth();
@@ -923,15 +939,12 @@ export default function Dashboard() {
     .sort((a: any, z: any) => new Date(a.startDate).getTime() - new Date(z.startDate).getTime())[0];
 
   const [activeTab, setActiveTab] = useState(() => {
-    const hash = window.location.hash;
-    const query = hash.split("?")[1] ?? "";
-    return new URLSearchParams(query).get("tab") || "overview";
+    return dashboardTabFromUrl();
   });
 
   useEffect(() => {
     const syncTabFromUrl = () => {
-      const query = window.location.hash.split("?")[1] ?? "";
-      setActiveTab(new URLSearchParams(query).get("tab") || "overview");
+      setActiveTab(dashboardTabFromUrl());
     };
     window.addEventListener("hashchange", syncTabFromUrl);
     return () => window.removeEventListener("hashchange", syncTabFromUrl);
@@ -1672,6 +1685,25 @@ export default function Dashboard() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+      </div>
+    );
+  }
+
+  const requiredRole = roleRequiredForDashboardTab(activeTab);
+  if (user.role === "developer" && requiredRole) {
+    return (
+      <div className="min-h-screen bg-[#f8f7f2] px-6 py-16">
+        <div className="mx-auto max-w-xl rounded-2xl border border-[#d7d2c7] bg-white p-8 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#81796e]">Live dashboard panel</p>
+          <h1 className="mt-3 text-2xl font-bold text-[#252525]">This panel needs a {requiredRole} account</h1>
+          <p className="mt-3 text-sm leading-6 text-[#6f685e]">
+            The link opened correctly, but developer accounts are limited to the website CMS and shared dashboard references.
+            Sign in with the appropriate account to use this functional panel.
+          </p>
+          <Button type="button" className="mt-6" onClick={() => setLocation("/developer/cms")}>
+            Back to Website CMS
+          </Button>
+        </div>
       </div>
     );
   }
