@@ -118,33 +118,41 @@ function CmsReferenceItem({
   );
 }
 
-const USER_DASHBOARD_COMMON_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
-  { icon: LayoutDashboard, label: "My profile", description: "Account details and verification", href: "/dashboard?tab=settings" },
-  { icon: UsersRound, label: "Messages & conversations", description: "Live inbox and customer chats", href: "/dashboard?tab=messages" },
-  { icon: FileText, label: "My bookings", description: "Bookings and stay requests", href: "/dashboard?tab=bookings" },
-  { icon: FileText, label: "Saved properties", description: "Personal saved-property collection", href: "/dashboard?tab=saved" },
-  { icon: Globe2, label: "Analytics", description: "Role-specific activity and performance", href: "/dashboard?tab=analytics" },
-  { icon: FileText, label: "Transactions", description: "Property transaction confirmations", href: "/dashboard?tab=transactions" },
+type DashboardPanelReference = {
+  icon: LucideIcon;
+  label: string;
+  description: string;
+  href: string;
+  cmsSlug: string;
+};
+
+const USER_DASHBOARD_COMMON_REFERENCES: DashboardPanelReference[] = [
+  { icon: LayoutDashboard, label: "My profile", description: "Account details and verification", href: "/dashboard?tab=settings", cmsSlug: "/dashboard-settings" },
+  { icon: UsersRound, label: "Messages & conversations", description: "Live inbox and customer chats", href: "/dashboard?tab=messages", cmsSlug: "/dashboard-messages" },
+  { icon: FileText, label: "My bookings", description: "Bookings and stay requests", href: "/dashboard?tab=bookings", cmsSlug: "/dashboard-bookings" },
+  { icon: FileText, label: "Saved properties", description: "Personal saved-property collection", href: "/dashboard?tab=saved", cmsSlug: "/dashboard-saved" },
+  { icon: Globe2, label: "Analytics", description: "Role-specific activity and performance", href: "/dashboard?tab=analytics", cmsSlug: "/dashboard-analytics" },
+  { icon: FileText, label: "Transactions", description: "Property transaction confirmations", href: "/dashboard?tab=transactions", cmsSlug: "/dashboard-transactions" },
 ];
 
-const USER_DASHBOARD_LISTER_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
-  { icon: ListPlus, label: "List property form", description: "Create and publish a listing", href: "/add-listing" },
-  { icon: FileText, label: "My listings", description: "Edit, view, feature or deactivate listings", href: "/dashboard?tab=listings" },
-  { icon: UsersRound, label: "Reservations received", description: "Incoming guest and customer requests", href: "/dashboard?tab=reservations" },
-  { icon: FileText, label: "Listing notifications", description: "Booking and property alerts", href: "/dashboard?tab=notifications" },
-  { icon: FileText, label: "Property likes", description: "People who saved your listings", href: "/dashboard?tab=property-likes" },
-  { icon: LayoutTemplate, label: "Subscription", description: "Plan, limits and upgrades", href: "/dashboard?tab=subscription" },
+const USER_DASHBOARD_LISTER_REFERENCES: DashboardPanelReference[] = [
+  { icon: ListPlus, label: "List property form", description: "Create and publish a listing", href: "/add-listing", cmsSlug: "/dashboard-list-property" },
+  { icon: FileText, label: "My listings", description: "Edit, view, feature or deactivate listings", href: "/dashboard?tab=listings", cmsSlug: "/dashboard-listings" },
+  { icon: UsersRound, label: "Reservations received", description: "Incoming guest and customer requests", href: "/dashboard?tab=reservations", cmsSlug: "/dashboard-reservations" },
+  { icon: FileText, label: "Listing notifications", description: "Booking and property alerts", href: "/dashboard?tab=notifications", cmsSlug: "/dashboard-notifications" },
+  { icon: FileText, label: "Property likes", description: "People who saved your listings", href: "/dashboard?tab=property-likes", cmsSlug: "/dashboard-property-likes" },
+  { icon: LayoutTemplate, label: "Subscription", description: "Plan, limits and upgrades", href: "/dashboard?tab=subscription", cmsSlug: "/dashboard-subscription" },
 ];
 
-const USER_DASHBOARD_ADMIN_REFERENCES: Array<{ icon: LucideIcon; label: string; description: string; href: string }> = [
-  { icon: FileText, label: "All properties", description: "Review, approve and manage listings", href: "/dashboard?tab=all-properties" },
-  { icon: UsersRound, label: "User management", description: "Accounts, roles and approvals", href: "/dashboard?tab=users" },
-  { icon: LayoutTemplate, label: "Subscription management", description: "Plans and user subscriptions", href: "/dashboard?tab=admin-subscriptions" },
-  { icon: LayoutTemplate, label: "Payment settings", description: "Gateway and payment controls", href: "/dashboard?tab=payment-settings" },
-  { icon: FileText, label: "SMS settings", description: "Messaging provider configuration", href: "/dashboard?tab=sms-settings" },
-  { icon: FileText, label: "Reviews", description: "Moderate customer reviews", href: "/dashboard?tab=admin-reviews" },
-  { icon: FileText, label: "Notification templates", description: "Manage system notification copy", href: "/dashboard?tab=notif-templates" },
-  { icon: UsersRound, label: "Marketing", description: "Manage referral and marketer activity", href: "/dashboard?tab=admin-marketing" },
+const USER_DASHBOARD_ADMIN_REFERENCES: DashboardPanelReference[] = [
+  { icon: FileText, label: "All properties", description: "Review, approve and manage listings", href: "/dashboard?tab=all-properties", cmsSlug: "/dashboard-all-properties" },
+  { icon: UsersRound, label: "User management", description: "Accounts, roles and approvals", href: "/dashboard?tab=users", cmsSlug: "/dashboard-users" },
+  { icon: LayoutTemplate, label: "Subscription management", description: "Plans and user subscriptions", href: "/dashboard?tab=admin-subscriptions", cmsSlug: "/dashboard-admin-subscriptions" },
+  { icon: LayoutTemplate, label: "Payment settings", description: "Gateway and payment controls", href: "/dashboard?tab=payment-settings", cmsSlug: "/dashboard-payment-settings" },
+  { icon: FileText, label: "SMS settings", description: "Messaging provider configuration", href: "/dashboard?tab=sms-settings", cmsSlug: "/dashboard-sms-settings" },
+  { icon: FileText, label: "Reviews", description: "Moderate customer reviews", href: "/dashboard?tab=admin-reviews", cmsSlug: "/dashboard-admin-reviews" },
+  { icon: FileText, label: "Notification templates", description: "Manage system notification copy", href: "/dashboard?tab=notif-templates", cmsSlug: "/dashboard-notif-templates" },
+  { icon: UsersRound, label: "Marketing", description: "Manage referral and marketer activity", href: "/dashboard?tab=admin-marketing", cmsSlug: "/dashboard-admin-marketing" },
 ];
 
 type CmsResizeTarget = "sidebar" | "preview";
@@ -442,6 +450,7 @@ export default function DeveloperCMS() {
   const { user, isLoading: authLoading, logout } = useAuth();
   const [, setLocation] = useLocation();
   const [selectedSlug, setSelectedSlug] = useState("");
+  const [selectedLiveHref, setSelectedLiveHref] = useState<string | null>(null);
   const [activeGlobalSurface, setActiveGlobalSurface] = useState<"header" | "footer" | null>(null);
   const [document, setDocument] = useState<CmsDocument | null>(null);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
@@ -463,6 +472,15 @@ export default function DeveloperCMS() {
   const publishMutation = usePublishCmsPage();
   const restoreMutation = useRestoreCmsPage();
   const unpublishMutation = useUnpublishCmsPage();
+  const dashboardPanelIsActive = (cmsSlug: string) => selectedSlug === cmsSlug && !activeGlobalSurface;
+  const openDashboardPanel = (reference: DashboardPanelReference) => {
+    setActiveGlobalSurface(null);
+    setSelectedSlug(reference.cmsSlug);
+    setSelectedLiveHref(reference.href);
+    setDocument(null);
+    initializedForSlug.current = null;
+    setFeedback(null);
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -516,7 +534,7 @@ export default function DeveloperCMS() {
   if (!user || user.role !== "developer") return null;
 
   const pages = pagesQuery.data ?? [];
-  const frontendPages = pages.filter((page) => page.slug !== "/dashboard");
+  const frontendPages = pages.filter((page) => page.slug !== "/dashboard" && !page.slug.startsWith("/dashboard-"));
   const dashboardPage = pages.find((page) => page.slug === "/dashboard");
   const selectedPage = pageQuery.data?.slug === selectedSlug ? pageQuery.data : pages.find((page) => page.slug === selectedSlug);
   const savedDraft = selectedPage?.draft ?? document;
@@ -715,7 +733,7 @@ export default function DeveloperCMS() {
           </div>
           <div className="space-y-3 overflow-y-auto p-3">
             <CmsSidebarGroup label="Header" description="Global navigation and actions" icon={PanelTop}>
-              <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" status="Editable" active={activeGlobalSurface === "header"} onClick={() => setActiveGlobalSurface("header")} />
+              <CmsReferenceItem icon={LayoutTemplate} label="Global header" description="Brand, navigation, account actions" status="Editable" active={activeGlobalSurface === "header"} onClick={() => { setSelectedLiveHref(null); setActiveGlobalSurface("header"); }} />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Frontend pages" description={`${frontendPages.length} public page${frontendPages.length === 1 ? "" : "s"} available`} icon={Globe2}>
@@ -731,7 +749,7 @@ export default function DeveloperCMS() {
                   <button
                     key={page.slug}
                     type="button"
-                    onClick={() => { setActiveGlobalSurface(null); setSelectedSlug(page.slug); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
+                    onClick={() => { setActiveGlobalSurface(null); setSelectedSlug(page.slug); setSelectedLiveHref(null); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
                     className={`group flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${active ? "border-[#1b1b1b] bg-[#f8f7f2] shadow-sm" : "border-transparent hover:bg-[#f8f7f2]"}`}
                     data-testid={`button-select-cms-page-${page.slug}`}
                   >
@@ -747,7 +765,7 @@ export default function DeveloperCMS() {
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Footer" description="Global links and site information" icon={PanelBottom}>
-              <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" status="Editable" active={activeGlobalSurface === "footer"} onClick={() => setActiveGlobalSurface("footer")} />
+              <CmsReferenceItem icon={LayoutTemplate} label="Global footer" description="Links, legal pages, contact details" status="Editable" active={activeGlobalSurface === "footer"} onClick={() => { setSelectedLiveHref(null); setActiveGlobalSurface("footer"); }} />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="User dashboard" description="All role-based dashboard flows" icon={LayoutDashboard} defaultOpen={false}>
@@ -757,28 +775,28 @@ export default function DeveloperCMS() {
                 description="Personal activity and account home"
                 status={dashboardPage?.published ? "Published" : "Editable"}
                 active={selectedSlug === "/dashboard" && !activeGlobalSurface}
-                onClick={() => { setActiveGlobalSurface(null); setSelectedSlug("/dashboard"); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
+                onClick={() => { setActiveGlobalSurface(null); setSelectedSlug("/dashboard"); setSelectedLiveHref(null); setDocument(null); initializedForSlug.current = null; setFeedback(null); }}
               />
               <p className="px-3 pt-2 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Shared user panels</p>
-              {USER_DASHBOARD_COMMON_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Live panel" />)}
+              {USER_DASHBOARD_COMMON_REFERENCES.map((item) => <CmsReferenceItem key={item.href} icon={item.icon} label={item.label} description={item.description} status="Editable" active={dashboardPanelIsActive(item.cmsSlug)} onClick={() => openDashboardPanel(item)} />)}
               <p className="px-3 pt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Owner & host panels</p>
-              {USER_DASHBOARD_LISTER_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Live panel" />)}
+              {USER_DASHBOARD_LISTER_REFERENCES.map((item) => <CmsReferenceItem key={item.href} icon={item.icon} label={item.label} description={item.description} status="Editable" active={dashboardPanelIsActive(item.cmsSlug)} onClick={() => openDashboardPanel(item)} />)}
               <CmsReferenceItem icon={Globe2} label="Browse listings" description="Search the public listing directory" href="/search" status="Live page" />
               <p className="px-3 pt-3 text-[9px] font-bold uppercase tracking-[0.16em] text-[#9a9286]">Admin panels</p>
-              {USER_DASHBOARD_ADMIN_REFERENCES.map((item) => <CmsReferenceItem key={item.href} {...item} status="Admin panel" />)}
-              <CmsReferenceItem icon={Globe2} label="Marketer dashboard" description="Personal referral activity" href="/dashboard?tab=my-marketing" status="Marketer panel" />
+              {USER_DASHBOARD_ADMIN_REFERENCES.map((item) => <CmsReferenceItem key={item.href} icon={item.icon} label={item.label} description={item.description} status="Editable" active={dashboardPanelIsActive(item.cmsSlug)} onClick={() => openDashboardPanel(item)} />)}
+              <CmsReferenceItem icon={Globe2} label="Marketer dashboard" description="Personal referral activity" status="Editable" active={dashboardPanelIsActive("/dashboard-my-marketing")} onClick={() => openDashboardPanel({ icon: Globe2, label: "My Marketing", description: "Personal referral activity", href: "/dashboard?tab=my-marketing", cmsSlug: "/dashboard-my-marketing" })} />
             </CmsSidebarGroup>
 
             <CmsSidebarGroup label="Admin dashboard" description="Platform operations and moderation" icon={ShieldCheck} defaultOpen={false}>
-              <CmsReferenceItem icon={LayoutDashboard} label="Admin overview" description="Platform metrics and activity" href="/dashboard" />
-              <CmsReferenceItem icon={FileText} label="Property management" description="Review, approve and manage listings" href="/dashboard?tab=all-properties" />
-              <CmsReferenceItem icon={UsersRound} label="User management" description="Accounts, roles and approvals" href="/dashboard?tab=users" />
-              <CmsReferenceItem icon={ShieldCheck} label="Moderation & reviews" description="Reviews, notifications and controls" href="/dashboard?tab=admin-reviews" />
+              <CmsReferenceItem icon={LayoutDashboard} label="Admin overview" description="Platform metrics and activity" status="Editable" active={selectedSlug === "/dashboard" && !activeGlobalSurface} onClick={() => { setActiveGlobalSurface(null); setSelectedSlug("/dashboard"); setSelectedLiveHref(null); setDocument(null); initializedForSlug.current = null; setFeedback(null); }} />
+              <CmsReferenceItem icon={FileText} label="Property management" description="Review, approve and manage listings" status="Editable" active={dashboardPanelIsActive("/dashboard-all-properties")} onClick={() => openDashboardPanel(USER_DASHBOARD_ADMIN_REFERENCES[0]!)} />
+              <CmsReferenceItem icon={UsersRound} label="User management" description="Accounts, roles and approvals" status="Editable" active={dashboardPanelIsActive("/dashboard-users")} onClick={() => openDashboardPanel(USER_DASHBOARD_ADMIN_REFERENCES[1]!)} />
+              <CmsReferenceItem icon={ShieldCheck} label="Moderation & reviews" description="Reviews, notifications and controls" status="Editable" active={dashboardPanelIsActive("/dashboard-admin-reviews")} onClick={() => openDashboardPanel(USER_DASHBOARD_ADMIN_REFERENCES[5]!)} />
             </CmsSidebarGroup>
           </div>
           <div className="border-t border-[#d7d2c7] bg-[#e1ded5] p-4">
-            <Link href={selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/"} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> View selected page</Link>
-            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages, the Dashboard overview, and global surfaces are editable here. Other dashboard entries open their live functional panels.</p>
+            <Link href={selectedLiveHref ?? (selectedSlug ? (selectedSlug === "/" ? "/" : selectedSlug) : "/")} className="flex items-center gap-2 text-xs font-semibold text-[#5e574e] hover:text-[#1b1b1b]" data-testid="link-cms-view-page"><ExternalLink className="h-3.5 w-3.5" /> {selectedLiveHref ? "Open live panel" : "View selected page"}</Link>
+            <p className="mt-2 text-[10px] leading-4 text-[#81796e]">Frontend pages, Dashboard overview, and dashboard panels are editable here. Published panel content appears above the live functional tools.</p>
           </div>
         </aside>
         <main className="min-w-0 flex-1">

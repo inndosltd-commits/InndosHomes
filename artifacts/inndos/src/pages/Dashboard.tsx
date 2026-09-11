@@ -835,12 +835,16 @@ function roleRequiredForDashboardTab(tab: string): "owner or host" | "admin" | n
   return null;
 }
 
+function cmsSlugForDashboardTab(tab: string): string {
+  const slug = tab === "overview" ? "dashboard" : `dashboard-${tab}`;
+  return slug;
+}
+
 export default function Dashboard() {
   const [, setLocation] = useLocation();
   const { user, token, isLoading, logout, refreshUser } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
-  const { page: dashboardCmsPage } = usePublicCmsDocument("dashboard");
 
   // --- REAL-TIME STATE ---
   // Admin State
@@ -941,6 +945,7 @@ export default function Dashboard() {
   const [activeTab, setActiveTab] = useState(() => {
     return dashboardTabFromUrl();
   });
+  const { page: activeCmsPage } = usePublicCmsDocument(cmsSlugForDashboardTab(activeTab));
 
   useEffect(() => {
     const syncTabFromUrl = () => {
@@ -2396,9 +2401,9 @@ export default function Dashboard() {
                 )}
               </div>
             )}
-             {activeTab === "overview" && isPublishedCmsPage(dashboardCmsPage) && (
+             {isPublishedCmsPage(activeCmsPage) && (
                <div className="mb-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" data-testid="dashboard-cms-overview">
-                 <CmsDashboardRenderer document={dashboardCmsPage.published} />
+                 <CmsDashboardRenderer document={activeCmsPage.published} />
                </div>
              )}
             {/* ANALYTICS TAB — role-specific */}

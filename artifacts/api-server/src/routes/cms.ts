@@ -284,6 +284,30 @@ const cmsGlobalDocumentSchema = z.object({
   }).strict(),
 }).strict();
 
+const DASHBOARD_PANEL_PAGES = [
+  { slug: "/dashboard-list-property", label: "List property form" },
+  { slug: "/dashboard-settings", label: "My profile" },
+  { slug: "/dashboard-messages", label: "Messages & conversations" },
+  { slug: "/dashboard-bookings", label: "My bookings" },
+  { slug: "/dashboard-saved", label: "Saved properties" },
+  { slug: "/dashboard-analytics", label: "Analytics" },
+  { slug: "/dashboard-transactions", label: "Transactions" },
+  { slug: "/dashboard-listings", label: "My listings" },
+  { slug: "/dashboard-reservations", label: "Reservations received" },
+  { slug: "/dashboard-notifications", label: "Listing notifications" },
+  { slug: "/dashboard-property-likes", label: "Property likes" },
+  { slug: "/dashboard-subscription", label: "Subscription" },
+  { slug: "/dashboard-all-properties", label: "All properties" },
+  { slug: "/dashboard-users", label: "User management" },
+  { slug: "/dashboard-admin-subscriptions", label: "Subscription management" },
+  { slug: "/dashboard-payment-settings", label: "Payment settings" },
+  { slug: "/dashboard-sms-settings", label: "SMS settings" },
+  { slug: "/dashboard-admin-reviews", label: "Reviews" },
+  { slug: "/dashboard-notif-templates", label: "Notification templates" },
+  { slug: "/dashboard-admin-marketing", label: "Marketing" },
+  { slug: "/dashboard-my-marketing", label: "My Marketing" },
+] as const;
+
 const FRONT_PAGES = [
   { slug: "/", label: "Home" },
   { slug: "/about", label: "About" },
@@ -293,6 +317,7 @@ const FRONT_PAGES = [
   { slug: "/dashboard", label: "User dashboard" },
   { slug: "/terms", label: "Terms" },
   { slug: "/privacy", label: "Privacy" },
+  ...DASHBOARD_PANEL_PAGES,
 ] as const;
 
 const CURRENT_CONTENT_VERSION = 3;
@@ -402,6 +427,7 @@ const DEFAULT_GLOBAL_DOCUMENT: CmsGlobalDocument = {
 };
 
 function templateKeyForSlug(slug: string): NonNullable<CmsDocument["templateKey"]> {
+  if (slug.startsWith("/dashboard-")) return "dashboard";
   return slug === "/" ? "home" : slug.replace(/^\/+/, "") as NonNullable<CmsDocument["templateKey"]>;
 }
 

@@ -19,6 +19,8 @@ import { AdvancedMarker } from "@/components/ui/AdvancedMarker";
 const GOOGLE_API_KEY = import.meta.env.VITE_GOOGLE_API_KEY as string;
 import { GOOGLE_MAPS_LIBRARIES } from "@/lib/maps";
 import { VideoEditModal } from "@/components/VideoEditModal";
+import { CmsDashboardRenderer } from "@/components/cms/CmsRenderer";
+import { isPublishedCmsPage, usePublicCmsDocument } from "@/components/cms/usePublicCmsPage";
 const NAIROBI_CENTER = { lat: -1.2921, lng: 36.8219 };
 
 function getImageDisplayUrl(objectPath: string): string {
@@ -478,6 +480,7 @@ export default function AddListing() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const { token, user } = useAuth();
+  const { page: listPropertyCmsPage } = usePublicCmsDocument("dashboard-list-property");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isLoadingProperty, setIsLoadingProperty] = useState(false);
   const [loadedEditId, setLoadedEditId] = useState<string | null>(null);
@@ -1379,6 +1382,11 @@ export default function AddListing() {
       <Navbar />
       <div className="container mx-auto px-4 py-8">
         <div className="max-w-3xl mx-auto">
+          {isPublishedCmsPage(listPropertyCmsPage) && (
+            <div className="mb-8 overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm" data-testid="dashboard-cms-list-property">
+              <CmsDashboardRenderer document={listPropertyCmsPage.published} />
+            </div>
+          )}
           <div className="mb-8">
             <h1 className="text-3xl font-bold font-heading">{isEditing ? "Edit Listing" : "Add New Listing"}</h1>
             <p className="text-muted-foreground">{isEditing ? "Update your property details below." : "Fill in the details below to publish your property. Admin approval is required before the listing goes live."}</p>
