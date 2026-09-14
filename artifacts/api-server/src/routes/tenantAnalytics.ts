@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { users, bookings, favorites, propertyTransactions, properties } from "@workspace/db";
 import { eq, count, sum, and, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
@@ -54,7 +54,17 @@ router.get("/", async (req, res) => {
     .limit(10);
 
   // --- Monthly booking trends (last 6 months) ---
-  const monthlyBookings = await db.execute(sql`
+  const monthlyBookings = await db.execute(isMysql ? sql`
+    SELECT DATE_FORMAT(created_at, '%b %Y') as month,
+           DATE_FORMAT(created_at, '%Y-%m-01') as month_date,
+           COUNT(*) as count,
+           COALESCE(SUM(CASE WHEN status='confirmed' THEN total_price ELSE 0 END), 0) as spent
+    FROM bookings
+    WHERE user_id = ${userId}
+      AND created_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 6 MONTH)
+    GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+    ORDER BY month_date ASC
+  ` : sql`
     SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YYYY') as month,
            DATE_TRUNC('month', created_at) as month_date,
            COUNT(*)::int as count,

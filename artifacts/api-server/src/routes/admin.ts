@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { users, properties, bookings, subscriptions, payments, settings, subscriptionPlans, notifications, favorites, propertyTransactions } from "@workspace/db";
 import { eq, count, sum, ne, asc, desc, and, inArray, gte, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
@@ -12,6 +12,7 @@ import {
 import { getDashboardUrl } from "../lib/appUrl";
 import bcrypt from "bcryptjs";
 import { deletePropertyTransactionally, deleteUserTransactionally } from "../lib/propertyDeletion";
+import { randomUUID } from "node:crypto";
 
 const router = Router();
 
@@ -93,32 +94,32 @@ router.get("/stats", async (req, res) => {
   // Monthly trends (last 12 months)
   const [monthlyReg, monthlyProps, monthlyRev, monthlyBook] = await Promise.all([
     db.execute(sql`
-      SELECT TO_CHAR(DATE_TRUNC('month', join_date::date), 'Mon YY') as month,
-             DATE_TRUNC('month', join_date::date) as month_date,
-             COUNT(*)::int as count
-      FROM users WHERE join_date::date >= NOW() - INTERVAL '12 months'
-      GROUP BY DATE_TRUNC('month', join_date::date) ORDER BY month_date ASC
+      SELECT ${isMysql ? sql`DATE_FORMAT(join_date, '%b %y')` : sql`TO_CHAR(DATE_TRUNC('month', join_date::date), 'Mon YY')`} as month,
+             ${isMysql ? sql`DATE_FORMAT(join_date, '%Y-%m-01')` : sql`DATE_TRUNC('month', join_date::date)`} as month_date,
+             COUNT(*) as count
+      FROM users WHERE ${isMysql ? sql`join_date >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 12 MONTH)` : sql`join_date::date >= NOW() - INTERVAL '12 months'`}
+      GROUP BY ${isMysql ? sql`DATE_FORMAT(join_date, '%Y-%m')` : sql`DATE_TRUNC('month', join_date::date)`} ORDER BY month_date ASC
     `),
     db.execute(sql`
-      SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY') as month,
-             DATE_TRUNC('month', created_at) as month_date,
-             COUNT(*)::int as count
-      FROM properties WHERE created_at >= NOW() - INTERVAL '12 months'
-      GROUP BY DATE_TRUNC('month', created_at) ORDER BY month_date ASC
+      SELECT ${isMysql ? sql`DATE_FORMAT(created_at, '%b %y')` : sql`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY')`} as month,
+             ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m-01')` : sql`DATE_TRUNC('month', created_at)`} as month_date,
+             COUNT(*) as count
+      FROM properties WHERE created_at >= ${isMysql ? sql`DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 12 MONTH)` : sql`NOW() - INTERVAL '12 months'`}
+      GROUP BY ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m')` : sql`DATE_TRUNC('month', created_at)`} ORDER BY month_date ASC
     `),
     db.execute(sql`
-      SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY') as month,
-             DATE_TRUNC('month', created_at) as month_date,
-             COALESCE(SUM(CASE WHEN status='completed' THEN amount ELSE 0 END),0)::int as revenue
-      FROM payments WHERE created_at >= NOW() - INTERVAL '12 months'
-      GROUP BY DATE_TRUNC('month', created_at) ORDER BY month_date ASC
+      SELECT ${isMysql ? sql`DATE_FORMAT(created_at, '%b %y')` : sql`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY')`} as month,
+             ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m-01')` : sql`DATE_TRUNC('month', created_at)`} as month_date,
+             COALESCE(SUM(CASE WHEN status='completed' THEN amount ELSE 0 END),0) as revenue
+      FROM payments WHERE created_at >= ${isMysql ? sql`DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 12 MONTH)` : sql`NOW() - INTERVAL '12 months'`}
+      GROUP BY ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m')` : sql`DATE_TRUNC('month', created_at)`} ORDER BY month_date ASC
     `),
     db.execute(sql`
-      SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY') as month,
-             DATE_TRUNC('month', created_at) as month_date,
-             COUNT(*)::int as count
-      FROM bookings WHERE created_at >= NOW() - INTERVAL '12 months'
-      GROUP BY DATE_TRUNC('month', created_at) ORDER BY month_date ASC
+      SELECT ${isMysql ? sql`DATE_FORMAT(created_at, '%b %y')` : sql`TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YY')`} as month,
+             ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m-01')` : sql`DATE_TRUNC('month', created_at)`} as month_date,
+             COUNT(*) as count
+      FROM bookings WHERE created_at >= ${isMysql ? sql`DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 12 MONTH)` : sql`NOW() - INTERVAL '12 months'`}
+      GROUP BY ${isMysql ? sql`DATE_FORMAT(created_at, '%Y-%m')` : sql`DATE_TRUNC('month', created_at)`} ORDER BY month_date ASC
     `),
   ]);
 
@@ -212,15 +213,17 @@ router.patch("/properties/:id/verify", async (req, res) => {
   const userId = await requireAdmin(req, res);
   if (!userId) return;
 
-  const [prop] = await db
+  const verifyQuery = db
     .update(properties)
     .set({ isVerified: true, propertyStatus: "approved", adminComment: null, approvedAt: new Date() })
     .where(and(
       eq(properties.id, req.params.id),
       eq(properties.isVerified, false),
       eq(properties.propertyStatus, "pending"),
-    ))
-    .returning();
+    ));
+  const [prop] = isMysql
+    ? (await (async () => { await verifyQuery; return db.select().from(properties).where(eq(properties.id, req.params.id)); })())
+    : await verifyQuery.returning();
 
   if (!prop) {
     const [existing] = await db
@@ -267,11 +270,13 @@ router.patch("/properties/:id/flag", async (req, res) => {
     return;
   }
 
-  const [prop] = await db
+  const flagQuery = db
     .update(properties)
     .set({ isVerified: false, propertyStatus: "flagged", adminComment: comment.trim() })
-    .where(eq(properties.id, req.params.id))
-    .returning();
+    .where(eq(properties.id, req.params.id));
+  const [prop] = isMysql
+    ? (await (async () => { await flagQuery; return db.select().from(properties).where(eq(properties.id, req.params.id)); })())
+    : await flagQuery.returning();
 
   if (!prop) {
     res.status(404).json({ error: "Property not found" });
@@ -371,11 +376,13 @@ router.patch("/users/:id/status", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
+  const statusQuery = db
     .update(users)
     .set({ status })
-    .where(eq(users.id, req.params.id))
-    .returning({
+    .where(eq(users.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await statusQuery; return db.select({ id: users.id, name: users.name, email: users.email, role: users.role, status: users.status, joinDate: users.joinDate }).from(users).where(eq(users.id, req.params.id)); })())
+    : await statusQuery.returning({
       id: users.id,
       name: users.name,
       email: users.email,
@@ -415,10 +422,10 @@ router.post("/users", async (req, res) => {
   }
 
   const hashed = await bcrypt.hash(password, 10);
-  const [newUser] = await db
-    .insert(users)
-    .values({ name: name.trim(), email: email.toLowerCase().trim(), password: hashed, role: role as "owner" | "host" | "tenant" | "admin" | "developer", status: "active" })
-    .returning();
+  const userValues = { name: name.trim(), email: email.toLowerCase().trim(), password: hashed, role: role as "owner" | "host" | "tenant" | "admin" | "developer", status: "active" as const };
+  const [newUser] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(users).values({ ...userValues, id }); return db.select().from(users).where(eq(users.id, id)); })())
+    : await db.insert(users).values(userValues).returning();
 
   const { password: _pw, ...safeUser } = newUser;
   res.status(201).json(safeUser);
@@ -604,15 +611,15 @@ router.post("/subscriptions/assign", async (req, res) => {
 
   const now = new Date();
   const newSub = await db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${userId}`}))`);
+      if (!isMysql) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${userId}`}))`);
     await tx
       .update(subscriptions)
       .set({ status: "cancelled" })
       .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, "active")));
 
-    const [inserted] = await tx
-      .insert(subscriptions)
-      .values({
+    const subscriptionId = randomUUID();
+    const subscriptionValues = {
+        id: subscriptionId,
         userId,
         plan: "free",
         status: "active",
@@ -622,8 +629,10 @@ router.post("/subscriptions/assign", async (req, res) => {
         startDate: now.toISOString().slice(0, 10),
         endDate: "9999-12-31",
         featuredLimitOverride: null,
-      })
-      .returning();
+      };
+    const [inserted] = isMysql
+      ? (await (async () => { await tx.insert(subscriptions).values(subscriptionValues); return tx.select().from(subscriptions).where(eq(subscriptions.id, subscriptionId)); })())
+      : await tx.insert(subscriptions).values(subscriptionValues).returning();
     return inserted;
   });
 
@@ -718,8 +727,10 @@ router.post("/subscriptions/offline-payment", async (req, res) => {
 
   try {
     const result = await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${merchantReference}))`);
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${targetUser.id}`}))`);
+      if (!isMysql) {
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${merchantReference}))`);
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${targetUser.id}`}))`);
+      }
 
       const [duplicate] = await tx
         .select({ id: payments.id })
@@ -728,9 +739,9 @@ router.post("/subscriptions/offline-payment", async (req, res) => {
         .limit(1);
       if (duplicate) return { duplicate: true as const };
 
-      const [payment] = await tx
-        .insert(payments)
-        .values({
+      const paymentId = randomUUID();
+      const paymentValues = {
+          id: paymentId,
           userId: targetUser.id,
           merchantReference,
           amount,
@@ -745,17 +756,19 @@ router.post("/subscriptions/offline-payment", async (req, res) => {
             typeof note === "string" && note.trim() ? note.trim() : null,
           ].filter(Boolean).join(" · "),
           updatedAt: now,
-        })
-        .returning();
+        };
+      const [payment] = isMysql
+        ? (await (async () => { await tx.insert(payments).values(paymentValues); return tx.select().from(payments).where(eq(payments.id, paymentId)); })())
+        : await tx.insert(payments).values(paymentValues).returning();
 
       await tx
         .update(subscriptions)
         .set({ status: "cancelled" })
         .where(and(eq(subscriptions.userId, targetUser.id), eq(subscriptions.status, "active")));
 
-      const [subscription] = await tx
-        .insert(subscriptions)
-        .values({
+      const subscriptionId = randomUUID();
+      const subscriptionValues = {
+          id: subscriptionId,
           userId: targetUser.id,
           plan: normalizedPlan as "basic" | "pro" | "enterprise",
           status: "active",
@@ -765,8 +778,10 @@ router.post("/subscriptions/offline-payment", async (req, res) => {
           startDate,
           endDate,
           featuredLimitOverride: normalizedPlan === "enterprise" ? featuredLimitOverride : null,
-        })
-        .returning();
+        };
+      const [subscription] = isMysql
+        ? (await (async () => { await tx.insert(subscriptions).values(subscriptionValues); return tx.select().from(subscriptions).where(eq(subscriptions.id, subscriptionId)); })())
+        : await tx.insert(subscriptions).values(subscriptionValues).returning();
 
       await tx
         .update(payments)
@@ -864,11 +879,13 @@ router.patch("/subscriptions/:id", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
+  const updateQuery = db
     .update(subscriptions)
     .set(updates as Parameters<typeof db.update>[0] extends never ? never : Record<string, unknown>)
-    .where(eq(subscriptions.id, req.params.id))
-    .returning();
+    .where(eq(subscriptions.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(subscriptions).where(eq(subscriptions.id, req.params.id)); })())
+    : await updateQuery.returning();
 
   if (!updated) {
     res.status(404).json({ error: "Subscription not found" });
@@ -882,11 +899,13 @@ router.delete("/subscriptions/:id", async (req, res) => {
   const adminId = await requireAdmin(req, res);
   if (!adminId) return;
 
-  const [updated] = await db
+  const updateQuery = db
     .update(subscriptions)
     .set({ status: "cancelled" })
-    .where(eq(subscriptions.id, req.params.id))
-    .returning();
+    .where(eq(subscriptions.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(subscriptions).where(eq(subscriptions.id, req.params.id)); })())
+    : await updateQuery.returning();
 
   if (!updated) {
     res.status(404).json({ error: "Subscription not found" });
@@ -1087,9 +1106,7 @@ router.post("/plans", async (req, res) => {
   }
 
   try {
-    const [created] = await db
-      .insert(subscriptionPlans)
-      .values({
+    const planValues = {
         name,
         displayName: displayName.trim(),
         pricePerMonth: Math.max(0, Math.floor(pricePerMonth ?? 0)),
@@ -1103,8 +1120,12 @@ router.post("/plans", async (req, res) => {
         features: Array.isArray(features) ? features.filter(f => f.trim()) : [],
         isActive: isActive !== false,
         updatedAt: new Date(),
-      })
-      .returning();
+      };
+    const [created] = isMysql
+      ? (await (async () => { await db.insert(subscriptionPlans).values(planValues); return db.select().from(subscriptionPlans).where(eq(subscriptionPlans.name, name)); })())
+      : await db
+      .insert(subscriptionPlans)
+      .values(planValues).returning();
     const { invalidatePlanCache } = await import("./subscriptions");
     invalidatePlanCache();
     res.status(201).json(created);
@@ -1151,11 +1172,13 @@ router.put("/plans/:name", async (req, res) => {
   if (Array.isArray(features)) updates.features = features.filter(f => f.trim());
   if (isActive !== undefined) updates.isActive = Boolean(isActive);
 
-  const [updated] = await db
+  const updateQuery = db
     .update(subscriptionPlans)
     .set(updates as Parameters<typeof db.update>[0] extends never ? never : Record<string, unknown>)
-    .where(eq(subscriptionPlans.name, name))
-    .returning();
+    .where(eq(subscriptionPlans.name, name));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(subscriptionPlans).where(eq(subscriptionPlans.name, name)); })())
+    : await updateQuery.returning();
 
   if (!updated) {
     res.status(404).json({ error: "Plan not found" });
@@ -1175,10 +1198,9 @@ router.delete("/plans/:name", async (req, res) => {
 
   const { name } = req.params;
 
-  const [deleted] = await db
-    .delete(subscriptionPlans)
-    .where(eq(subscriptionPlans.name, name))
-    .returning();
+  const [existing] = await db.select().from(subscriptionPlans).where(eq(subscriptionPlans.name, name));
+  if (existing) await db.delete(subscriptionPlans).where(eq(subscriptionPlans.name, name));
+  const deleted = existing;
 
   if (!deleted) {
     res.status(404).json({ error: "Plan not found" });
@@ -1318,7 +1340,13 @@ router.get("/notification-templates/:key", async (req, res) => {
   if (!adminId) return;
 
   try {
-    const result = await db.execute(sql`
+    const result = isMysql ? await db.execute(sql`
+      UPDATE notification_templates
+      SET subject = ${subject ?? null}, body = ${body.trim()}, cta_label = ${ctaLabel ?? null},
+          updated_by = ${adminId}, updated_at = NOW()
+      WHERE \`key\` = ${req.params.key}
+    `).then(async () => ({ rows: (await db.execute(sql`SELECT * FROM notification_templates WHERE \`key\` = ${req.params.key}`)).rows }))
+    : await db.execute(sql`
       SELECT id, key, category, channel, label, subject, body, cta_label,
              default_subject, default_body, default_cta_label,
              variables, is_active, updated_by, updated_at
@@ -1381,7 +1409,13 @@ router.post("/notification-templates/:key/reset", async (req, res) => {
   if (!adminId) return;
 
   try {
-    const result = await db.execute(sql`
+    const result = isMysql ? await db.execute(sql`
+      UPDATE notification_templates
+      SET subject = default_subject, body = default_body, cta_label = default_cta_label,
+          updated_by = ${adminId}, updated_at = NOW()
+      WHERE \`key\` = ${req.params.key}
+    `).then(async () => ({ rows: (await db.execute(sql`SELECT * FROM notification_templates WHERE \`key\` = ${req.params.key}`)).rows }))
+    : await db.execute(sql`
       UPDATE notification_templates
       SET subject   = default_subject,
           body      = default_body,

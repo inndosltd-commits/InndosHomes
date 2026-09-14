@@ -4,7 +4,7 @@
  */
 
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import {
   propertyTransactions,
   bookings,
@@ -179,11 +179,9 @@ router.post("/:id/confirm", async (req, res) => {
   const newStatus = computeStatus(newOwnerConf, newTenantConf, tx.transactionType as "rental" | "sale");
   updateData.status = newStatus;
 
-  const [updated] = await db
-    .update(propertyTransactions)
-    .set(updateData)
-    .where(eq(propertyTransactions.id, req.params.id))
-    .returning();
+  const [updated] = isMysql
+    ? (await (async () => { await db.update(propertyTransactions).set(updateData).where(eq(propertyTransactions.id, req.params.id)); return db.select().from(propertyTransactions).where(eq(propertyTransactions.id, req.params.id)); })())
+    : await db.update(propertyTransactions).set(updateData).where(eq(propertyTransactions.id, req.params.id)).returning();
 
   const dashboardUrl = getDashboardUrl();
 
@@ -387,16 +385,15 @@ router.post("/admin/:id/resolve", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
-    .update(propertyTransactions)
-    .set({
+  const updateValues = {
       status,
       adminResolvedBy: userId,
       adminResolvedAt: new Date(),
       adminNotes: adminNotes ?? null,
-    })
-    .where(eq(propertyTransactions.id, req.params.id))
-    .returning();
+    };
+  const [updated] = isMysql
+    ? (await (async () => { await db.update(propertyTransactions).set(updateValues).where(eq(propertyTransactions.id, req.params.id)); return db.select().from(propertyTransactions).where(eq(propertyTransactions.id, req.params.id)); })())
+    : await db.update(propertyTransactions).set(updateValues).where(eq(propertyTransactions.id, req.params.id)).returning();
 
   const message = `Admin has resolved the transaction for "${tx.propertyTitle}" → ${status.replace(/_/g, " ")}.`;
 

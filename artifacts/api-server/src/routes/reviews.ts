@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
+import { randomUUID } from "node:crypto";
 import { reviews, reviewReplies, bookings, properties, users, notifications } from "@workspace/db";
 import { eq, and, desc, avg, count, inArray } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
@@ -191,16 +192,16 @@ router.post("/", async (req, res) => {
     return;
   }
 
-  const [inserted] = await db
-    .insert(reviews)
-    .values({
+  const reviewValues = {
       propertyId: booking.propertyId,
       reviewerId: userId,
       bookingId,
       rating,
       comment: comment?.trim() || null,
-    })
-    .returning();
+    };
+  const [inserted] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(reviews).values({ ...reviewValues, id }); return db.select().from(reviews).where(eq(reviews.id, id)); })())
+    : await db.insert(reviews).values(reviewValues).returning();
 
   // Notify property owner
   try {
@@ -306,17 +307,14 @@ router.post("/:reviewId/reply", async (req, res) => {
     .where(eq(reviewReplies.reviewId, reviewId));
 
   if (existing) {
-    const [updated] = await db
-      .update(reviewReplies)
-      .set({ reply: reply.trim(), createdAt: new Date() })
-      .where(eq(reviewReplies.reviewId, reviewId))
-      .returning();
+    const [updated] = isMysql
+      ? (await (async () => { await db.update(reviewReplies).set({ reply: reply.trim(), createdAt: new Date() }).where(eq(reviewReplies.reviewId, reviewId)); return db.select().from(reviewReplies).where(eq(reviewReplies.reviewId, reviewId)); })())
+      : await db.update(reviewReplies).set({ reply: reply.trim(), createdAt: new Date() }).where(eq(reviewReplies.reviewId, reviewId)).returning();
     res.json(updated);
   } else {
-    const [inserted] = await db
-      .insert(reviewReplies)
-      .values({ reviewId, ownerId: userId, reply: reply.trim() })
-      .returning();
+    const [inserted] = isMysql
+      ? (await (async () => { const id = randomUUID(); await db.insert(reviewReplies).values({ id, reviewId, ownerId: userId, reply: reply.trim() }); return db.select().from(reviewReplies).where(eq(reviewReplies.id, id)); })())
+      : await db.insert(reviewReplies).values({ reviewId, ownerId: userId, reply: reply.trim() }).returning();
     res.status(201).json(inserted);
   }
 });

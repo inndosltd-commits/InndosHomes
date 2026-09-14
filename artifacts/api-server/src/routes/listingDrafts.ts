@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db, listingDrafts } from "@workspace/db";
+import { db, listingDrafts, isMysql } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
 
@@ -41,14 +41,16 @@ router.put("/current", async (req, res) => {
     return;
   }
 
-  const [draft] = await db
-    .insert(listingDrafts)
-    .values({ userId, data })
-    .onConflictDoUpdate({
-      target: listingDrafts.userId,
+  if (isMysql) {
+    await db.insert(listingDrafts).values({ userId, data }).onDuplicateKeyUpdate({
       set: { data, updatedAt: new Date() },
-    })
-    .returning();
+    });
+    const [draft] = await db.select().from(listingDrafts).where(eq(listingDrafts.userId, userId)).limit(1);
+    res.json(draft);
+    return;
+  }
+  const [draft] = await db.insert(listingDrafts).values({ userId, data })
+    .onConflictDoUpdate({ target: listingDrafts.userId, set: { data, updatedAt: new Date() } }).returning();
 
   res.json(draft);
 });

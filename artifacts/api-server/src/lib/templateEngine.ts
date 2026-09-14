@@ -62,7 +62,7 @@ export async function resolveTemplates(
   }
   try {
     const result = await db.execute(
-      sql`SELECT key, body FROM notification_templates WHERE key = ANY(${keys}) AND is_active = true`
+      sql`SELECT key, body FROM notification_templates WHERE key IN (${sql.join(keys.map(key => sql`${key}`), sql`, `)}) AND is_active = true`
     );
     for (const row of result.rows as Record<string, unknown>[]) {
       if (typeof row.key === "string" && typeof row.body === "string" && row.body.trim()) {

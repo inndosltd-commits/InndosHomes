@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
+import { randomUUID } from "node:crypto";
 import {
   users, marketers, referrals, referralVisits, marketingAuditLog, notifications,
 } from "@workspace/db";
@@ -374,12 +375,15 @@ router.post("/admin/marketers", async (req, res) => {
   const marketerCode = await generateMarketerCode();
   const referralCode = await generateReferralCode(targetUser.name);
 
-  const [newMarketer] = await db.insert(marketers).values({
+  const marketerValues = {
     userId: targetUserId,
     marketerCode,
     referralCode,
     status: "active",
-  }).returning();
+  };
+  const [newMarketer] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(marketers).values({ ...marketerValues, id }); return db.select().from(marketers).where(eq(marketers.id, id)); })())
+    : await db.insert(marketers).values(marketerValues).returning();
 
   await auditLog(userId, "CONVERT_USER_TO_MARKETER", newMarketer.id, targetUserId,
     `Converted ${targetUser.name} (${targetUser.email}) to marketer ${marketerCode}`, ipFrom(req));
@@ -510,7 +514,9 @@ router.patch("/admin/marketers/:id", async (req, res) => {
       `Referral code changed from ${marketer.referralCode} to ${newCode}`, ipFrom(req));
   }
 
-  const [updated] = await db.update(marketers).set(updates).where(eq(marketers.id, id)).returning();
+  const [updated] = isMysql
+    ? (await (async () => { await db.update(marketers).set(updates).where(eq(marketers.id, id)); return db.select().from(marketers).where(eq(marketers.id, id)); })())
+    : await db.update(marketers).set(updates).where(eq(marketers.id, id)).returning();
   res.json({ marketer: updated });
 });
 

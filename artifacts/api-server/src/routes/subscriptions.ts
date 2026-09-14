@@ -1,5 +1,6 @@
 import { Router, type Response } from "express";
-import { db } from "@workspace/db";
+import { randomUUID } from "node:crypto";
+import { db, isMysql } from "@workspace/db";
 import { subscriptions, users, properties, payments, settings, subscriptionPlans, featuredListingUses } from "@workspace/db";
 import { eq, and, desc, count, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
@@ -199,8 +200,8 @@ async function finalizePaidSubscription(
 ) {
   const confirmedAt = parsePesapalDate(status.confirmedDate) ?? new Date();
   return db.transaction(async (tx) => {
-    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${payment.userId}`}))`);
-    const [claimedPayment] = await tx
+    if (!isMysql) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${payment.userId}`}))`);
+    const claimPayment = tx
       .update(payments)
       .set({
         status: "completed",
@@ -215,7 +216,10 @@ async function finalizePaidSubscription(
         inArray(payments.status, ["pending", "failed"]),
         eq(payments.pesapalTrackingId, trackingId)
       ))
-      .returning();
+      ;
+    const [claimedPayment] = isMysql
+      ? (await (async () => { await claimPayment; return tx.select().from(payments).where(eq(payments.id, payment.id)); })())
+      : await claimPayment.returning();
 
     if (!claimedPayment) return null;
 
@@ -231,9 +235,7 @@ async function finalizePaidSubscription(
       .set({ status: "cancelled" })
       .where(and(eq(subscriptions.userId, payment.userId), eq(subscriptions.status, "active")));
 
-    const [newSubscription] = await tx
-      .insert(subscriptions)
-      .values({
+    const subscriptionValues = {
         userId: payment.userId,
         plan: payment.plan,
         status: "active",
@@ -242,8 +244,10 @@ async function finalizePaidSubscription(
         amountPaid: payment.amount,
         startDate,
         endDate,
-      })
-      .returning();
+      };
+    const [newSubscription] = isMysql
+      ? (await (async () => { const id = randomUUID(); await tx.insert(subscriptions).values({ ...subscriptionValues, id }); return tx.select().from(subscriptions).where(eq(subscriptions.id, id)); })())
+      : await tx.insert(subscriptions).values(subscriptionValues).returning();
 
     await tx
       .update(payments)
@@ -432,7 +436,7 @@ router.post("/upgrade", async (req, res) => {
 
   if (plan === "free") {
     await db.transaction(async (tx) => {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${userId}`}))`);
+      if (!isMysql) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${userId}`}))`);
       await tx
         .update(subscriptions)
         .set({ status: "cancelled" })
@@ -496,9 +500,7 @@ router.post("/checkout", async (req, res) => {
   const merchantReference = `INNDOS-${userId.slice(0, 8).toUpperCase()}-${Date.now()}`;
 
   // Create pending payment record
-  const [payment] = await db
-    .insert(payments)
-    .values({
+  const paymentValues = {
       userId,
       pesapalOrderId: merchantReference,
       merchantReference,
@@ -507,8 +509,10 @@ router.post("/checkout", async (req, res) => {
       billingMonths,
       status: "pending",
       description: `${plan.charAt(0).toUpperCase() + plan.slice(1)} Plan - ${billingMonths} month${billingMonths > 1 ? "s" : ""}`,
-    })
-    .returning();
+    };
+  const [payment] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(payments).values({ ...paymentValues, id }); return db.select().from(payments).where(eq(payments.id, id)); })())
+    : await db.insert(payments).values(paymentValues).returning();
 
   const nameParts = user.name.trim().split(" ");
   const firstName = nameParts[0] ?? "User";

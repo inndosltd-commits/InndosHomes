@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { bookings, properties, users, notifications, insertBookingSchema, propertyTransactions } from "@workspace/db";
 import { and, eq, inArray, desc } from "drizzle-orm";
 import { sendSms } from "../lib/sms";
@@ -8,6 +8,7 @@ import { requireAuth } from "../lib/requireAuth";
 import { sendNewBookingEmail, sendBookingStatusEmail, sendGuestCancelledEmail, sendTransactionConfirmationEmail } from "../lib/email";
 import { resolveTemplates } from "../lib/templateEngine";
 import { getDashboardUrl } from "../lib/appUrl";
+import { randomUUID } from "node:crypto";
 
 const router = Router();
 
@@ -113,10 +114,10 @@ router.post("/", async (req, res) => {
     if (!prop.isVerified || prop.propertyStatus !== "approved") return { kind: "not-public" as const };
     if (prop.ownerId === userId) return { kind: "own-property" as const };
 
-    const [booking] = await tx
-      .insert(bookings)
-      .values({ propertyId, userId, startDate, endDate, totalPrice, status: "pending" })
-      .returning();
+    const bookingValues = { propertyId, userId, startDate, endDate, totalPrice, status: "pending" as const };
+    const [booking] = isMysql
+      ? (await (async () => { const id = randomUUID(); await tx.insert(bookings).values({ ...bookingValues, id }); return tx.select().from(bookings).where(eq(bookings.id, id)); })())
+      : await tx.insert(bookings).values(bookingValues).returning();
 
     return { kind: "created" as const, prop, booking };
   });
@@ -241,11 +242,9 @@ router.patch("/:id/cancel", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
-    .update(bookings)
-    .set({ status: "cancelled" })
-    .where(eq(bookings.id, req.params.id))
-    .returning();
+  const [updated] = isMysql
+    ? (await (async () => { await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, req.params.id)); return db.select().from(bookings).where(eq(bookings.id, req.params.id)); })())
+    : await db.update(bookings).set({ status: "cancelled" }).where(eq(bookings.id, req.params.id)).returning();
 
   // Notify owner and admins when a guest cancels
   try {
@@ -357,13 +356,15 @@ router.patch("/:id/status", async (req, res) => {
   }
 
   const transition = await db.transaction(async (tx) => {
-    const [updated] = await tx
+    const updateQuery = tx
       .update(bookings)
       .set({ status })
       // The status predicate is the transition guard: only one owner request
       // can move a pending booking forward.
-      .where(and(eq(bookings.id, req.params.id), eq(bookings.status, "pending")))
-      .returning();
+      .where(and(eq(bookings.id, req.params.id), eq(bookings.status, "pending")));
+    const [updated] = isMysql
+      ? (await (async () => { await updateQuery; return tx.select().from(bookings).where(eq(bookings.id, req.params.id)); })())
+      : await updateQuery.returning();
 
     if (!updated) return { updated: null, transactionCreated: false };
     if (status !== "confirmed") return { updated, transactionCreated: false };

@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { users, properties, bookings, subscriptions, favorites, propertyTransactions } from "@workspace/db";
-import { eq, count, sum, and, sql } from "drizzle-orm";
+import { eq, count, sum, and, inArray, sql } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
 
 const router = Router();
@@ -49,26 +49,26 @@ router.get("/", async (req, res) => {
   const [totalBookingsRes, confirmedBookingsRes, cancelledBookingsRes, pendingBookingsRes, revenueRes] =
     await Promise.all([
       db.select({ count: count() }).from(bookings).where(
-        propertyIds.length > 0 ? sql`${bookings.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])` : sql`false`
+        propertyIds.length > 0 ? inArray(bookings.propertyId, propertyIds) : sql`false`
       ),
       db.select({ count: count() }).from(bookings).where(
         propertyIds.length > 0
-          ? and(sql`${bookings.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])`, eq(bookings.status, "confirmed"))
+          ? and(inArray(bookings.propertyId, propertyIds), eq(bookings.status, "confirmed"))
           : sql`false`
       ),
       db.select({ count: count() }).from(bookings).where(
         propertyIds.length > 0
-          ? and(sql`${bookings.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])`, eq(bookings.status, "cancelled"))
+          ? and(inArray(bookings.propertyId, propertyIds), eq(bookings.status, "cancelled"))
           : sql`false`
       ),
       db.select({ count: count() }).from(bookings).where(
         propertyIds.length > 0
-          ? and(sql`${bookings.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])`, eq(bookings.status, "pending"))
+          ? and(inArray(bookings.propertyId, propertyIds), eq(bookings.status, "pending"))
           : sql`false`
       ),
       db.select({ total: sum(bookings.totalPrice) }).from(bookings).where(
         propertyIds.length > 0
-          ? and(sql`${bookings.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])`, eq(bookings.status, "confirmed"))
+          ? and(inArray(bookings.propertyId, propertyIds), eq(bookings.status, "confirmed"))
           : sql`false`
       ),
     ]);
@@ -94,7 +94,7 @@ router.get("/", async (req, res) => {
   // --- Favorites on my properties ---
   const totalFavorites = propertyIds.length > 0
     ? await db.select({ count: count() }).from(favorites).where(
-        sql`${favorites.propertyId} = ANY(ARRAY[${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)}]::text[])`
+        inArray(favorites.propertyId, propertyIds)
       ).then(r => Number(r[0].count)).catch(() => 0)
     : 0;
 
@@ -128,7 +128,17 @@ router.get("/", async (req, res) => {
 
   // --- Monthly booking trend (last 6 months) ---
   const monthlyBookings = propertyIds.length > 0
-    ? await db.execute(sql`
+    ? await db.execute(isMysql ? sql`
+        SELECT DATE_FORMAT(created_at, '%b %Y') as month,
+               DATE_FORMAT(created_at, '%Y-%m-01') as month_date,
+               COUNT(*) as count,
+               COALESCE(SUM(CASE WHEN status='confirmed' THEN total_price ELSE 0 END), 0) as revenue
+        FROM bookings
+        WHERE property_id IN (${sql.join(propertyIds.map(id => sql`${id}`), sql`, `)})
+          AND created_at >= DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 6 MONTH)
+        GROUP BY DATE_FORMAT(created_at, '%Y-%m')
+        ORDER BY month_date ASC
+      ` : sql`
         SELECT TO_CHAR(DATE_TRUNC('month', created_at), 'Mon YYYY') as month,
                DATE_TRUNC('month', created_at) as month_date,
                COUNT(*)::int as count,

@@ -3,7 +3,7 @@
  * Uses INSERT ... ON CONFLICT (key) DO NOTHING so admin edits are preserved.
  */
 
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { rewritePreviewUrls } from "./appUrl";
@@ -411,7 +411,22 @@ export async function seedNotificationTemplates(): Promise<void> {
   for (const tmpl of TEMPLATE_SEEDS) {
     try {
       const variablesJson = JSON.stringify(tmpl.variables);
-      await db.execute(sql`
+      await db.execute(isMysql ? sql`
+        INSERT INTO notification_templates
+          (key, category, channel, label, subject, body, cta_label,
+           default_subject, default_body, default_cta_label, variables, is_active)
+        VALUES
+          (${tmpl.key}, ${tmpl.category}, ${tmpl.channel}, ${tmpl.label},
+           ${tmpl.subject ?? null}, ${tmpl.body}, ${tmpl.ctaLabel ?? null},
+           ${tmpl.subject ?? null}, ${tmpl.body}, ${tmpl.ctaLabel ?? null},
+           ${variablesJson}, true)
+        ON DUPLICATE KEY UPDATE
+          default_subject = VALUES(default_subject),
+          default_body = VALUES(default_body),
+          default_cta_label = VALUES(default_cta_label),
+          label = VALUES(label),
+          variables = VALUES(variables)
+      ` : sql`
         INSERT INTO notification_templates
           (key, category, channel, label, subject, body, cta_label,
            default_subject, default_body, default_cta_label, variables, is_active)

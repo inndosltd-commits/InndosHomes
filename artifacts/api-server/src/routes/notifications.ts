@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { notifications, bookings, properties, users } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
@@ -73,11 +73,9 @@ router.patch("/:id/read", async (req, res) => {
       return;
     }
 
-    const [updated] = await db
-      .update(notifications)
-      .set({ isRead: true })
-      .where(eq(notifications.id, req.params.id))
-      .returning();
+    const [updated] = isMysql
+      ? (await (async () => { await db.update(notifications).set({ isRead: true }).where(eq(notifications.id, req.params.id)); return db.select().from(notifications).where(eq(notifications.id, req.params.id)); })())
+      : await db.update(notifications).set({ isRead: true }).where(eq(notifications.id, req.params.id)).returning();
 
     res.json(updated);
   } catch {

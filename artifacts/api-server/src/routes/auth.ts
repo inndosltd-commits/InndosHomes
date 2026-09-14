@@ -3,7 +3,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto from "crypto";
 import { OAuth2Client } from "google-auth-library";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { users, insertUserSchema, otpCodes, notifications, marketers, referrals, referralVisits } from "@workspace/db";
 import { eq, and, gt, desc } from "drizzle-orm";
 import { logger } from "../lib/logger";
@@ -144,15 +144,15 @@ router.post("/signup", async (req, res) => {
   }
 
   const hashed = await bcrypt.hash(password, 10);
-  const [user] = await db
-    .insert(users)
-    .values({
+  const userValues = {
       name, email, password: hashed, role: allowedRole, phone: verifiedPhone, phoneVerified: true,
       ...(typeof isRegisteredFirm === "boolean" ? { isRegisteredFirm } : {}),
       ...(typeof firmType === "string" ? { firmType: firmType as "business_name" | "registered_company" } : {}),
       ...(typeof businessName === "string" && businessName.trim() ? { businessName: businessName.trim() } : {}),
-    })
-    .returning();
+    };
+  const [user] = isMysql
+    ? (await (async () => { const id = crypto.randomUUID(); await db.insert(users).values({ ...userValues, id }); return db.select().from(users).where(eq(users.id, id)); })())
+    : await db.insert(users).values(userValues).returning();
 
   // Notify all admins of new registration (fire-and-forget)
   try {
@@ -370,7 +370,9 @@ router.patch("/profile", async (req, res) => {
 
   if (Object.keys(updates).length === 0) { res.status(400).json({ error: "No valid fields to update" }); return; }
 
-  const [updated] = await db.update(users).set(updates).where(eq(users.id, payload.userId)).returning();
+  const [updated] = isMysql
+    ? (await (async () => { await db.update(users).set(updates).where(eq(users.id, payload.userId)); return db.select().from(users).where(eq(users.id, payload.userId)); })())
+    : await db.update(users).set(updates).where(eq(users.id, payload.userId)).returning();
   if (!updated) { res.status(404).json({ error: "User not found" }); return; }
 
   const { password: _pw, ...safeUser } = updated;
@@ -470,12 +472,15 @@ router.post("/facebook", async (req, res) => {
     let [user] = await db.select().from(users).where(eq(users.email, profile.email));
     if (!user) {
       const randomPassword = await bcrypt.hash((profile.id ?? "") + JWT_SECRET, 10);
-      [user] = await db.insert(users).values({
+      const values = {
         name: profile.name || profile.email.split("@")[0],
         email: profile.email,
         password: randomPassword,
         role: allowedRole,
-      }).returning();
+      };
+      [user] = isMysql
+        ? (await (async () => { const id = crypto.randomUUID(); await db.insert(users).values({ ...values, id }); return db.select().from(users).where(eq(users.id, id)); })())
+        : await db.insert(users).values(values).returning();
     }
 
     const token = signToken(user.id);
@@ -520,7 +525,10 @@ router.get("/linkedin/callback", async (req, res) => {
     if (!user) {
       const name = profile.name || `${profile.given_name ?? ""} ${profile.family_name ?? ""}`.trim() || profile.email.split("@")[0];
       const randomPassword = await bcrypt.hash((profile.sub ?? "") + JWT_SECRET, 10);
-      [user] = await db.insert(users).values({ name, email: profile.email, password: randomPassword, role: allowedRole }).returning();
+      const values = { name, email: profile.email, password: randomPassword, role: allowedRole };
+      [user] = isMysql
+        ? (await (async () => { const id = crypto.randomUUID(); await db.insert(users).values({ ...values, id }); return db.select().from(users).where(eq(users.id, id)); })())
+        : await db.insert(users).values(values).returning();
     }
 
     const jwt2 = signToken(user.id);
@@ -563,15 +571,15 @@ router.post("/google", async (req, res) => {
       const allowedRole =
         role === "owner" || role === "host" ? role : "tenant";
       const randomPassword = await bcrypt.hash(googleId + JWT_SECRET, 10);
-      [user] = await db
-        .insert(users)
-        .values({
+       const values = {
           name: name || email.split("@")[0],
           email,
           password: randomPassword,
           role: allowedRole,
-        })
-        .returning();
+        };
+       [user] = isMysql
+         ? (await (async () => { const id = crypto.randomUUID(); await db.insert(users).values({ ...values, id }); return db.select().from(users).where(eq(users.id, id)); })())
+         : await db.insert(users).values(values).returning();
     }
 
     const isNewUser = !user.phone;

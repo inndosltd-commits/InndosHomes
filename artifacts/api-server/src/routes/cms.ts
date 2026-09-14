@@ -1,8 +1,9 @@
 import { Router, type Request, type Response } from "express";
 import { createHash } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { and, asc, eq } from "drizzle-orm";
 import { z } from "zod/v4";
-import { db, cmsPages, users } from "@workspace/db";
+import { db, cmsPages, users, isMysql } from "@workspace/db";
 import { requireAuth } from "../lib/requireAuth";
 
 type CmsItem = {
@@ -146,6 +147,16 @@ export type CmsGlobalDocument = {
 
 const GLOBAL_CMS_SLUG = "__global__";
 const GLOBAL_CONTENT_VERSION = 1;
+
+async function updateCmsPage(query: any, id: string) {
+  if (isMysql) {
+    await query;
+    const [updated] = await db.select().from(cmsPages).where(eq(cmsPages.id, id));
+    return updated;
+  }
+  const [updated] = await query.returning();
+  return updated;
+}
 
 const cmsItemSchema = z.object({
   title: z.string(),
@@ -793,23 +804,29 @@ async function ensurePage(slug: string, userId?: string) {
     const expectedTemplate = templateKeyForSlug(slug);
     if (draft?.templateKey !== expectedTemplate || draft.contentVersion !== CURRENT_CONTENT_VERSION) {
       if (!isUntouchedLegacyDefault(draft, slug)) return existing;
-      const [upgraded] = await db.update(cmsPages).set({
+      const upgradeQuery = db.update(cmsPages).set({
         draft: defaultDocument(slug),
         updatedBy: userId ?? existing.updatedBy,
         updatedAt: new Date(),
-      }).where(eq(cmsPages.id, existing.id)).returning();
+      }).where(eq(cmsPages.id, existing.id));
+      const [upgraded] = isMysql
+        ? (await (async () => { await upgradeQuery; return db.select().from(cmsPages).where(eq(cmsPages.id, existing.id)); })())
+        : await upgradeQuery.returning();
       return upgraded ?? existing;
     }
     return existing;
   }
   const page = FRONT_PAGES.find((item) => item.slug === slug);
   if (!page) return null;
-  const [created] = await db.insert(cmsPages).values({
+  const pageValues = {
     slug,
     label: page.label,
     draft: defaultDocument(slug),
     updatedBy: userId,
-  }).returning();
+  };
+  const [created] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(cmsPages).values({ ...pageValues, id }); return db.select().from(cmsPages).where(eq(cmsPages.id, id)); })())
+    : await db.insert(cmsPages).values(pageValues).returning();
   return created;
 }
 
@@ -818,19 +835,25 @@ async function ensureGlobalPage(userId?: string) {
   if (existing) {
     const draft = existing.draft as Partial<CmsGlobalDocument> | null;
     if (draft?.contentVersion === GLOBAL_CONTENT_VERSION && draft.header && draft.footer) return existing;
-    const [upgraded] = await db.update(cmsPages).set({
+    const upgradeQuery = db.update(cmsPages).set({
       draft: DEFAULT_GLOBAL_DOCUMENT,
       updatedBy: userId ?? existing.updatedBy,
       updatedAt: new Date(),
-    }).where(eq(cmsPages.id, existing.id)).returning();
+    }).where(eq(cmsPages.id, existing.id));
+    const [upgraded] = isMysql
+      ? (await (async () => { await upgradeQuery; return db.select().from(cmsPages).where(eq(cmsPages.id, existing.id)); })())
+      : await upgradeQuery.returning();
     return upgraded ?? existing;
   }
-  const [created] = await db.insert(cmsPages).values({
+  const pageValues = {
     slug: GLOBAL_CMS_SLUG,
     label: "Global header & footer",
     draft: DEFAULT_GLOBAL_DOCUMENT,
     updatedBy: userId,
-  }).returning();
+  };
+  const [created] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(cmsPages).values({ ...pageValues, id }); return db.select().from(cmsPages).where(eq(cmsPages.id, id)); })())
+    : await db.insert(cmsPages).values(pageValues).returning();
   return created;
 }
 
@@ -924,7 +947,7 @@ router.put("/cms/global", async (req, res): Promise<void> => {
   const page = await ensureGlobalPage(userId);
   const draftHash = globalDocumentHash(parsed.data);
   const preservesPreview = page.previewedBy === userId && page.previewedDraftHash === draftHash;
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     draft: parsed.data,
     updatedBy: userId,
     updatedAt: new Date(),
@@ -933,7 +956,7 @@ router.put("/cms/global", async (req, res): Promise<void> => {
       previewedDraftHash: null,
       previewedAt: null,
     }),
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 
@@ -950,7 +973,7 @@ router.post("/cms/global/publish", async (req, res): Promise<void> => {
     });
     return;
   }
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     published: page.draft,
     publishedBackup: page.published,
     publishedAt: new Date(),
@@ -960,7 +983,7 @@ router.post("/cms/global/publish", async (req, res): Promise<void> => {
     previewedBy: null,
     previewedDraftHash: null,
     previewedAt: null,
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 
@@ -973,7 +996,7 @@ router.post("/cms/global/restore", async (req, res): Promise<void> => {
     return;
   }
   const now = new Date();
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     draft: page.publishedBackup,
     published: page.publishedBackup,
     publishedBackup: page.published,
@@ -984,7 +1007,7 @@ router.post("/cms/global/restore", async (req, res): Promise<void> => {
     previewedBy: null,
     previewedDraftHash: null,
     previewedAt: null,
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 
@@ -992,12 +1015,12 @@ router.post("/cms/global/unpublish", async (req, res): Promise<void> => {
   const userId = await requireDeveloper(req, res);
   if (!userId) return;
   const page = await ensureGlobalPage(userId);
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     published: null,
     publishedAt: null,
     updatedBy: userId,
     updatedAt: new Date(),
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 
@@ -1121,7 +1144,7 @@ router.put("/cms/pages/:slug", async (req, res): Promise<void> => {
   }
   const draftHash = documentHash(document);
   const preservesPreview = page.previewedBy === userId && page.previewedDraftHash === draftHash;
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     draft: document,
     updatedBy: userId,
     updatedAt: new Date(),
@@ -1130,7 +1153,7 @@ router.put("/cms/pages/:slug", async (req, res): Promise<void> => {
       previewedDraftHash: null,
       previewedAt: null,
     }),
-  }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))).returning();
+  }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))), page.id);
   res.json(updated);
 });
 
@@ -1152,7 +1175,7 @@ router.post("/cms/pages/:slug/publish", async (req, res): Promise<void> => {
     });
     return;
   }
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     published: page.draft,
     publishedBackup: page.published,
     publishedAt: new Date(),
@@ -1162,7 +1185,7 @@ router.post("/cms/pages/:slug/publish", async (req, res): Promise<void> => {
     previewedBy: null,
     previewedDraftHash: null,
     previewedAt: null,
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 
@@ -1184,7 +1207,7 @@ router.post("/cms/pages/:slug/restore", async (req, res): Promise<void> => {
     return;
   }
   const now = new Date();
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     draft: page.publishedBackup,
     published: page.publishedBackup,
     publishedBackup: page.published,
@@ -1195,7 +1218,7 @@ router.post("/cms/pages/:slug/restore", async (req, res): Promise<void> => {
     previewedBy: null,
     previewedDraftHash: null,
     previewedAt: null,
-  }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))).returning();
+  }).where(and(eq(cmsPages.id, page.id), eq(cmsPages.slug, slug))), page.id);
   res.json(updated);
 });
 
@@ -1208,12 +1231,12 @@ router.post("/cms/pages/:slug/unpublish", async (req, res): Promise<void> => {
     res.status(404).json({ error: "CMS page not found" });
     return;
   }
-  const [updated] = await db.update(cmsPages).set({
+  const updated = await updateCmsPage(db.update(cmsPages).set({
     published: null,
     publishedAt: null,
     updatedBy: userId,
     updatedAt: new Date(),
-  }).where(eq(cmsPages.id, page.id)).returning();
+  }).where(eq(cmsPages.id, page.id)), page.id);
   res.json(updated);
 });
 

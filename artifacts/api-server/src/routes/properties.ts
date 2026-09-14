@@ -1,5 +1,6 @@
 import { Router } from "express";
-import { db } from "@workspace/db";
+import { randomUUID } from "node:crypto";
+import { db, isMysql } from "@workspace/db";
 import { properties, users, bookings, propertyBlocks, propertyManagementCalendarEntries, insertPropertySchema, subscriptions, featuredListingUses } from "@workspace/db";
 import { getVideoLimit, getImageLimit, getActiveSubscription, getPlanLimit, getPlanEntitlements, getUserPlanEntitlements } from "./subscriptions";
 import { eq, and, ilike, or, inArray, count, gte, lte, desc, sql as drizzleSql, isNotNull } from "drizzle-orm";
@@ -44,12 +45,12 @@ async function acquireVideoProcessingSlot(userId: string, token: string): Promis
   // This transaction is intentionally short: it serializes just admission
   // decisions. ffprobe/ffmpeg run only after it has committed.
   return db.transaction(async (tx) => {
-    await tx.execute(drizzleSql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
+    if (!isMysql) await tx.execute(drizzleSql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
     // Opportunistic bounded cleanup; it retains enough history to calculate
     // the rolling window while keeping this durable budget table small.
     await tx.execute(drizzleSql`
       DELETE FROM video_processing_events
-      WHERE created_at < now() - interval '1 hour'
+      WHERE created_at < ${isMysql ? drizzleSql`DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 1 HOUR)` : drizzleSql`now() - interval '1 hour'`}
     `);
 
     const leaseResult = await tx.execute(drizzleSql`
@@ -62,9 +63,9 @@ async function acquireVideoProcessingSlot(userId: string, token: string): Promis
     }
 
     const budgetResult = await tx.execute(drizzleSql`
-      SELECT COUNT(*)::int AS count, MIN(created_at) AS oldest
+      SELECT COUNT(*) AS count, MIN(created_at) AS oldest
       FROM video_processing_events
-      WHERE user_id = ${userId} AND created_at >= now() - interval '10 minutes'
+      WHERE user_id = ${userId} AND created_at >= ${isMysql ? drizzleSql`DATE_SUB(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE)` : drizzleSql`now() - interval '10 minutes'`}
     `);
     const budgetRows = (budgetResult as { rows?: Array<{ count: number | string; oldest: Date | string | null }> }).rows ?? budgetResult as unknown as Array<{ count: number | string; oldest: Date | string | null }>;
     const budget = budgetRows[0];
@@ -79,7 +80,14 @@ async function acquireVideoProcessingSlot(userId: string, token: string): Promis
 
     // The conflict update remains expiry-conditional even under the advisory
     // lock, preserving the lease invariant if another writer is introduced.
-    const acquired = await tx.execute(drizzleSql`
+    const acquired = await tx.execute(isMysql ? drizzleSql`
+      INSERT INTO video_processing_leases (user_id, token, lease_until, updated_at)
+      VALUES (${userId}, ${token}, DATE_ADD(CURRENT_TIMESTAMP, INTERVAL 10 MINUTE), CURRENT_TIMESTAMP)
+      ON DUPLICATE KEY UPDATE
+        token = IF(lease_until <= CURRENT_TIMESTAMP, VALUES(token), token),
+        lease_until = IF(lease_until <= CURRENT_TIMESTAMP, VALUES(lease_until), lease_until),
+        updated_at = IF(lease_until <= CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, updated_at)
+    ` : drizzleSql`
       INSERT INTO video_processing_leases (user_id, token, lease_until, updated_at)
       VALUES (${userId}, ${token}, now() + interval '10 minutes', now())
       ON CONFLICT (user_id) DO UPDATE
@@ -87,7 +95,9 @@ async function acquireVideoProcessingSlot(userId: string, token: string): Promis
       WHERE video_processing_leases.lease_until <= now()
       RETURNING user_id
     `);
-    const acquiredRows = (acquired as { rows?: Array<{ user_id: string }> }).rows ?? acquired as unknown as Array<{ user_id: string }>;
+    const acquiredRows = isMysql
+      ? ((await tx.execute(drizzleSql`SELECT user_id FROM video_processing_leases WHERE user_id = ${userId} AND token = ${token}`)) as any)
+      : ((acquired as { rows?: Array<{ user_id: string }> }).rows ?? acquired as unknown as Array<{ user_id: string }>);
     if (!acquiredRows.length) {
       return { allowed: false as const, retryAfterSeconds: VIDEO_PROCESSING_BUSY_RETRY_AFTER_SECONDS, reason: "busy" as const };
     }
@@ -723,7 +733,7 @@ router.get("/listers", async (req, res) => {
         ON  p.owner_id       = u.id
         AND p.is_verified    = true
         AND p.property_status = 'approved'
-       WHERE (u.name ILIKE ${pattern} OR COALESCE(u.business_name, '') ILIKE ${pattern})
+       WHERE (u.name ${isMysql ? drizzleSql`LIKE` : drizzleSql`ILIKE`} ${pattern} OR COALESCE(u.business_name, '') ${isMysql ? drizzleSql`LIKE` : drizzleSql`ILIKE`} ${pattern})
       GROUP BY u.id, u.name, u.avatar
       ORDER BY u.name
       LIMIT 20
@@ -1110,9 +1120,10 @@ router.post("/:id/management-calendar", async (req, res) => {
         .where(and(eq(bookings.id, bookingId), eq(bookings.propertyId, prop.id)));
       if (!booking) return { kind: "bad-booking" as const };
     }
-    const [entry] = await tx.insert(propertyManagementCalendarEntries)
-      .values({ propertyId: prop.id, ownerId: userId, bookingId: bookingId || null, startDate, endDate, note: note?.trim() || null })
-      .returning();
+    const entryValues = { propertyId: prop.id, ownerId: userId, bookingId: bookingId || null, startDate, endDate, note: note?.trim() || null };
+    const [entry] = isMysql
+      ? (await (async () => { const id = randomUUID(); await tx.insert(propertyManagementCalendarEntries).values({ ...entryValues, id }); return tx.select().from(propertyManagementCalendarEntries).where(eq(propertyManagementCalendarEntries.id, id)); })())
+      : await tx.insert(propertyManagementCalendarEntries).values(entryValues).returning();
     return { kind: "created" as const, entry };
   });
   if (outcome.kind === "not-found") return void res.status(404).json({ error: "Property not found" });
@@ -1129,7 +1140,13 @@ router.delete("/:id/management-calendar/:entryId", async (req, res) => {
     const [prop] = await tx.select({ ownerId: properties.ownerId }).from(properties).where(eq(properties.id, req.params.id));
     if (!prop) return "not-found" as const;
     if (prop.ownerId !== userId) return "forbidden" as const;
-    const [entry] = await tx.delete(propertyManagementCalendarEntries).where(and(
+    const [entry] = isMysql
+      ? (await (async () => { await tx.delete(propertyManagementCalendarEntries).where(and(
+        eq(propertyManagementCalendarEntries.id, req.params.entryId),
+        eq(propertyManagementCalendarEntries.propertyId, req.params.id),
+        eq(propertyManagementCalendarEntries.ownerId, userId),
+      )); return tx.select({ id: propertyManagementCalendarEntries.id }).from(propertyManagementCalendarEntries).where(eq(propertyManagementCalendarEntries.id, req.params.entryId)); })())
+      : await tx.delete(propertyManagementCalendarEntries).where(and(
       eq(propertyManagementCalendarEntries.id, req.params.entryId),
       eq(propertyManagementCalendarEntries.propertyId, req.params.id),
       eq(propertyManagementCalendarEntries.ownerId, userId),
@@ -1187,7 +1204,7 @@ router.post("/:id/blocks", async (req, res) => {
   const outcome = await db.transaction(async (tx) => {
     // Use the same per-property lock as booking creation. Whichever operation
     // obtains the lock first is re-checked before the other can proceed.
-    await tx.execute(
+    if (!isMysql) await tx.execute(
       drizzleSql`SELECT pg_advisory_xact_lock(hashtextextended(${req.params.id}, 0))`
     );
 
@@ -1214,10 +1231,10 @@ router.post("/:id/blocks", async (req, res) => {
       .limit(1);
     if (activeBooking) return { kind: "booked" as const };
 
-    const [block] = await tx
-      .insert(propertyBlocks)
-      .values({ propertyId: req.params.id, startDate, endDate, reason: reason ?? null })
-      .returning();
+    const blockValues = { propertyId: req.params.id, startDate, endDate, reason: reason ?? null };
+    const [block] = isMysql
+      ? (await (async () => { const id = randomUUID(); await tx.insert(propertyBlocks).values({ ...blockValues, id }); return tx.select().from(propertyBlocks).where(eq(propertyBlocks.id, id)); })())
+      : await tx.insert(propertyBlocks).values(blockValues).returning();
     return { kind: "created" as const, block };
   });
 
@@ -1248,7 +1265,7 @@ router.post("/:id/feature", async (req, res) => {
   const outcome = await db.transaction(async (tx) => {
     // Serialize each lister's allocation decisions so two simultaneous selections
     // cannot both consume the same remaining monthly slot.
-    await tx.execute(drizzleSql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
+    if (!isMysql) await tx.execute(drizzleSql`SELECT pg_advisory_xact_lock(hashtext(${userId}))`);
     const [prop] = await tx.select().from(properties).where(eq(properties.id, req.params.id));
     if (!prop) return { kind: "not-found" as const };
     if (prop.ownerId !== userId) return { kind: "forbidden" as const };
@@ -1279,11 +1296,14 @@ router.post("/:id/feature", async (req, res) => {
     if (usedCount >= allowance) return { kind: "exhausted" as const, allowance };
     const featuredUntil = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
     await tx.insert(featuredListingUses).values({ userId, propertyId: prop.id, monthKey });
-    const [updated] = await tx.update(properties).set({
+    const updateQuery = tx.update(properties).set({
       isFeatured: true,
       featuredAt: new Date(),
       featuredUntil,
-    }).where(eq(properties.id, prop.id)).returning();
+    }).where(eq(properties.id, prop.id));
+    const [updated] = isMysql
+      ? (await (async () => { await updateQuery; return tx.select().from(properties).where(eq(properties.id, prop.id)); })())
+      : await updateQuery.returning();
     return { kind: "featured" as const, prop: updated, allowance, used: usedCount + 1 };
   });
   if (outcome.kind === "not-found") return void res.status(404).json({ error: "Property not found" });
@@ -1305,7 +1325,10 @@ router.delete("/:id/feature", async (req, res) => {
   const [prop] = await db.select({ ownerId: properties.ownerId }).from(properties).where(eq(properties.id, req.params.id));
   if (!prop) return void res.status(404).json({ error: "Property not found" });
   if (prop.ownerId !== userId) return void res.status(403).json({ error: "Not your property" });
-  const [updated] = await db.update(properties).set({ isFeatured: false, featuredUntil: null }).where(eq(properties.id, req.params.id)).returning();
+  const updateQuery = db.update(properties).set({ isFeatured: false, featuredUntil: null }).where(eq(properties.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(properties).where(eq(properties.id, req.params.id)); })())
+    : await updateQuery.returning();
   res.json(updated);
 });
 
@@ -1468,15 +1491,15 @@ router.post("/", async (req, res) => {
   }
 
   const { propertyStatus: _ps, adminComment: _ac, ...insertData } = result.data;
-  const [prop] = await db
-    .insert(properties)
-    .values({
+  const propertyValues = {
       ...insertData,
       isVerified: false,
       propertyStatus: "pending",
       adminComment: null,
-    })
-    .returning();
+    };
+  const [prop] = isMysql
+    ? (await (async () => { const id = randomUUID(); await db.insert(properties).values({ ...propertyValues, id }); return db.select().from(properties).where(eq(properties.id, id)); })())
+    : await db.insert(properties).values(propertyValues).returning();
   res.status(201).json(prop);
 });
 
@@ -1506,10 +1529,12 @@ router.patch("/:id/status", async (req, res) => {
       : action === "reactivate"
         ? (prop.isVerified ? "approved" as const : "pending" as const)
         : "sold" as const;
-    const [updated] = await tx.update(properties)
+    const updateQuery = tx.update(properties)
       .set({ propertyStatus: nextStatus, ...(action === "reactivate" ? { adminComment: null } : {}) })
-      .where(eq(properties.id, prop.id))
-      .returning();
+      .where(eq(properties.id, prop.id));
+    const [updated] = isMysql
+      ? (await (async () => { await updateQuery; return tx.select().from(properties).where(eq(properties.id, prop.id)); })())
+      : await updateQuery.returning();
     return { kind: "updated" as const, updated };
   });
   if (outcome.kind === "not-found") return void res.status(404).json({ error: "Property not found" });
@@ -1699,11 +1724,13 @@ router.patch("/:id", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
+  const updateQuery = db
     .update(properties)
     .set(updatePayload)
-    .where(eq(properties.id, req.params.id))
-    .returning();
+    .where(eq(properties.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(properties).where(eq(properties.id, req.params.id)); })())
+    : await updateQuery.returning();
 
   res.json(updated);
 });
@@ -1722,11 +1749,13 @@ router.post("/:id/resubmit", async (req, res) => {
     return;
   }
 
-  const [updated] = await db
+  const updateQuery = db
     .update(properties)
     .set({ propertyStatus: "pending", adminComment: null, isVerified: false, approvedAt: null })
-    .where(eq(properties.id, req.params.id))
-    .returning();
+    .where(eq(properties.id, req.params.id));
+  const [updated] = isMysql
+    ? (await (async () => { await updateQuery; return db.select().from(properties).where(eq(properties.id, req.params.id)); })())
+    : await updateQuery.returning();
 
   res.json(updated);
 });
