@@ -228,3 +228,17 @@ mtime_ms = 1788262508980
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/6bce4d67-254b-4fe4-a415-7bb57a4c5253/43c023ec-444f-4a76-a9c6-fa63969ea6d9"
 storage_version_token = "1788262519786761"
 content_type = "image/png"
+
+[[outputs]]
+id = "ElQ0oJ0MCCcRqATNya_tM"
+uri = "file://inndos-namecheap-source.tar.gz"
+type = "unspecified"
+title = "INNDOS Namecheap source archive"
+description = "Clean project source archive for uploading to /home/inndvmeu/inndos. It excludes secrets, dependencies, caches, screenshots, and local build files."
+logical_id = "004cc0a2-08c9-49d7-8941-d9a07d54b71f"
+content_hash = "sha256:233f49858cbb58becddd613da3e778b09a2d8c70e6f7c826ad8bece165d2a52a"
+size = 22140016
+mtime_ms = 1789427541976
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/004cc0a2-08c9-49d7-8941-d9a07d54b71f/a808c41e-06c3-430c-9239-706ff0ae6052"
+storage_version_token = "1789427549619786"
+content_type = "application/octet-stream"
