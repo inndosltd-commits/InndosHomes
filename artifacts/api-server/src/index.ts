@@ -1,6 +1,6 @@
 import app from "./app";
 import { logger } from "./lib/logger";
-import { db } from "@workspace/db";
+import { db, isMysql } from "@workspace/db";
 import { subscriptionPlans } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { startSubscriptionReminderJob } from "./lib/reminderJob";
@@ -24,6 +24,31 @@ if (!process.env["JWT_SECRET"]) {
 }
 
 async function seedDefaultPlans() {
+  // MySQL does not support PostgreSQL's ARRAY literals or ON CONFLICT.
+  // Drizzle's MySQL schema push creates these columns as JSON; seed using
+  // JSON text and the native duplicate-key clause.
+  if (isMysql) {
+    const defaults = [
+      ["free", "Free", 0, 3, 5, 0, 0, 0, 0, 0],
+      ["basic", "Basic", 399, 7, 10, 0, 1, 1, 1, 0],
+      ["pro", "Pro", 599, 15, 20, 1, 3, 1, 0, 0],
+      ["enterprise", "Enterprise", 0, 2147483647, 2147483647, 5, 0, 1, 0, 1],
+    ] as const;
+    for (const plan of defaults) {
+      await db.execute(sql`
+        INSERT INTO subscription_plans
+          (name, display_name, price_per_month, listing_limit, image_limit,
+           video_limit, featured_limit, discovery_enabled, search_boost,
+           phone_support, features, is_active, updated_at)
+        VALUES (${plan[0]}, ${plan[1]}, ${plan[2]}, ${plan[3]}, ${plan[4]},
+          ${plan[5]}, ${plan[6]}, ${Boolean(plan[7])}, ${plan[8]},
+          ${Boolean(plan[9])}, ${JSON.stringify([])}, true, UTC_TIMESTAMP())
+        ON DUPLICATE KEY UPDATE name = VALUES(name)
+      `);
+    }
+    logger.info("Default subscription plans seeded (MySQL)");
+    return;
+  }
   // Migrate old plan names in subscriptions and payments tables
   await db.execute(sql`UPDATE subscriptions SET plan = 'free' WHERE plan = 'standard'`);
   await db.execute(sql`UPDATE subscriptions SET plan = 'basic' WHERE plan = 'silver'`);
@@ -128,6 +153,13 @@ async function seedDefaultPlans() {
 }
 
 async function runMigrations() {
+  // PostgreSQL's ALTER syntax below is deliberately kept unchanged for the
+  // development path. MySQL installations use `drizzle-kit push` against
+  // schema/mysql.ts before starting the API.
+  if (isMysql) {
+    logger.info("MySQL schema is managed by Drizzle Kit; skipping PostgreSQL compatibility migrations");
+    return;
+  }
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token TEXT`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_token_expiry TIMESTAMP`);
   await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS business_name TEXT`);

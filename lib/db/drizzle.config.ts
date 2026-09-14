@@ -5,10 +5,18 @@ if (!process.env.DATABASE_URL) {
   throw new Error("DATABASE_URL, ensure the database is provisioned");
 }
 
+const isMysql = process.env.DB_DIALECT?.toLowerCase() === "mysql";
+
 export default defineConfig({
-  schema: path.join(__dirname, "./src/schema/index.ts"),
-  dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL,
-  },
+  schema: path.join(__dirname, isMysql ? "./src/schema/mysql.ts" : "./src/schema/index.ts"),
+  dialect: isMysql ? "mysql" : "postgresql",
+  dbCredentials: isMysql
+    ? {
+        host: process.env.MYSQL_HOST,
+        port: Number(process.env.MYSQL_PORT || 3306),
+        user: process.env.MYSQL_USER,
+        password: process.env.MYSQL_PASSWORD,
+        database: process.env.MYSQL_DATABASE,
+      }
+    : { url: process.env.DATABASE_URL },
 });
