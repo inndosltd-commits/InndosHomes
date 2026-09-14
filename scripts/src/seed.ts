@@ -30,7 +30,9 @@ async function seed() {
     if (user) seededUsers.push(user);
   }
 
-  const allUsers = await db.select({ id: users.id, email: users.email, role: users.role }).from(users);
+  const allUsers = await db
+    .select({ id: users.id, email: users.email, role: users.role })
+    .from(users);
   const byEmail = Object.fromEntries(allUsers.map(u => [u.email, u.id]));
 
   const ownerId = byEmail["owner@inndos.com"];

@@ -8,12 +8,15 @@
     "seed": "tsx ./src/seed.ts",
     "seed-sms": "tsx ./src/seed-sms.ts",
     "test-verify-id": "tsx ./src/test-verify-id.ts",
+    "migrate:postgres-to-mysql": "tsx ./src/migrate-postgres-to-mysql.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@workspace/db": "workspace:*",
     "bcryptjs": "^2.4.3",
+    "mysql2": "^3.24.4",
     "openai": "^6.27.0",
+    "pg": "^8.20.0",
     "sharp": "^0.34.5"
   },
   "devDependencies": {

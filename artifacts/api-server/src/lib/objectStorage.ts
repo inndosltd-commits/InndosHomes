@@ -11,23 +11,42 @@ import {
 
 const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
 
-export const objectStorageClient = new Storage({
-  credentials: {
-    audience: "replit",
-    subject_token_type: "access_token",
-    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
-    type: "external_account",
-    credential_source: {
-      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
-      format: {
-        type: "json",
-        subject_token_field_name: "access_token",
+const useGoogleCloudStorage = process.env.OBJECT_STORAGE_PROVIDER?.toLowerCase() === "gcs";
+if (useGoogleCloudStorage) {
+  const missing = ["GCS_PROJECT_ID", "GCS_CLIENT_EMAIL", "GCS_PRIVATE_KEY"]
+    .filter((key) => !process.env[key]);
+  if (missing.length > 0) {
+    throw new Error(
+      `Google Cloud Storage mode requires these environment variables: ${missing.join(", ")}`,
+    );
+  }
+}
+
+export const objectStorageClient = useGoogleCloudStorage
+  ? new Storage({
+      projectId: process.env.GCS_PROJECT_ID,
+      credentials: {
+        client_email: process.env.GCS_CLIENT_EMAIL,
+        private_key: process.env.GCS_PRIVATE_KEY?.replace(/\\n/g, "\n"),
       },
-    },
-    universe_domain: "googleapis.com",
-  },
-  projectId: "",
-});
+    })
+  : new Storage({
+      credentials: {
+        audience: "replit",
+        subject_token_type: "access_token",
+        token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
+        type: "external_account",
+        credential_source: {
+          url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
+          format: {
+            type: "json",
+            subject_token_field_name: "access_token",
+          },
+        },
+        universe_domain: "googleapis.com",
+      },
+      projectId: "",
+    });
 
 export class ObjectNotFoundError extends Error {
   constructor() {
@@ -393,6 +412,18 @@ async function signObjectURL({
   method: "GET" | "PUT" | "DELETE" | "HEAD";
   ttlSec: number;
 }): Promise<string> {
+  if (useGoogleCloudStorage) {
+    const [signedUrl] = await objectStorageClient
+      .bucket(bucketName)
+      .file(objectName)
+      .getSignedUrl({
+        version: "v4",
+        action: method === "PUT" ? "write" : "read",
+        expires: Date.now() + ttlSec * 1000,
+      });
+    return signedUrl;
+  }
+
   const request = {
     bucket_name: bucketName,
     object_name: objectName,

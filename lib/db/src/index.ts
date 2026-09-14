@@ -33,8 +33,12 @@ export const pool = isMysql
 
 // The schemas intentionally share table exports/types. The MySQL schema uses
 // MySQL-compatible column builders while retaining the same application API.
-export const db = isMysql
-  ? drizzleMysql(pool as any, { schema: mysqlSchema, mode: "default" })
+// Keep PostgreSQL's query-builder type as the shared compile-time interface;
+// the runtime MySQL branch has the same columns and is cast only at this
+// dialect-selection boundary.
+type AppDb = ReturnType<typeof drizzlePg>;
+export const db: AppDb = isMysql
+  ? (drizzleMysql(pool as any, { schema: mysqlSchema, mode: "default" }) as unknown as AppDb)
   : drizzlePg(pool as pg.Pool, { schema: pgSchema });
 
 export * from "./schema";
