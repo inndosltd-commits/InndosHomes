@@ -404,10 +404,11 @@ export interface PasswordResetEmailParams {
   to: string;
   name: string;
   resetLink: string;
+  mobileResetLink?: string;
 }
 
 export async function sendPasswordResetEmail(params: PasswordResetEmailParams): Promise<void> {
-  const { to, name, resetLink } = params;
+  const { to, name, resetLink, mobileResetLink } = params;
   const { error } = await resend.emails.send({
     from: EMAIL_FROM,
     to,
@@ -444,6 +445,11 @@ export async function sendPasswordResetEmail(params: PasswordResetEmailParams): 
               </table>
               <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Or copy and paste this link into your browser:</p>
               <p style="margin:0 0 24px;font-size:12px;color:#9ca3af;word-break:break-all;">${resetLink}</p>
+              ${mobileResetLink ? `
+              <p style="margin:0 0 8px;font-size:13px;color:#6b7280;">Using the INNDOS mobile app?</p>
+              <p style="margin:0 0 10px;font-size:12px;color:#9ca3af;">Open this email on your phone and use the app link below to reset in the app:</p>
+              <a href="${mobileResetLink}" style="display:inline-block;margin:0 0 24px;background-color:#e5e7eb;color:#111827;text-decoration:none;font-size:13px;font-weight:600;padding:10px 16px;border-radius:8px;">Open in INNDOS mobile app</a>
+              ` : ""}
               <p style="margin:0;font-size:13px;color:#9ca3af;">This link expires in <strong>1 hour</strong>. If you didn't request a password reset, you can safely ignore this email.</p>
             </td>
           </tr>

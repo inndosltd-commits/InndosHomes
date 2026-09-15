@@ -403,9 +403,10 @@ router.post("/forgot-password", async (req, res) => {
     .where(eq(users.id, user.id));
 
   const resetLink = getWebsiteUrl(`/#/reset-password?token=${token}`);
+  const mobileResetLink = `inndos-mobile://reset-password?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendPasswordResetEmail({ to: user.email, name: user.name, resetLink });
+    await sendPasswordResetEmail({ to: user.email, name: user.name, resetLink, mobileResetLink });
     req.log.info({ userId: user.id }, "Password reset email sent");
   } catch (err) {
     req.log.error({ err }, "Failed to send password reset email");

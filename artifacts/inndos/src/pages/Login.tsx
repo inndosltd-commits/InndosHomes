@@ -79,9 +79,10 @@ export default function Login() {
 
   useEffect(() => {
     const hash = window.location.hash;
-    const resetMatch = hash.match(/reset-password\?token=([^&]+)/);
-    if (resetMatch) {
-      setResetToken(decodeURIComponent(resetMatch[1]));
+    const [hashPath, resetQuery = ""] = hash.replace(/^#/, "").split("?");
+    const token = new URLSearchParams(resetQuery).get("token");
+    if (hashPath === "/reset-password" && token) {
+      setResetToken(token);
       setIsResetPassword(true);
       return;
     }
@@ -487,7 +488,7 @@ export default function Login() {
                 <div className="space-y-2">
                   <Label htmlFor="new-password">New Password</Label>
                   <div className="relative">
-                    <Input id="new-password" type={showPasswords["new-pw"] ? "text" : "password"} placeholder="At least 6 characters" required minLength={6} className="pr-10" />
+                     <Input id="new-password" type={showPasswords["new-pw"] ? "text" : "password"} placeholder="At least 6 characters" autoComplete="new-password" required minLength={6} className="pr-10" />
                     <button type="button" tabIndex={-1} onClick={() => toggleShowPassword("new-pw")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       {showPasswords["new-pw"] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -496,7 +497,7 @@ export default function Login() {
                 <div className="space-y-2">
                   <Label htmlFor="confirm-password">Confirm Password</Label>
                   <div className="relative">
-                    <Input id="confirm-password" type={showPasswords["confirm-pw"] ? "text" : "password"} placeholder="Repeat new password" required className="pr-10" />
+                     <Input id="confirm-password" type={showPasswords["confirm-pw"] ? "text" : "password"} placeholder="Repeat new password" autoComplete="new-password" required className="pr-10" />
                     <button type="button" tabIndex={-1} onClick={() => toggleShowPassword("confirm-pw")} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600">
                       {showPasswords["confirm-pw"] ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
