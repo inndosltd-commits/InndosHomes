@@ -521,7 +521,7 @@ export default function Login() {
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div className="space-y-2">
                     <Label htmlFor="reset-identifier">Email or Phone Number</Label>
-                    <Input id="reset-identifier" type="text" inputMode="email" placeholder="name@example.com or 07XXXXXXXX" autoCapitalize="none" required />
+                    <Input id="reset-identifier" type="text" inputMode="text" placeholder="name@example.com or 07XXXXXXXX" autoCapitalize="none" required />
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Sending..." : "Send Reset Link"}
