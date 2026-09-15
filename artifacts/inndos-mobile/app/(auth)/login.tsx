@@ -68,9 +68,9 @@ export default function LoginScreen() {
   };
 
   const handleForgotPassword = async () => {
-    const trimmedEmail = email.trim().toLowerCase();
-    if (!trimmedEmail) {
-      setError("Please enter your email address");
+    const trimmedIdentifier = email.trim();
+    if (!trimmedIdentifier) {
+      setError("Please enter your email or phone number");
       return;
     }
 
@@ -82,7 +82,7 @@ export default function LoginScreen() {
       const response = await fetch(`${getApiBaseUrl()}/api/auth/forgot-password`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmedEmail }),
+        body: JSON.stringify({ identifier: trimmedIdentifier }),
       });
       const data = (await response.json()) as { ok?: boolean; error?: string };
 
@@ -140,23 +140,23 @@ export default function LoginScreen() {
             <View style={styles.confirmation}>
               <Feather name="mail" size={42} color={colors.primary} />
               <Text style={[styles.confirmationTitle, { color: colors.foreground }]}>
-                Check your email
+                Check your email or phone
               </Text>
               <Text style={[styles.confirmationText, { color: colors.mutedForeground }]}>
-                We sent a password reset link to your inbox. The link expires in 1 hour.
+                We sent reset instructions to the contact on your account. The link expires in 1 hour.
               </Text>
             </View>
           ) : (
             <>
               <View>
-                <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>Email Address</Text>
+                <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>Email or phone number</Text>
                 <TextInput
                   style={[styles.input, { backgroundColor: colors.muted, borderColor: colors.border, color: colors.foreground }]}
-                  placeholder="name@example.com"
+                  placeholder="name@example.com or 07XXXXXXXX"
                   placeholderTextColor={colors.mutedForeground}
                   value={email}
                   onChangeText={setEmail}
-                  keyboardType="email-address"
+                  keyboardType="default"
                   autoCapitalize="none"
                   autoCorrect={false}
                   autoFocus

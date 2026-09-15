@@ -380,18 +380,34 @@ router.patch("/profile", async (req, res) => {
 });
 
 router.post("/forgot-password", async (req, res) => {
-  const { email } = req.body as { email?: string };
-  if (!email || typeof email !== "string") {
-    res.status(400).json({ error: "Email is required" });
+  const { identifier, email, phone } = req.body as {
+    identifier?: string;
+    email?: string;
+    phone?: string;
+  };
+  const rawIdentifier = identifier ?? email ?? phone;
+  if (!rawIdentifier || typeof rawIdentifier !== "string" || !rawIdentifier.trim()) {
+    res.status(400).json({ error: "Email or phone number is required" });
     return;
   }
 
-  const [user] = await db.select({ id: users.id, name: users.name, email: users.email })
-    .from(users).where(eq(users.email, email.toLowerCase().trim()));
+  const normalizedIdentifier = rawIdentifier.trim();
+  const isEmailIdentifier = normalizedIdentifier.includes("@");
+  const normalizedPhone = isEmailIdentifier ? null : normalizePhone(normalizedIdentifier);
+  if (!isEmailIdentifier && !normalizedPhone) {
+    res.status(400).json({ error: "Enter a valid email address or Kenyan phone number" });
+    return;
+  }
+
+  const [user] = await db.select({ id: users.id, name: users.name, email: users.email, phone: users.phone })
+    .from(users)
+    .where(isEmailIdentifier
+      ? eq(users.email, normalizedIdentifier.toLowerCase())
+      : eq(users.phone, normalizedPhone!));
 
   // Always return success to prevent email enumeration
   if (!user) {
-    res.json({ ok: true, message: "If that email exists, a reset link has been sent." });
+    res.json({ ok: true, message: "If that account exists, reset instructions have been sent." });
     return;
   }
 
@@ -406,15 +422,23 @@ router.post("/forgot-password", async (req, res) => {
   const mobileResetLink = `inndos-mobile://reset-password?token=${encodeURIComponent(token)}`;
 
   try {
-    await sendPasswordResetEmail({ to: user.email, name: user.name, resetLink, mobileResetLink });
-    req.log.info({ userId: user.id }, "Password reset email sent");
+    if (normalizedPhone) {
+      await sendSms(
+        normalizedPhone,
+        `Reset your inndos password: ${resetLink}\nIf using the INNDOS app, open: ${mobileResetLink}\nThis link expires in 1 hour.`,
+      );
+      req.log.info({ userId: user.id, channel: "sms" }, "Password reset sent");
+    } else {
+      await sendPasswordResetEmail({ to: user.email, name: user.name, resetLink, mobileResetLink });
+      req.log.info({ userId: user.id, channel: "email" }, "Password reset sent");
+    }
   } catch (err) {
-    req.log.error({ err }, "Failed to send password reset email");
-    res.status(500).json({ error: "Failed to send reset email. Please try again." });
+    req.log.error({ err, channel: normalizedPhone ? "sms" : "email" }, "Failed to send password reset");
+    res.status(500).json({ error: "Failed to send reset instructions. Please try again." });
     return;
   }
 
-  res.json({ ok: true, message: "If that email exists, a reset link has been sent." });
+  res.json({ ok: true, message: "If that account exists, reset instructions have been sent." });
 });
 
 router.post("/reset-password", async (req, res) => {

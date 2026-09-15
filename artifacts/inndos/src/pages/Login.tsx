@@ -405,15 +405,15 @@ export default function Login() {
   /* ── forgot password ── */
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    const emailEl = document.getElementById("reset-email") as HTMLInputElement | null;
-    const email = emailEl?.value?.trim();
-    if (!email) return;
+    const identifierEl = document.getElementById("reset-identifier") as HTMLInputElement | null;
+    const identifier = identifierEl?.value?.trim();
+    if (!identifier) return;
     setIsLoading(true);
     try {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ identifier }),
       });
       const data = await res.json() as { ok?: boolean; error?: string };
       if (!res.ok) throw new Error(data.error ?? "Request failed");
@@ -511,8 +511,8 @@ export default function Login() {
               forgotEmailSent ? (
                 <div className="text-center space-y-4 py-2">
                   <div className="text-4xl">📬</div>
-                  <p className="text-sm text-gray-700 font-medium">Check your email</p>
-                  <p className="text-sm text-gray-500">We sent a password reset link to your inbox. It expires in 1 hour.</p>
+                  <p className="text-sm text-gray-700 font-medium">Check your email or phone</p>
+                  <p className="text-sm text-gray-500">We sent reset instructions to the contact on your account. The link expires in 1 hour.</p>
                   <Button variant="link" className="text-sm" onClick={() => { setIsForgotPassword(false); setForgotEmailSent(false); }}>
                     Back to sign in
                   </Button>
@@ -520,8 +520,8 @@ export default function Login() {
               ) : (
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="reset-email">Email Address</Label>
-                    <Input id="reset-email" type="email" placeholder="name@example.com" required />
+                    <Label htmlFor="reset-identifier">Email or Phone Number</Label>
+                    <Input id="reset-identifier" type="text" inputMode="email" placeholder="name@example.com or 07XXXXXXXX" autoCapitalize="none" required />
                   </div>
                   <Button type="submit" className="w-full" disabled={isLoading}>
                     {isLoading ? "Sending..." : "Send Reset Link"}
