@@ -992,6 +992,9 @@ export default function Dashboard() {
   const [adminPayments, setAdminPayments] = useState<any[]>([]);
   const [isLoadingAdminPayments, setIsLoadingAdminPayments] = useState(false);
   const [assignSubDialog, setAssignSubDialog] = useState<{ userId: string; userName: string } | null>(null);
+  const [featuredAllocationDialog, setFeaturedAllocationDialog] = useState<{ subscriptionId: string; userName: string; currentValue: number } | null>(null);
+  const [featuredAllocationValue, setFeaturedAllocationValue] = useState("");
+  const [isSavingFeaturedAllocation, setIsSavingFeaturedAllocation] = useState(false);
   const [assignSubForm, setAssignSubForm] = useState({
     plan: "free",
     billingMonths: "1",
@@ -4662,6 +4665,11 @@ export default function Dashboard() {
                                 <Badge className={sub.plan === 'enterprise' ? 'bg-gray-100 text-gray-800 border-gray-300' : sub.plan === 'pro' ? 'bg-gray-100 text-gray-800 border-gray-200' : sub.plan === 'basic' ? 'bg-zinc-200 text-zinc-700' : 'bg-gray-100 text-gray-600'} style={{ textTransform: 'capitalize' }}>
                                   {sub.plan}
                                 </Badge>
+                                 {sub.plan === "enterprise" && (
+                                   <div className="mt-1 text-xs text-gray-500">
+                                     {sub.featuredLimitOverride ?? 0} featured / month
+                                   </div>
+                                 )}
                               </td>
                               <td className="px-4 py-3">
                                 <Badge variant={sub.status === 'active' ? 'default' : 'secondary'} className={sub.status === 'active' ? 'bg-gray-100 text-gray-800 border-gray-200' : 'bg-gray-100 text-gray-600 border-gray-200'}>
@@ -4677,6 +4685,23 @@ export default function Dashboard() {
                               </td>
                               <td className="px-4 py-3 text-right">
                                 <div className="flex justify-end gap-2">
+                                   {sub.plan === "enterprise" && (
+                                     <Button
+                                       size="sm"
+                                       variant="outline"
+                                       className="text-xs h-7 px-2"
+                                       onClick={() => {
+                                         setFeaturedAllocationDialog({
+                                           subscriptionId: sub.id,
+                                           userName: sub.userName ?? sub.userEmail ?? "User",
+                                           currentValue: Number(sub.featuredLimitOverride ?? 0),
+                                         });
+                                         setFeaturedAllocationValue(String(sub.featuredLimitOverride ?? 0));
+                                       }}
+                                     >
+                                       Edit featured
+                                     </Button>
+                                   )}
                                   <Button
                                     size="sm" variant="outline"
                                     className="text-xs h-7 px-2"
@@ -6339,6 +6364,84 @@ export default function Dashboard() {
             >
               {isSubmittingReview ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className="h-4 w-4" />}
               Submit Review
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      {/* ── Edit Enterprise featured allocation without touching payment/subscription dates ── */}
+      <Dialog open={!!featuredAllocationDialog} onOpenChange={(open) => { if (!open && !isSavingFeaturedAllocation) setFeaturedAllocationDialog(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit featured-property allowance</DialogTitle>
+            <DialogDescription>
+              Change only the monthly Enterprise featured allocation for {featuredAllocationDialog?.userName}. Payment records, dates, and subscription status will not change.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2 py-2">
+            <Label htmlFor="featured-allocation">Featured properties per month</Label>
+            <Input
+              id="featured-allocation"
+              type="number"
+              min={0}
+              step={1}
+              value={featuredAllocationValue}
+              onChange={(event) => setFeaturedAllocationValue(event.target.value)}
+              placeholder="5"
+              autoFocus
+            />
+            <p className="text-xs text-muted-foreground">
+              Current allowance: {featuredAllocationDialog?.currentValue ?? 0} per month.
+            </p>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button variant="outline" onClick={() => setFeaturedAllocationDialog(null)} disabled={isSavingFeaturedAllocation}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-zinc-900 hover:bg-zinc-800 text-white"
+              disabled={isSavingFeaturedAllocation || !/^\d+$/.test(featuredAllocationValue.trim())}
+              onClick={async () => {
+                if (!featuredAllocationDialog || !token) return;
+                const value = Number(featuredAllocationValue);
+                if (!Number.isSafeInteger(value) || value < 0) {
+                  toast({ title: "Invalid allowance", description: "Enter a whole number of 0 or more.", variant: "destructive" });
+                  return;
+                }
+                setIsSavingFeaturedAllocation(true);
+                try {
+                  const response = await fetch(`/api/admin/subscriptions/${featuredAllocationDialog.subscriptionId}`, {
+                    method: "PATCH",
+                    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+                    body: JSON.stringify({ featuredLimitOverride: value }),
+                  });
+                  const data = await response.json().catch(() => ({}));
+                  if (!response.ok) {
+                    throw new Error(data.error || "Could not update the featured allowance.");
+                  }
+                  setAdminSubscriptions((current) => current.map((subscription) =>
+                    subscription.id === featuredAllocationDialog.subscriptionId
+                      ? { ...subscription, featuredLimitOverride: value }
+                      : subscription,
+                  ));
+                  setFeaturedAllocationDialog(null);
+                  toast({
+                    title: "Featured allowance updated",
+                    description: `${featuredAllocationDialog.userName} can now feature up to ${value} ${value === 1 ? "property" : "properties"} per month.`,
+                    className: "bg-gray-50 border-gray-200 text-gray-800",
+                  });
+                } catch (error) {
+                  toast({
+                    title: "Update failed",
+                    description: error instanceof Error ? error.message : "Could not update the featured allowance.",
+                    variant: "destructive",
+                  });
+                } finally {
+                  setIsSavingFeaturedAllocation(false);
+                }
+              }}
+            >
+              {isSavingFeaturedAllocation ? <Loader2 className="h-4 w-4 animate-spin mr-1" /> : null}
+              Save allowance
             </Button>
           </DialogFooter>
         </DialogContent>
