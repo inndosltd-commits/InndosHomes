@@ -477,7 +477,7 @@ export default function Login() {
               {isResetPassword
                 ? "Enter your new password below."
                 : isForgotPassword
-                  ? "Enter your email and we'll send reset instructions."
+                  ? "Enter your email or phone number and we'll send reset instructions."
                   : (isSignUp ? "Sign up to join the inndos community" : "Sign in to access your inndos dashboard")}
             </CardDescription>
           </CardHeader>

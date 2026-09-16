@@ -87,7 +87,7 @@ export default function LoginScreen() {
       const data = (await response.json()) as { ok?: boolean; error?: string };
 
       if (!response.ok) {
-        setError(data.error ?? "Could not send the reset email. Please try again.");
+        setError(data.error ?? "Could not send reset instructions. Please try again.");
         return;
       }
 
@@ -122,7 +122,7 @@ export default function LoginScreen() {
         </Text>
         <Text style={[styles.subheading, { color: colors.mutedForeground }]}>
           {isForgotPassword
-            ? "Enter your email and we'll send reset instructions."
+            ? "Enter your email or phone number and we'll send reset instructions."
             : "Sign in to your inndos account"}
         </Text>
       </View>
