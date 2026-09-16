@@ -25,6 +25,53 @@ import { CmsGlobalEditor } from "@/components/cms/CmsGlobalEditor";
 import { BrandWordmark } from "@/components/layout/BrandWordmark";
 
 const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
+const CMS_PREVIEW_MARKER_PREFIX = "inndos.cms-preview.";
+
+type CmsPreviewMarker = {
+  draftHash: string;
+  liveHash: string;
+};
+
+function hashCmsFingerprint(value: string | null) {
+  let hash = 2166136261;
+  const input = value ?? "";
+  for (let index = 0; index < input.length; index += 1) {
+    hash ^= input.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${input.length}:${hash >>> 0}`;
+}
+
+function readCmsPreviewMarker(key: string): CmsPreviewMarker | null {
+  try {
+    const raw = window.localStorage.getItem(`${CMS_PREVIEW_MARKER_PREFIX}${key}`);
+    if (!raw) return null;
+    const marker = JSON.parse(raw) as Partial<CmsPreviewMarker>;
+    if (typeof marker.draftHash !== "string" || typeof marker.liveHash !== "string") return null;
+    return { draftHash: marker.draftHash, liveHash: marker.liveHash };
+  } catch {
+    return null;
+  }
+}
+
+function writeCmsPreviewMarker(key: string, draftFingerprint: string | null, liveFingerprint: string | null) {
+  try {
+    window.localStorage.setItem(`${CMS_PREVIEW_MARKER_PREFIX}${key}`, JSON.stringify({
+      draftHash: hashCmsFingerprint(draftFingerprint),
+      liveHash: hashCmsFingerprint(liveFingerprint),
+    }));
+  } catch {
+    // The current editor tab still keeps its in-memory preview state.
+  }
+}
+
+function clearCmsPreviewMarker(key: string) {
+  try {
+    window.localStorage.removeItem(`${CMS_PREVIEW_MARKER_PREFIX}${key}`);
+  } catch {
+    // Ignore storage cleanup failures.
+  }
+}
 
 function formatDate(value: string | null) {
   if (!value) return "Not published";
@@ -500,11 +547,22 @@ export default function DeveloperCMS() {
       initializedForSlug.current = selectedSlug;
       setDocument(pageQuery.data.draft);
       setFeedback(null);
-      setPreviewedDraftFingerprint(null);
-      setPreviewedLiveFingerprint(null);
+      const draftFingerprint = JSON.stringify(pageQuery.data.draft);
+      const liveFingerprint = JSON.stringify(pageQuery.data.published ?? null);
+      const marker = readCmsPreviewMarker(`page:${apiSlug}`);
+      if (marker
+        && marker.draftHash === hashCmsFingerprint(draftFingerprint)
+        && marker.liveHash === hashCmsFingerprint(liveFingerprint)) {
+        setPreviewedDraftFingerprint(draftFingerprint);
+        setPreviewedLiveFingerprint(liveFingerprint);
+      } else {
+        clearCmsPreviewMarker(`page:${apiSlug}`);
+        setPreviewedDraftFingerprint(null);
+        setPreviewedLiveFingerprint(null);
+      }
       setConfirmedDraftFingerprint(null);
     }
-  }, [pageQuery.data, selectedSlug]);
+  }, [apiSlug, pageQuery.data, selectedSlug]);
 
   useEffect(() => {
     if (!activeResize) return;
@@ -598,6 +656,7 @@ export default function DeveloperCMS() {
       const saved = await saveMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
       queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), saved);
       queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === saved.slug ? saved : page));
+      clearCmsPreviewMarker(`page:${apiSlug}`);
       setPreviewedDraftFingerprint(null);
       setPreviewedLiveFingerprint(null);
       setConfirmedDraftFingerprint(null);
@@ -629,6 +688,10 @@ export default function DeveloperCMS() {
       queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), next);
       queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === next.slug ? next : page));
       await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      clearCmsPreviewMarker(`page:${apiSlug}`);
+      setPreviewedDraftFingerprint(null);
+      setPreviewedLiveFingerprint(null);
+      setConfirmedDraftFingerprint(null);
       setFeedback({ type: "success", message: "Published to the public website." });
     } catch (error) {
       setFeedback({ type: "error", message: errorMessage(error) });
@@ -643,6 +706,10 @@ export default function DeveloperCMS() {
       queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), unpublished);
       queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === unpublished.slug ? unpublished : page));
       await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      clearCmsPreviewMarker(`page:${apiSlug}`);
+      setPreviewedDraftFingerprint(null);
+      setPreviewedLiveFingerprint(null);
+      setConfirmedDraftFingerprint(null);
       setFeedback({ type: "success", message: "Unpublished. The legacy page is live again." });
     } catch (error) {
       setFeedback({ type: "error", message: errorMessage(error) });
@@ -658,6 +725,7 @@ export default function DeveloperCMS() {
       queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), restored);
       queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === restored.slug ? restored : page));
       await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
+      clearCmsPreviewMarker(`page:${apiSlug}`);
       setPreviewedDraftFingerprint(null);
       setPreviewedLiveFingerprint(null);
       setConfirmedDraftFingerprint(null);
@@ -684,8 +752,11 @@ export default function DeveloperCMS() {
     }
     try {
       await previewMutation.mutateAsync({ slug: apiSlug, data: { draft: document } });
-      setPreviewedDraftFingerprint(JSON.stringify(document));
-      setPreviewedLiveFingerprint(JSON.stringify(selectedPage?.published ?? null));
+      const draftFingerprint = JSON.stringify(document);
+      const liveFingerprint = JSON.stringify(selectedPage?.published ?? null);
+      writeCmsPreviewMarker(`page:${apiSlug}`, draftFingerprint, liveFingerprint);
+      setPreviewedDraftFingerprint(draftFingerprint);
+      setPreviewedLiveFingerprint(liveFingerprint);
       setConfirmedDraftFingerprint(null);
       setFeedback({ type: "success", message: "Preview opened. Review it before confirming publication." });
     } catch (error) {

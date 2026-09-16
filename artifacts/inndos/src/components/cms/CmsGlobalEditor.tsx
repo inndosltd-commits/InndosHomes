@@ -28,6 +28,52 @@ type GlobalResponse = {
 };
 
 const panelInput = "border-[#d7d2c7] bg-[#fbfaf6] focus-visible:ring-[#252525]";
+const CMS_GLOBAL_PREVIEW_MARKER_PREFIX = "inndos.cms-global-preview.";
+
+type CmsGlobalPreviewMarker = {
+  draftHash: string;
+  publishedHash: string;
+};
+
+function hashGlobalFingerprint(value: string) {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `${value.length}:${hash >>> 0}`;
+}
+
+function readGlobalPreviewMarker(surface: GlobalSurface): CmsGlobalPreviewMarker | null {
+  try {
+    const raw = window.localStorage.getItem(`${CMS_GLOBAL_PREVIEW_MARKER_PREFIX}${surface}`);
+    if (!raw) return null;
+    const marker = JSON.parse(raw) as Partial<CmsGlobalPreviewMarker>;
+    if (typeof marker.draftHash !== "string" || typeof marker.publishedHash !== "string") return null;
+    return { draftHash: marker.draftHash, publishedHash: marker.publishedHash };
+  } catch {
+    return null;
+  }
+}
+
+function writeGlobalPreviewMarker(surface: GlobalSurface, draft: string, published: string) {
+  try {
+    window.localStorage.setItem(`${CMS_GLOBAL_PREVIEW_MARKER_PREFIX}${surface}`, JSON.stringify({
+      draftHash: hashGlobalFingerprint(draft),
+      publishedHash: hashGlobalFingerprint(published),
+    }));
+  } catch {
+    // The current editor tab still keeps its in-memory preview state.
+  }
+}
+
+function clearGlobalPreviewMarker(surface: GlobalSurface) {
+  try {
+    window.localStorage.removeItem(`${CMS_GLOBAL_PREVIEW_MARKER_PREFIX}${surface}`);
+  } catch {
+    // Ignore storage cleanup failures.
+  }
+}
 
 function uid(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -270,15 +316,29 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
       });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Could not load global settings.");
-       setDocument(normalizeCmsGlobalDocument(payload.draft));
-       setPublished(payload.published ? normalizeCmsGlobalDocument(payload.published) : null);
+       const nextDocument = normalizeCmsGlobalDocument(payload.draft);
+       const nextPublished = payload.published ? normalizeCmsGlobalDocument(payload.published) : null;
+       setDocument(nextDocument);
+       setPublished(nextPublished);
        setBackup(payload.publishedBackup ? normalizeCmsGlobalDocument(payload.publishedBackup) : null);
+       const draftFingerprint = JSON.stringify(nextDocument);
+       const publishedFingerprint = JSON.stringify(nextPublished);
+       const marker = readGlobalPreviewMarker(surface);
+       if (marker
+         && marker.draftHash === hashGlobalFingerprint(draftFingerprint)
+         && marker.publishedHash === hashGlobalFingerprint(publishedFingerprint)) {
+         setPreviewedFingerprint(draftFingerprint);
+       } else {
+         clearGlobalPreviewMarker(surface);
+         setPreviewedFingerprint(null);
+       }
+       setConfirmedFingerprint(null);
     } catch (error) {
       setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not load global settings." });
     } finally {
       setLoading(false);
     }
-  }, [token]);
+  }, [surface, token]);
   useEffect(() => { if (token) void load(); }, [load, token]);
 
   const fingerprint = useMemo(() => document ? JSON.stringify(document) : "", [document]);
@@ -306,6 +366,7 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     try {
       const payload = await request("/api/cms/global", { method: "PUT", body: JSON.stringify({ draft: document }) });
       setDocument(payload.draft ?? document);
+      clearGlobalPreviewMarker(surface);
       setPreviewedFingerprint(null); setConfirmedFingerprint(null);
       setFeedback({ type: "success", message: "Global draft saved. Preview it before publishing." });
     } catch (error) { setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not save global draft." }); } finally { setSaving(false); }
@@ -315,6 +376,7 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     setSaving(true); setFeedback(null);
     try {
       await request("/api/cms/global/preview", { method: "POST", body: JSON.stringify({ draft: document }) });
+      writeGlobalPreviewMarker(surface, fingerprint, publishedFingerprint);
       setPreviewedFingerprint(fingerprint); setConfirmedFingerprint(null);
       setFeedback({ type: "success", message: "Preview opened for this exact global draft. Review it, then confirm publishing." });
     } catch (error) { setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not prepare preview." }); } finally { setSaving(false); }
@@ -325,6 +387,7 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     try {
       const payload = await request("/api/cms/global/publish", { method: "POST" });
       setPublished(payload.published ?? document); setBackup(payload.publishedBackup ?? published); setPreviewedFingerprint(null); setConfirmedFingerprint(null);
+      clearGlobalPreviewMarker(surface);
       setFeedback({ type: "success", message: "Global Header and Footer are now live." });
     } catch (error) { setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not publish global settings." }); } finally { setSaving(false); }
   };
@@ -334,12 +397,13 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
     try {
       const payload = await request("/api/cms/global/restore", { method: "POST" });
       setDocument(payload.draft); setPublished(payload.published); setBackup(payload.publishedBackup ?? null); setPreviewedFingerprint(null); setConfirmedFingerprint(null);
+      clearGlobalPreviewMarker(surface);
       setFeedback({ type: "success", message: "The previous published global version was restored." });
     } catch (error) { setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not restore global settings." }); } finally { setSaving(false); }
   };
   const unpublish = async () => {
     setSaving(true); setFeedback(null);
-    try { await request("/api/cms/global/unpublish", { method: "POST" }); setPublished(null); setFeedback({ type: "success", message: "Global overrides unpublished. The built-in Header and Footer are active." }); }
+    try { await request("/api/cms/global/unpublish", { method: "POST" }); clearGlobalPreviewMarker(surface); setPublished(null); setPreviewedFingerprint(null); setConfirmedFingerprint(null); setFeedback({ type: "success", message: "Global overrides unpublished. The built-in Header and Footer are active." }); }
     catch (error) { setFeedback({ type: "error", message: error instanceof Error ? error.message : "Could not unpublish global settings." }); } finally { setSaving(false); }
   };
 
