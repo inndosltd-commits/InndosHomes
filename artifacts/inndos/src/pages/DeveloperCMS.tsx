@@ -699,9 +699,9 @@ export default function DeveloperCMS() {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
-  const unpublish = async () => {
-    if (!selectedSlug) return;
-    if (!window.confirm("Remove this page from the public website? The draft will remain available.")) return;
+  const restoreDefaultDesign = async () => {
+    if (!selectedSlug || !selectedPage?.published) return;
+    if (!window.confirm("Restore to the default design from before CMS publishing? The CMS draft will remain available for later editing.")) return;
     setFeedback(null);
     try {
       const unpublished = await unpublishMutation.mutateAsync({ slug: apiSlug });
@@ -712,32 +712,13 @@ export default function DeveloperCMS() {
       setPreviewedDraftFingerprint(null);
       setPreviewedLiveFingerprint(null);
       setConfirmedDraftFingerprint(null);
-      setFeedback({ type: "success", message: "Unpublished. The legacy page is live again." });
+      setFeedback({ type: "success", message: "Restored the default design. The CMS draft remains available for later editing." });
     } catch (error) {
       setFeedback({ type: "error", message: errorMessage(error) });
     }
   };
   const restorePreviousPublished = async () => {
-    if (!selectedSlug) return;
-    if (!publishedBackup) {
-      if (!selectedPage?.published) return;
-      if (!window.confirm("Restore to the default design from before CMS publishing? The CMS draft will remain available for later editing.")) return;
-      setFeedback(null);
-      try {
-        const unpublished = await unpublishMutation.mutateAsync({ slug: apiSlug });
-        queryClient.setQueryData<CmsPage>(getGetCmsPageQueryKey(apiSlug), unpublished);
-        queryClient.setQueryData<CmsPage[]>(getListCmsPagesQueryKey(), (current) => current?.map((page) => page.slug === unpublished.slug ? unpublished : page));
-        await queryClient.invalidateQueries({ queryKey: getGetPublicCmsPageQueryKey(apiSlug) });
-        clearCmsPreviewMarker(`page:${apiSlug}`);
-        setPreviewedDraftFingerprint(null);
-        setPreviewedLiveFingerprint(null);
-        setConfirmedDraftFingerprint(null);
-        setFeedback({ type: "success", message: "Restored the default design. The CMS draft remains available for later editing." });
-      } catch (error) {
-        setFeedback({ type: "error", message: errorMessage(error) });
-      }
-      return;
-    }
+    if (!selectedSlug || !publishedBackup) return;
     if (!window.confirm("Restore the design that was live before the last publish? This will replace the current public page and draft.")) return;
     setFeedback(null);
     try {
@@ -915,9 +896,9 @@ export default function DeveloperCMS() {
                          <ShieldCheck className="h-4 w-4" /> {previewConfirmed ? "Preview confirmed" : "I reviewed this preview"}
                        </Button>
                      )}
-                      <Button type="button" variant="outline" onClick={restorePreviousPublished} disabled={isSaving || (!publishedBackup && !selectedPage?.published)} title={publishedBackup ? "Restore the design that was live before the last publish" : "Restore the default design from before CMS publishing"} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-restore-cms-page">{restoreMutation.isPending || unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} {publishedBackup ? "Restore" : "Restore to default design"}</Button>
+                      {selectedPage?.published && <Button type="button" variant="outline" onClick={restoreDefaultDesign} disabled={isSaving} title="Restore the default design from before CMS publishing" className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-restore-default-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Restore to default design</Button>}
+                      <Button type="button" variant="outline" onClick={restorePreviousPublished} disabled={isSaving || !publishedBackup} title={publishedBackup ? "Restore the design that was live before the last publish" : "No previous CMS design is available yet"} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]" data-testid="button-restore-previous-cms-page">{restoreMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Restore previous design</Button>
                      <Button type="button" onClick={publish} disabled={isSaving || !previewConfirmed} title={!previewConfirmed ? "Preview and confirm this exact draft before publishing" : "Publish this draft to the public website"} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2] disabled:cursor-not-allowed disabled:opacity-45" data-testid="button-publish-cms-page">{publishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Publish</Button>
-                    {selectedPage?.published && <Button type="button" variant="ghost" onClick={unpublish} disabled={isSaving} className="gap-2 text-[#8b3028]" data-testid="button-unpublish-cms-page">{unpublishMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Undo2 className="h-4 w-4" />} Unpublish</Button>}
                   </div>
                 </div>
                 {feedback && <div className={`mb-6 border px-4 py-3 text-sm ${feedback.type === "success" ? "border-[#a9c4af] bg-[#e8f0e8] text-[#315a3d]" : "border-[#d7b1a8] bg-[#f8e9e4] text-[#6e2c25]"}`} role="status" data-testid="status-cms-feedback">{feedback.message}</div>}
