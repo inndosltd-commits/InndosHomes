@@ -774,11 +774,11 @@ export function AdminMarketingDashboard({ token }: Props) {
 
       {/* Tab content */}
       <div>
-        {tab === "overview"  && <OverviewTab />}
-        {tab === "marketers" && <MarketersTab />}
-        {tab === "referrals" && <ReferralsTab />}
-        {tab === "analytics" && <AnalyticsTab />}
-        {tab === "audit"     && <AuditTab />}
+        {tab === "overview"  && OverviewTab()}
+        {tab === "marketers" && MarketersTab()}
+        {tab === "referrals" && ReferralsTab()}
+        {tab === "analytics" && AnalyticsTab()}
+        {tab === "audit"     && AuditTab()}
       </div>
 
       {/* ── Marketer detail dialog — inlined to avoid unmount/remount on re-render ── */}
