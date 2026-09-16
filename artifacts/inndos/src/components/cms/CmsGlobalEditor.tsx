@@ -396,6 +396,7 @@ export function CmsGlobalEditor({ surface }: { surface: GlobalSurface }) {
           <Button type="button" variant="outline" onClick={previewDraft} disabled={saving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]"><Eye className="h-4 w-4" /> Preview draft</Button>
           <Button type="button" variant="outline" onClick={saveDraft} disabled={saving} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]">{saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />} Save draft</Button>
           <Button type="button" variant="outline" onClick={restore} disabled={saving || !backup} className="gap-2 border-[#bcb5a9] bg-[#f8f7f2]"><Undo2 className="h-4 w-4" /> Restore</Button>
+           {previewedFingerprint === fingerprint && <Button type="button" variant="outline" onClick={() => setConfirmedFingerprint(fingerprint)} disabled={confirmed} className="gap-2 border-[#4a765c] bg-[#e8f0e8] text-[#315a3d] hover:bg-[#dcebdd]"><Eye className="h-4 w-4" /> {confirmed ? "Preview confirmed" : "I reviewed this preview"}</Button>}
           <Button type="button" onClick={publish} disabled={saving || !confirmed} className="gap-2 bg-[#1b1b1b] text-[#f8f7f2]"><Send className="h-4 w-4" /> Publish</Button>
           {published && <Button type="button" variant="ghost" onClick={unpublish} disabled={saving} className="gap-2 text-[#8b3028]"><Undo2 className="h-4 w-4" /> Unpublish</Button>}
         </div>
