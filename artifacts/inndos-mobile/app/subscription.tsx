@@ -59,6 +59,7 @@ export default function SubscriptionScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const nativeStoreName = Platform.OS === "ios" ? "App Store" : "Google Play";
   const { user, token } = useAuth();
   const {
     currentOffering,
@@ -273,7 +274,7 @@ export default function SubscriptionScreen() {
                     disabled={isCurrent || isPurchasing || (!purchasePackage && plan.name !== "enterprise")}
                     onPress={() => void startPurchase(plan)}
                   >
-                    {isPurchasingThisPlan ? <ActivityIndicator color={colors.primaryForeground} /> : <Text style={[styles.planButtonText, { color: isCurrent ? colors.mutedForeground : colors.primaryForeground }]}>{isCurrent ? "Active package" : plan.name === "enterprise" ? "Contact us" : "Subscribe with App Store"}</Text>}
+                    {isPurchasingThisPlan ? <ActivityIndicator color={colors.primaryForeground} /> : <Text style={[styles.planButtonText, { color: isCurrent ? colors.mutedForeground : colors.primaryForeground }]}>{isCurrent ? "Active package" : plan.name === "enterprise" ? "Contact us" : `Subscribe with ${nativeStoreName}`}</Text>}
                   </Pressable>
                 </View>
               );
