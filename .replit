@@ -24,6 +24,11 @@ timeoutMs = 60000
 [userenv.development]
 
 [userenv.shared]
+EXPO_PUBLIC_REVENUECAT_ANDROID_API_KEY = "goog_xrItevJAaVwEvNjfanAqRYTKTVG"
+EXPO_PUBLIC_REVENUECAT_IOS_API_KEY = "appl_cNBXRMgUKFcITnikpKdZYgkNlSV"
+REVENUECAT_APPLE_APP_STORE_APP_ID = "appfe005ad296"
+REVENUECAT_GOOGLE_PLAY_STORE_APP_ID = "app675cb0ac7c"
+REVENUECAT_PROJECT_ID = "proj6169e3f3"
 
 [nix]
 channel = "stable-25_05"

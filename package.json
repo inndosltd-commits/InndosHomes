@@ -20,5 +20,9 @@
     "@playwright/test": "^1.62.1",
     "prettier": "^3.8.1",
     "typescript": "~5.9.2"
+  },
+  "dependencies": {
+    "@replit/connectors-sdk": "^0.4.3",
+    "@replit/revenuecat-sdk": "^5.0.0"
   }
 }

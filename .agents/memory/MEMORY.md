@@ -38,3 +38,4 @@
 - [Dashboard panel CMS overlays](dashboard-panel-cms-overlays.md) — published panel copy sits above role-gated dashboard tools without replacing their live behavior.
 - [Namecheap MySQL hosting](namecheap-mysql-deployment.md) — Namecheap `localhost` only works when the API runs on the same hosting account; schema import and data transfer remain deployment steps.
 - [Admin account viewing](admin-impersonation.md) — admin account switching must use a short-lived non-privileged token, preserve the admin session, and always show a return-to-admin control.
+- [RevenueCat store catalog setup](revenuecat-store-catalog.md) — current RevenueCat API accepts platform app types, not `test_store`; use App Store sandbox and Play license testers.

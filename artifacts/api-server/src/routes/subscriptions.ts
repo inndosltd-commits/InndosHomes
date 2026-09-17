@@ -18,6 +18,7 @@ import {
   parsePesapalDate,
   type PesapalTransactionStatus,
 } from "../services/pesapal-status";
+import { getRevenueCatEntitlement } from "../services/revenuecat";
 
 const router = Router();
 
@@ -454,6 +455,66 @@ router.post("/upgrade", async (req, res) => {
     error: "Payment is required to activate a paid subscription. Start checkout instead.",
     code: "PAYMENT_REQUIRED",
   });
+});
+
+// POST /api/subscriptions/revenuecat/sync
+// RevenueCat is the authority for mobile purchases. The client only asks the
+// server to re-read the customer record; it cannot grant itself a plan.
+router.post("/revenuecat/sync", async (req, res) => {
+  const userId = requireAuth(req, res);
+  if (!userId) return;
+
+  try {
+    const entitlement = await getRevenueCatEntitlement(userId);
+    if (!entitlement) {
+      await db
+        .update(subscriptions)
+        .set({ status: "cancelled" })
+        .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, "active")));
+      res.json({ synced: false, plan: "free" });
+      return;
+    }
+
+    const existing = await getActiveSubscription(userId);
+    if (
+      existing?.plan === entitlement.plan &&
+      existing.endDate === entitlement.endDate &&
+      existing.status === "active"
+    ) {
+      res.json({ synced: true, plan: entitlement.plan, endDate: entitlement.endDate });
+      return;
+    }
+
+    const plans = await getPlansConfig();
+    const amountPaid = plans[entitlement.plan]?.price ?? DEFAULT_PLAN_PRICES[entitlement.plan] ?? 0;
+    await db.transaction(async (tx) => {
+      if (!isMysql) await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`subscription:${userId}`}))`);
+      await tx.update(subscriptions)
+        .set({ status: "cancelled" })
+        .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, "active")));
+      const values = {
+        userId,
+        plan: entitlement.plan,
+        status: "active",
+        billingCycle: "monthly",
+        billingMonths: entitlement.billingMonths,
+        amountPaid,
+        startDate: toDateStr(new Date()),
+        endDate: entitlement.endDate,
+      };
+      if (isMysql) {
+        const id = randomUUID();
+        await tx.insert(subscriptions).values({ ...values, id });
+      } else {
+        await tx.insert(subscriptions).values(values);
+      }
+    });
+
+    res.json({ synced: true, plan: entitlement.plan, endDate: entitlement.endDate });
+  } catch (error) {
+    req.log?.error({ error, userId }, "RevenueCat subscription sync failed");
+    res.status(502).json({ error: "Unable to verify the mobile subscription right now." });
+  }
 });
 
 // POST /api/subscriptions/checkout  — initiate PesaPal payment

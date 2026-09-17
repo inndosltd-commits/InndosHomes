@@ -7,11 +7,13 @@
     "hello": "tsx ./src/hello.ts",
     "seed": "tsx ./src/seed.ts",
     "seed-sms": "tsx ./src/seed-sms.ts",
+    "seed-revenuecat": "tsx ./src/seedRevenueCat.ts",
     "test-verify-id": "tsx ./src/test-verify-id.ts",
     "migrate:postgres-to-mysql": "tsx ./src/migrate-postgres-to-mysql.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
+    "@replit/connectors-sdk": "^0.4.3",
     "@workspace/db": "workspace:*",
     "bcryptjs": "^2.4.3",
     "mysql2": "^3.24.4",

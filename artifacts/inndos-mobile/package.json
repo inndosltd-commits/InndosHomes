@@ -65,6 +65,7 @@
     "expo-file-system": "~19.0.22",
     "expo-video": "~3.0.16",
     "react-native-maps": "1.18.0",
+    "react-native-purchases": "^10.9.1",
     "supercluster": "^8.0.1"
   }
 }
