@@ -4800,7 +4800,7 @@ export default function Dashboard() {
                           {!plan.isActive && <Badge className="bg-red-100 text-gray-700 text-xs">Disabled</Badge>}
                         </div>
                         <div className="text-2xl font-bold text-gray-900 mb-1">
-                          {plan.pricePerMonth === 0 ? 'Free' : `KES ${plan.pricePerMonth?.toLocaleString()}`}
+                          {plan.name === 'enterprise' ? 'Custom pricing' : plan.pricePerMonth === 0 ? 'Free' : `KES ${plan.pricePerMonth?.toLocaleString()}`}
                           {plan.pricePerMonth > 0 && <span className="text-sm font-normal text-gray-400">/mo</span>}
                         </div>
                         <div className="text-sm text-gray-500 mb-3">
