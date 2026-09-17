@@ -28,6 +28,7 @@ import { CurrencyProvider } from "./lib/currency";
 import { LanguageProvider } from "./lib/language";
 import { CookieBanner } from "@/components/layout/CookieBanner";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
+import { useAuth } from "./lib/auth";
 
 function useHashLocationWithQuery(): [string, (to: string) => void] {
   const getPath = () => {
@@ -84,6 +85,38 @@ function Router() {
   );
 }
 
+function ImpersonationBanner() {
+  const { user, isImpersonating, stopImpersonation } = useAuth();
+  const [isReturning, setIsReturning] = useState(false);
+
+  if (!isImpersonating || !user?.impersonation) return null;
+
+  const handleReturn = async () => {
+    setIsReturning(true);
+    try {
+      await stopImpersonation();
+    } finally {
+      setIsReturning(false);
+    }
+  };
+
+  return (
+    <div className="sticky top-0 z-[70] flex min-h-12 items-center justify-center gap-3 border-b border-amber-300 bg-amber-50 px-4 py-2 text-sm text-amber-950 shadow-sm">
+      <span className="font-medium">
+        You are viewing <strong>{user.name}</strong>&apos;s account.
+      </span>
+      <button
+        type="button"
+        onClick={handleReturn}
+        disabled={isReturning}
+        className="rounded-md border border-amber-400 bg-white px-3 py-1.5 text-xs font-semibold text-amber-900 transition hover:bg-amber-100 disabled:cursor-wait disabled:opacity-60"
+      >
+        {isReturning ? "Returning…" : "Return to admin"}
+      </button>
+    </div>
+  );
+}
+
 class AppErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean; message: string }> {
   constructor(props: { children: ReactNode }) {
     super(props);
@@ -117,6 +150,7 @@ function App() {
         <CurrencyProvider>
           <WouterRouter hook={useHashLocationWithQuery}>
             <AuthProvider>
+              <ImpersonationBanner />
               <TooltipProvider>
                 <Toaster />
                 <div className="pb-16 lg:pb-0">

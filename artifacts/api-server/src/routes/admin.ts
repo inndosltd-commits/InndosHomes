@@ -13,6 +13,7 @@ import { getDashboardUrl } from "../lib/appUrl";
 import bcrypt from "bcryptjs";
 import { deletePropertyTransactionally, deleteUserTransactionally } from "../lib/propertyDeletion";
 import { randomUUID } from "node:crypto";
+import { signImpersonationToken } from "./auth";
 
 const router = Router();
 
@@ -364,6 +365,32 @@ router.get("/users/:id/profile", async (req, res) => {
       endDate: latestSubscription?.endDate ?? null,
     },
   });
+});
+
+router.post("/users/:id/impersonate", async (req, res) => {
+  const adminId = await requireAdmin(req, res);
+  if (!adminId) return;
+
+  const [target] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, req.params.id));
+
+  if (!target) {
+    res.status(404).json({ error: "User not found" });
+    return;
+  }
+  if (target.id === adminId) {
+    res.status(400).json({ error: "You are already signed in as this account" });
+    return;
+  }
+  if (target.role === "admin" || target.role === "developer") {
+    res.status(403).json({ error: "For security, privileged accounts cannot be impersonated" });
+    return;
+  }
+
+  const token = signImpersonationToken(target.id, adminId);
+  res.json({ token, expiresInSeconds: 2 * 60 * 60 });
 });
 
 router.patch("/users/:id/status", async (req, res) => {

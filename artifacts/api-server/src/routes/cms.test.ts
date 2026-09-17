@@ -16,8 +16,10 @@ const dashboardSlug = "/dashboard";
 const testEmailPrefix = `cms-regression-${process.pid}-`;
 const developerId = randomUUID();
 const adminId = randomUUID();
+const clientId = randomUUID();
 const developerEmail = `${testEmailPrefix}developer@example.test`;
 const adminEmail = `${testEmailPrefix}admin@example.test`;
+const clientEmail = `${testEmailPrefix}client@example.test`;
 
 const document: CmsDocument = {
   pageTitle: "Regression test page",
@@ -85,6 +87,7 @@ before(async () => {
   await db.insert(users).values([
     { id: developerId, name: "CMS Test Developer", email: developerEmail, password: "not-used", role: "developer" },
     { id: adminId, name: "CMS Test Admin", email: adminEmail, password: "not-used", role: "admin" },
+    { id: clientId, name: "CMS Test Client", email: clientEmail, password: "not-used", role: "tenant" },
   ]);
 
   server = createServer(app);
@@ -109,6 +112,7 @@ after(async () => {
   }
   await db.delete(users).where(and(eq(users.id, developerId), eq(users.email, developerEmail)));
   await db.delete(users).where(and(eq(users.id, adminId), eq(users.email, adminEmail)));
+  await db.delete(users).where(and(eq(users.id, clientId), eq(users.email, clientEmail)));
   await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
   await pool.end();
 });
@@ -148,6 +152,42 @@ describe("CMS editor access control", () => {
     const route = { method: "POST", path: `/api/cms/pages${slug}/restore` };
     assert.equal((await request(route.path, route)).status, 401);
     assert.equal((await request(route.path, { ...route, token: signToken(adminId) })).status, 403);
+  });
+});
+
+describe("admin user impersonation", () => {
+  test("issues a short-lived client session and identifies the original admin", async () => {
+    const response = await request(`/api/admin/users/${clientId}/impersonate`, {
+      method: "POST",
+      token: signToken(adminId),
+    });
+    assert.equal(response.status, 200);
+    assert.equal(typeof response.body?.token, "string");
+    assert.equal(response.body?.expiresInSeconds, 7200);
+
+    const me = await request("/api/auth/me", { token: response.body.token });
+    assert.equal(me.status, 200);
+    assert.equal(me.body?.id, clientId);
+    assert.deepEqual(me.body?.impersonation, {
+      adminId,
+      adminName: "CMS Test Admin",
+      adminEmail,
+    });
+  });
+
+  test("does not allow clients or privileged accounts to create impersonation sessions", async () => {
+    assert.equal(
+      (await request(`/api/admin/users/${clientId}/impersonate`, { method: "POST", token: signToken(clientId) })).status,
+      403,
+    );
+    assert.equal(
+      (await request(`/api/admin/users/${adminId}/impersonate`, { method: "POST", token: signToken(adminId) })).status,
+      400,
+    );
+    assert.equal(
+      (await request(`/api/admin/users/${developerId}/impersonate`, { method: "POST", token: signToken(adminId) })).status,
+      403,
+    );
   });
 });
 

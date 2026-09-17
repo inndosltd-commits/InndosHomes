@@ -26,6 +26,11 @@ export interface User {
   businessCertRegistration?: string | null;
   businessPermit?: string | null;
   businessName?: string | null;
+  impersonation?: {
+    adminId: string;
+    adminName: string;
+    adminEmail: string;
+  };
 }
 
 interface AuthContextType {
@@ -35,6 +40,9 @@ interface AuthContextType {
   signup: (role: UserRole, name: string, email: string, password?: string, phoneToken?: string, extra?: { isRegisteredFirm?: boolean; firmType?: string; referralCode?: string }) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
+  startImpersonation: (impersonationToken: string) => Promise<void>;
+  stopImpersonation: () => Promise<void>;
+  isImpersonating: boolean;
   isLoading: boolean;
   error: string | null;
 }
@@ -77,7 +85,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const u = await res.json();
             setUser(u);
           } else {
+            const adminToken = localStorage.getItem("inndos_impersonation_admin_token");
+            if (adminToken) {
+              const adminRes = await apiFetch("/auth/me", undefined, adminToken);
+              if (adminRes.ok) {
+                const adminUser = await adminRes.json();
+                localStorage.removeItem("inndos_impersonation_admin_token");
+                localStorage.setItem("inndos_token", adminToken);
+                setToken(adminToken);
+                setUser(adminUser);
+                return;
+              }
+            }
             localStorage.removeItem("inndos_token");
+            localStorage.removeItem("inndos_impersonation_admin_token");
             setToken(null);
           }
         })
@@ -153,15 +174,54 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } catch { /* non-critical */ }
   };
 
+  const startImpersonation = async (impersonationToken: string) => {
+    const currentToken = token ?? localStorage.getItem("inndos_token");
+    if (!currentToken || user?.role !== "admin") {
+      throw new Error("Only an admin can start an impersonation session");
+    }
+    const res = await apiFetch("/auth/me", undefined, impersonationToken);
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      throw new Error(data.error || "Could not open the user session");
+    }
+    const targetUser = await res.json();
+    localStorage.setItem("inndos_impersonation_admin_token", currentToken);
+    localStorage.setItem("inndos_token", impersonationToken);
+    setToken(impersonationToken);
+    setUser(targetUser);
+    setLocation("/dashboard");
+  };
+
+  const stopImpersonation = async () => {
+    const adminToken = localStorage.getItem("inndos_impersonation_admin_token");
+    if (!adminToken) {
+      logout();
+      return;
+    }
+    const res = await apiFetch("/auth/me", undefined, adminToken);
+    if (!res.ok) {
+      localStorage.removeItem("inndos_impersonation_admin_token");
+      logout();
+      return;
+    }
+    const adminUser = await res.json();
+    localStorage.removeItem("inndos_impersonation_admin_token");
+    localStorage.setItem("inndos_token", adminToken);
+    setToken(adminToken);
+    setUser(adminUser);
+    setLocation("/dashboard?tab=users");
+  };
+
   const logout = () => {
     setUser(null);
     setToken(null);
     localStorage.removeItem("inndos_token");
+    localStorage.removeItem("inndos_impersonation_admin_token");
     window.location.replace("/");
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, login, signup, logout, refreshUser, isLoading, error }}>
+    <AuthContext.Provider value={{ user, token, login, signup, logout, refreshUser, startImpersonation, stopImpersonation, isImpersonating: Boolean(user?.impersonation), isLoading, error }}>
       {children}
     </AuthContext.Provider>
   );

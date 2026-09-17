@@ -24,11 +24,19 @@ export function signToken(userId: string) {
   return jwt.sign({ userId }, JWT_SECRET, { expiresIn: "7d" });
 }
 
-export function verifyToken(token: string): { userId: string } | null {
+export function signImpersonationToken(userId: string, adminId: string) {
+  return jwt.sign(
+    { userId, impersonatedBy: adminId, tokenType: "impersonation" },
+    JWT_SECRET,
+    { expiresIn: "2h" },
+  );
+}
+
+export function verifyToken(token: string): { userId: string; impersonatedBy?: string; tokenType?: string } | null {
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
     if (typeof decoded === "object" && decoded !== null && "userId" in decoded) {
-      return decoded as { userId: string };
+      return decoded as { userId: string; impersonatedBy?: string; tokenType?: string };
     }
     return null;
   } catch {
@@ -304,7 +312,19 @@ router.get("/me", async (req, res) => {
     .from(marketers)
     .where(eq(marketers.userId, user.id))
     .limit(1);
-  res.json({ ...safeUser, isMarketer: Boolean(marketer) });
+  let impersonation: { adminId: string; adminName: string; adminEmail: string } | undefined;
+  if (payload.tokenType === "impersonation" && payload.impersonatedBy) {
+    const [admin] = await db
+      .select({ id: users.id, name: users.name, email: users.email, role: users.role })
+      .from(users)
+      .where(eq(users.id, payload.impersonatedBy));
+    if (!admin || admin.role !== "admin") {
+      res.status(401).json({ error: "Impersonation session is no longer valid" });
+      return;
+    }
+    impersonation = { adminId: admin.id, adminName: admin.name, adminEmail: admin.email };
+  }
+  res.json({ ...safeUser, isMarketer: Boolean(marketer), ...(impersonation ? { impersonation } : {}) });
 });
 
 router.patch("/profile", async (req, res) => {

@@ -1,7 +1,7 @@
 import { Navbar } from "@/components/layout/Navbar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Home, MessageSquare, Bell, Calendar, BarChart3, Heart, Clock, Plus, Users, FileText, AlertTriangle, DollarSign, Check, X, ExternalLink, Trash2, ArrowUpRight, ArrowDownRight, ShieldCheck, Eye, Edit, Star, Bookmark, UploadCloud, Lock, UserCircle, Loader2, Crown, Zap, Gift, Settings, CreditCard, RefreshCw, Globe, Search, Building } from "lucide-react";
+import { Home, MessageSquare, Bell, Calendar, BarChart3, Heart, Clock, Plus, Users, FileText, AlertTriangle, DollarSign, Check, X, ExternalLink, Trash2, ArrowUpRight, ArrowDownRight, ShieldCheck, Eye, Edit, Star, Bookmark, UploadCloud, Lock, UserCircle, Loader2, Crown, Zap, Gift, Settings, CreditCard, RefreshCw, Globe, Search, Building, LogIn } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
@@ -842,7 +842,7 @@ function cmsSlugForDashboardTab(tab: string): string {
 
 export default function Dashboard() {
   const [, setLocation] = useLocation();
-  const { user, token, isLoading, logout, refreshUser } = useAuth();
+  const { user, token, isLoading, logout, refreshUser, startImpersonation } = useAuth();
   const { toast } = useToast();
   const { t } = useLanguage();
 
@@ -1902,6 +1902,28 @@ export default function Dashboard() {
       toast({ title: "Network error", description: "Could not reach the server.", variant: "destructive" });
     } finally {
       setUserActionLoading(prev => ({ ...prev, [userId]: false }));
+    }
+  };
+
+  const handleImpersonateUser = async (targetUser: { id: string; name: string; role: string }) => {
+    if (!token || user?.role !== "admin" || targetUser.role === "admin" || targetUser.role === "developer") return;
+    if (!window.confirm(`Sign in as ${targetUser.name}? You will be able to view and operate this account until you return to admin.`)) return;
+    setUserActionLoading(prev => ({ ...prev, [targetUser.id]: true }));
+    try {
+      const res = await fetch(`/api/admin/users/${targetUser.id}/impersonate`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || typeof data.token !== "string") {
+        toast({ title: "Could not sign in as user", description: data.error || "The user session could not be opened.", variant: "destructive" });
+        return;
+      }
+      await startImpersonation(data.token);
+    } catch (error) {
+      toast({ title: "Could not sign in as user", description: error instanceof Error ? error.message : "Could not reach the server.", variant: "destructive" });
+    } finally {
+      setUserActionLoading(prev => ({ ...prev, [targetUser.id]: false }));
     }
   };
 
@@ -4311,6 +4333,13 @@ export default function Dashboard() {
                                 <Button size="sm" variant="outline" className="gap-1 text-amber-700 border-amber-300 hover:bg-amber-50"
                                   onClick={() => { setResetPasswordValue(""); setResetPasswordDialog({ userId: u.id, userName: u.name }); }}>
                                   <Lock className="h-3 w-3" /> Reset Password
+                                </Button>
+                              )}
+                              {!isSelf && u.role !== 'admin' && u.role !== 'developer' && (
+                                <Button size="sm" variant="outline" className="gap-1 text-blue-700 border-blue-300 hover:bg-blue-50"
+                                  disabled={isBusy} onClick={() => handleImpersonateUser(u)}>
+                                  {isBusy ? <Loader2 className="h-3 w-3 animate-spin" /> : <LogIn className="h-3 w-3" />}
+                                  Sign in as user
                                 </Button>
                               )}
                               {!isSelf && u.role !== 'admin' && (
