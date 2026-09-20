@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
+  Platform,
   Pressable,
   Share,
   ScrollView,
@@ -163,6 +164,7 @@ export function PropertyLocationMap({ lat, lng, title, address }: PropertyLocati
   const navigationGenerationRef = useRef(0);
   const routeRequestRef = useRef(0);
   const googleMapsConfigured = Constants.expoConfig?.extra?.googleMapsConfigured !== false;
+  const mapAvailable = googleMapsConfigured || Platform.OS === "ios";
   const latitude = Number(lat);
   const longitude = Number(lng);
   const validLocation = Number.isFinite(latitude) && Number.isFinite(longitude)
@@ -176,10 +178,10 @@ export function PropertyLocationMap({ lat, lng, title, address }: PropertyLocati
   };
 
   useEffect(() => {
-    if (mapReady || !googleMapsConfigured) return;
+    if (mapReady || !mapAvailable) return;
     const timeout = setTimeout(() => setMapTimedOut(true), 8000);
     return () => clearTimeout(timeout);
-  }, [googleMapsConfigured, mapReady]);
+  }, [mapAvailable, mapReady]);
 
   const destination = { latitude, longitude };
   const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address ? `${title}, ${address}` : `${latitude},${longitude}`)}&travelmode=${travelMode}`;
@@ -432,11 +434,11 @@ export function PropertyLocationMap({ lat, lng, title, address }: PropertyLocati
     <View style={styles.wrapper}>
       <Text style={[styles.label, { color: colors.mutedForeground }]}>LOCATION</Text>
       <View style={[styles.mapContainer, { borderRadius: 12 }]}>
-        {googleMapsConfigured && (
+        {mapAvailable && (
           <MapView
             key={mapRetryKey}
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            provider={googleMapsConfigured ? PROVIDER_GOOGLE : undefined}
             style={styles.map}
             initialRegion={region}
             scrollEnabled
@@ -473,29 +475,33 @@ export function PropertyLocationMap({ lat, lng, title, address }: PropertyLocati
         )}
 
         {/* Loading state */}
-        {googleMapsConfigured && !mapReady && !mapTimedOut ? (
+        {mapAvailable && !mapReady && !mapTimedOut ? (
           <View pointerEvents="none" style={[styles.mapState, { backgroundColor: colors.card + "E8" }]}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>Loading Google Maps…</Text>
+            <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
+              Loading {googleMapsConfigured ? "Google" : "Apple"} Maps…
+            </Text>
           </View>
         ) : null}
 
         {/* No Maps key */}
-        {!googleMapsConfigured ? (
+        {!mapAvailable ? (
           <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="map" size={22} color={colors.primary} />
-            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps needs a new build</Text>
+            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Maps are unavailable in this build</Text>
             <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
-              This app build does not contain the Google Maps key.
+              Android requires the Google Maps key to show this property map.
             </Text>
           </View>
         ) : null}
 
         {/* Timeout state */}
-        {googleMapsConfigured && !mapReady && mapTimedOut ? (
+        {mapAvailable && !mapReady && mapTimedOut ? (
           <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="refresh-cw" size={22} color={colors.primary} />
-            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps is taking longer to load</Text>
+            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>
+              {googleMapsConfigured ? "Google Maps is taking longer to load" : "Apple Maps is taking longer to load"}
+            </Text>
             <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
               Check your connection, then retry this property map.
             </Text>

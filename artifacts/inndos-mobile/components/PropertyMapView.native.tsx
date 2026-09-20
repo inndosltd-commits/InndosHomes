@@ -95,16 +95,17 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
   const [mapRetryKey, setMapRetryKey] = useState(0);
   const [trackMarkerChanges, setTrackMarkerChanges] = useState(Platform.OS === "android");
   const googleMapsConfigured = Constants.expoConfig?.extra?.googleMapsConfigured !== false;
+  const mapAvailable = googleMapsConfigured || Platform.OS === "ios";
 
   useEffect(() => {
     setThumbError(false);
   }, [selectedId]);
 
   useEffect(() => {
-    if (mapReady || !googleMapsConfigured) return;
+    if (mapReady || !mapAvailable) return;
     const timeout = setTimeout(() => setMapTimedOut(true), 8000);
     return () => clearTimeout(timeout);
-  }, [googleMapsConfigured, mapReady]);
+  }, [mapAvailable, mapReady]);
 
   const mappableProperties = useMemo(
     () =>
@@ -172,11 +173,11 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
 
   return (
     <View style={styles.container}>
-      {googleMapsConfigured && (
+      {mapAvailable && (
         <MapView
           key={mapRetryKey}
           ref={mapRef}
-          provider={PROVIDER_GOOGLE}
+          provider={googleMapsConfigured ? PROVIDER_GOOGLE : undefined}
           style={styles.map}
           initialRegion={DEFAULT_REGION}
           showsUserLocation
@@ -209,20 +210,22 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
         </MapView>
       )}
 
-      {!googleMapsConfigured && (
+      {!mapAvailable && (
         <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="map" size={28} color={colors.primary} />
-          <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps is unavailable in this build</Text>
+          <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Maps are unavailable in this build</Text>
           <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
-            Install a new native build with the Google Maps API key configured to view property locations.
+            Android requires the Google Maps API key to view property locations.
           </Text>
         </View>
       )}
 
-      {googleMapsConfigured && !mapReady && mapTimedOut && (
+      {mapAvailable && !mapReady && mapTimedOut && (
         <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <Feather name="refresh-cw" size={28} color={colors.primary} />
-          <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps is taking longer to load</Text>
+          <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>
+            {googleMapsConfigured ? "Google Maps is taking longer to load" : "Apple Maps is taking longer to load"}
+          </Text>
           <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
             Check your connection, then retry the browse map.
           </Text>
@@ -232,10 +235,12 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
         </View>
       )}
 
-      {googleMapsConfigured && !mapReady && !mapTimedOut && (
+      {mapAvailable && !mapReady && !mapTimedOut && (
         <View pointerEvents="none" style={[styles.mapLoading, { backgroundColor: colors.background + "D9" }]}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={[styles.mapLoadingText, { color: colors.mutedForeground }]}>Loading map…</Text>
+          <Text style={[styles.mapLoadingText, { color: colors.mutedForeground }]}>
+            Loading {googleMapsConfigured ? "Google" : "Apple"} Maps…
+          </Text>
         </View>
       )}
 
@@ -256,7 +261,7 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
         </View>
       )}
 
-      {googleMapsConfigured && mapReady && mappableProperties.length === 0 && (
+      {mapAvailable && mapReady && mappableProperties.length === 0 && (
         <View style={[styles.emptyOverlay, { backgroundColor: colors.muted }]}>
           <Feather name="map-pin" size={32} color={colors.mutedForeground} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>

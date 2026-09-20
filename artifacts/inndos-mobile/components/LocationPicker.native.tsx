@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -64,6 +65,7 @@ export function LocationPicker({ lat, lng, onLocationChange, onAddressResolved, 
   const [mapRetryKey, setMapRetryKey] = useState(0);
   const mapRef = useRef<MapView>(null);
   const googleMapsConfigured = Constants.expoConfig?.extra?.googleMapsConfigured !== false;
+  const mapAvailable = googleMapsConfigured || Platform.OS === "ios";
 
   // Place search state
   const [searchQuery, setSearchQuery] = useState("");
@@ -78,10 +80,10 @@ export function LocationPicker({ lat, lng, onLocationChange, onAddressResolved, 
   const sessionTokenRef = useRef<string>(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
 
   useEffect(() => {
-    if (mapReady || !googleMapsConfigured) return;
+    if (mapReady || !mapAvailable) return;
     const timeout = setTimeout(() => setMapTimedOut(true), 8000);
     return () => clearTimeout(timeout);
-  }, [googleMapsConfigured, mapReady]);
+  }, [mapAvailable, mapReady]);
 
   useEffect(() => () => {
     searchRequestIdRef.current += 1;
@@ -420,11 +422,11 @@ export function LocationPicker({ lat, lng, onLocationChange, onAddressResolved, 
 
       {/* ── Map ── */}
       <View style={[styles.mapWrapper, { borderColor: hasError ? colors.destructive : colors.border }]}>
-        {googleMapsConfigured && (
+        {mapAvailable && (
           <MapView
             key={mapRetryKey}
             ref={mapRef}
-            provider={PROVIDER_GOOGLE}
+            provider={googleMapsConfigured ? PROVIDER_GOOGLE : undefined}
             style={styles.map}
             initialRegion={initialRegion}
             onPress={handleMapPress}
@@ -437,25 +439,29 @@ export function LocationPicker({ lat, lng, onLocationChange, onAddressResolved, 
             )}
           </MapView>
         )}
-        {googleMapsConfigured && !mapReady && !mapTimedOut ? (
+        {mapAvailable && !mapReady && !mapTimedOut ? (
           <View pointerEvents="none" style={[styles.mapState, { backgroundColor: colors.card + "E8" }]}>
             <ActivityIndicator color={colors.primary} />
-            <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>Loading Google Maps…</Text>
-          </View>
-        ) : null}
-        {!googleMapsConfigured ? (
-          <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Feather name="map" size={22} color={colors.primary} />
-            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps needs a new build</Text>
             <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
-              Rebuild with the Google Maps key configured to choose a listing location.
+              Loading {googleMapsConfigured ? "Google" : "Apple"} Maps…
             </Text>
           </View>
         ) : null}
-        {googleMapsConfigured && !mapReady && mapTimedOut ? (
+        {!mapAvailable ? (
+          <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Feather name="map" size={22} color={colors.primary} />
+            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Maps are unavailable in this build</Text>
+            <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
+              Android requires the Google Maps key to choose a listing location.
+            </Text>
+          </View>
+        ) : null}
+        {mapAvailable && !mapReady && mapTimedOut ? (
           <View style={[styles.mapState, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Feather name="refresh-cw" size={22} color={colors.primary} />
-            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>Google Maps is taking longer to load</Text>
+            <Text style={[styles.mapStateTitle, { color: colors.foreground }]}>
+              {googleMapsConfigured ? "Google Maps is taking longer to load" : "Apple Maps is taking longer to load"}
+            </Text>
             <Text style={[styles.mapStateText, { color: colors.mutedForeground }]}>
               Check your connection, then retry the listing-location map.
             </Text>
@@ -464,7 +470,7 @@ export function LocationPicker({ lat, lng, onLocationChange, onAddressResolved, 
             </Pressable>
           </View>
         ) : null}
-        {googleMapsConfigured && mapReady && !hasPinned && (
+        {mapAvailable && mapReady && !hasPinned && (
           <View
             pointerEvents="none"
             style={[styles.hint, { backgroundColor: colors.card, borderColor: colors.border }]}

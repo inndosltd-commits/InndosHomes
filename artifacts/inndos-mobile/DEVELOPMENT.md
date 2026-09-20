@@ -18,7 +18,9 @@ secrets** as:
 
 Expo Launch runs in the publishing environment. A development/project secret
 with the same name does not by itself make the value available to native
-prebuild.
+prebuild. If the publishing environment does not provide the key, iOS uses
+Apple Maps as a native fallback and Android shows an explicit configuration
+state instead of attempting a keyless Google map.
 
 The static `app.json` loads a local config plugin during native prebuild. That
 plugin reads the key from the build environment and injects it into the native
@@ -42,8 +44,9 @@ Expo Go.
 
 Use Replit's Publish flow. Expo Launch builds the iOS application, manages the
 native signing flow, and submits it to App Store Connect. A native release build
-stops during prebuild if neither supported Maps key variable is available; this
-prevents publishing a binary whose Google Maps screens cannot work.
+can still complete if neither supported Maps key variable is available: iOS
+falls back to Apple Maps, while Android requires the Google Maps key for its
+Google provider.
 
 ---
 

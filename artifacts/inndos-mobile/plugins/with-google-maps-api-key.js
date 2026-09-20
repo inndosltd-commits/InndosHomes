@@ -27,24 +27,16 @@ function findValidApiKey() {
  * Key resolution order:
  *   1. EXPO_PUBLIC_GOOGLE_MAPS_API_KEY  (if it is a valid AIza… key)
  *   2. GOOGLE_API_KEY                   (if it is a valid AIza… key)
- *   3. No key → Maps disabled in dev, hard error in EAS / Expo Launch builds
+ *   3. No key → Google Maps disabled; iOS falls back to Apple Maps
  */
 module.exports = function withGoogleMapsApiKey(config) {
-  const isEasBuild =
-    process.env.EAS_BUILD === "true" || process.env.EAS_BUILD === "1";
   const apiKey = findValidApiKey();
 
   if (!apiKey) {
-    if (isEasBuild) {
-      throw new Error(
-        "A valid Google Maps API key (starting with AIza…) is required for " +
-          "native INNDOS builds. Set GOOGLE_API_KEY or " +
-          "EXPO_PUBLIC_GOOGLE_MAPS_API_KEY in Replit Secrets to a Maps API " +
-          "key. OAuth client IDs (ending in .googleusercontent.com) are not " +
-          "accepted here.",
-      );
-    }
-    // Development / web — disable the map gracefully instead of crashing.
+    // A remote App Store build may not receive Replit deployment secrets during
+    // Expo prebuild. Keep the native build usable: iOS can use Apple Maps when
+    // Google Maps is not configured, while the screens handle Android's missing
+    // Google provider explicitly.
     config.extra = { ...config.extra, googleMapsConfigured: false };
     return config;
   }
