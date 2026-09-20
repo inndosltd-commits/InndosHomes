@@ -40,3 +40,4 @@
 - [Admin account viewing](admin-impersonation.md) — admin account switching must use a short-lived non-privileged token, preserve the admin session, and always show a return-to-admin control.
 - [RevenueCat store catalog setup](revenuecat-store-catalog.md) — current RevenueCat API accepts platform app types, not `test_store`; use App Store sandbox and Play license testers.
 - [Expo dlx Metro watcher interaction](expo-dlx-metro-watcher.md) — temporary pnpm dlx cache directories can make Metro fail with ENOENT; restart the managed Expo workflow afterward.
+- [Expo Launch frozen lockfiles](expo-launch-lockfile.md) — Expo Launch uses frozen pnpm installs; duplicate or drifted mobile manifest entries stop publishing before prebuild.
