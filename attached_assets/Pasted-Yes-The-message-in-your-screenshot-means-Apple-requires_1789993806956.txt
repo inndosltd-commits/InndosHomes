@@ -1,0 +1,79 @@
+Yes. The message in your screenshot means Apple requires you to create an iOS app version and include a build in that version before your new subscription group can be submitted.
+
+This is normal for a first subscription submission. Apple specifically requires the first auto-renewable subscription and its subscription group to be submitted together with an app version.
+
+What you need to do
+
+You are currently on:
+
+Distribution → Subscriptions → Inndos Plans
+
+Your subscription group is ready, but you need to create the iOS app version.
+
+1. Close the "Draft Submission" window
+
+Click the X in the upper-right corner of the panel you're showing.
+
+2. Go to the app's iOS version
+
+In App Store Connect, go back to the main page for your Inndos app.
+
+Look at the left sidebar.
+
+You should see something like:
+
+iOS App
+
++ / Add Version
+or an existing version such as 1.0.0 / 1.0.1
+
+Apple's current process is to click the + next to the platform and create a new version with an incremental version number.
+
+3. Create the version
+
+If this is the first version that has not yet been submitted, create:
+
+Version: 1.0.1
+
+If App Store Connect already has a version such as 1.0.0, then use the next appropriate version, for example:
+
+Version: 1.0.1
+
+Don't create another App Store Connect app. You're creating a version inside your existing Inndos app record.
+
+4. Fill in the required app information
+
+You'll get the normal App Store listing fields, such as:
+
+What's New in This Version
+Description
+Keywords
+Support URL
+Marketing URL, if required
+Screenshots
+App Review Information
+
+Some of these may already be populated from your previous version.
+
+5. Add your uploaded build
+
+This is particularly important for your situation.
+
+On the iOS version page, scroll down to Build.
+
+Click:
+
+Add Build (+)
+
+Then select the processed EAS build you want to submit.
+
+Apple's instructions confirm that a build must be associated with the app version before submission.
+
+Based on the build history we've been working with, your relevant recent build is:
+
+Build 28
+
+Version: 1.0.1
+EAS build ID: 23f0fb46-cb95-41d7-944b-72c9494720fc
+
+However, before selecting it, make sure App Store Connect shows it as processed and that it has the correct bundle identifier:
