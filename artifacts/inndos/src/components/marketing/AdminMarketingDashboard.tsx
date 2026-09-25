@@ -238,12 +238,19 @@ export function AdminMarketingDashboard({ token }: Props) {
       const r = await fetch("/api/marketing/admin/marketers", {
         method: "POST", headers: jsonH, body: JSON.stringify({ targetUserId }),
       });
-      const d = await r.json();
+      const d = await r.json().catch(() => ({})) as { error?: string; user?: { name?: string }; marketer?: { marketerCode?: string } };
       if (!r.ok) {
-        toast({ title: "Could not add marketer", description: d.error ?? "Something went wrong.", variant: "destructive" });
+        toast({
+          title: "Could not add marketer",
+          description: d.error ?? `The server returned an error (${r.status}). Please try again.`,
+          variant: "destructive",
+        });
         return;
       }
-      toast({ title: "Marketer added!", description: `${d.user.name} is now a marketer (${d.marketer.marketerCode})` });
+      toast({
+        title: "Marketer added!",
+        description: `${d.user?.name ?? "The user"} is now a marketer${d.marketer?.marketerCode ? ` (${d.marketer.marketerCode})` : ""}`,
+      });
       setShowConvert(false);
       setSearchUsers("");
       setUserResults([]);

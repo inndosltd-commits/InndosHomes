@@ -11,6 +11,7 @@ import { normalizePhone, sendSms } from "../lib/sms";
 import { sendMarketerAddedEmail } from "../lib/email";
 import { resolveTemplates } from "../lib/templateEngine";
 import { getWebsiteUrl } from "../lib/appUrl";
+import { getNextMarketerCode, isUniqueConstraintViolation } from "../lib/marketerCodes";
 
 const router = Router();
 
@@ -44,11 +45,10 @@ async function auditLog(
 
 /** Generate a unique MKT-XXXXX code */
 async function generateMarketerCode(): Promise<string> {
-  const [row] = await db
-    .select({ cnt: count() })
+  const existingCodes = await db
+    .select({ marketerCode: marketers.marketerCode })
     .from(marketers);
-  const next = (Number(row?.cnt ?? 0) + 1).toString().padStart(5, "0");
-  return `MKT-${next}`;
+  return getNextMarketerCode(existingCodes.map(({ marketerCode }) => marketerCode));
 }
 
 /** Generate referral code from a user name, e.g. "John Doe" → "JOHN1234" */
@@ -356,7 +356,7 @@ router.get("/admin/marketers", async (req, res) => {
 
 // ── Admin: Convert user to marketer ──────────────────────────────────────────
 
-router.post("/admin/marketers", async (req, res) => {
+router.post("/admin/marketers", async (req, res): Promise<void> => {
   const userId = requireAuth(req, res);
   if (!userId) return;
   const [caller] = await db.select({ role: users.role }).from(users).where(eq(users.id, userId));
@@ -372,21 +372,42 @@ router.post("/admin/marketers", async (req, res) => {
   const [existing] = await db.select().from(marketers).where(eq(marketers.userId, targetUserId));
   if (existing) { res.status(409).json({ error: "User is already a marketer", marketer: existing }); return; }
 
-  const marketerCode = await generateMarketerCode();
-  const referralCode = await generateReferralCode(targetUser.name);
+  let newMarketer: typeof marketers.$inferSelect | undefined;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const marketerValues = {
+      userId: targetUserId,
+      marketerCode: await generateMarketerCode(),
+      referralCode: await generateReferralCode(targetUser.name),
+      status: "active" as const,
+    };
 
-  const marketerValues = {
-    userId: targetUserId,
-    marketerCode,
-    referralCode,
-    status: "active",
-  };
-  const [newMarketer] = isMysql
-    ? (await (async () => { const id = randomUUID(); await db.insert(marketers).values({ ...marketerValues, id }); return db.select().from(marketers).where(eq(marketers.id, id)); })())
-    : await db.insert(marketers).values(marketerValues).returning();
+    try {
+      if (isMysql) {
+        const id = randomUUID();
+        await db.insert(marketers).values({ ...marketerValues, id });
+        [newMarketer] = await db.select().from(marketers).where(eq(marketers.id, id));
+      } else {
+        [newMarketer] = await db.insert(marketers).values(marketerValues).returning();
+      }
+      break;
+    } catch (error) {
+      if (!isUniqueConstraintViolation(error)) throw error;
+
+      const [alreadyConverted] = await db.select().from(marketers).where(eq(marketers.userId, targetUserId));
+      if (alreadyConverted) {
+        res.status(409).json({ error: "User is already a marketer", marketer: alreadyConverted });
+        return;
+      }
+    }
+  }
+
+  if (!newMarketer) {
+    res.status(503).json({ error: "Could not allocate a unique marketer code. Please try again." });
+    return;
+  }
 
   await auditLog(userId, "CONVERT_USER_TO_MARKETER", newMarketer.id, targetUserId,
-    `Converted ${targetUser.name} (${targetUser.email}) to marketer ${marketerCode}`, ipFrom(req));
+    `Converted ${targetUser.name} (${targetUser.email}) to marketer ${newMarketer.marketerCode}`, ipFrom(req));
 
   // Deliver the conversion confirmation independently of the conversion itself.
   // A mail/SMS provider outage must not undo the marketer record or audit trail.
