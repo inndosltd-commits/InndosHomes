@@ -63,6 +63,7 @@ export default function SubscriptionScreen() {
   const { user, token } = useAuth();
   const {
     currentOffering,
+    hasPaidEntitlement,
     isConfigured: isRevenueCatConfigured,
     isLoading: isRevenueCatLoading,
     isPurchasing,
@@ -210,6 +211,16 @@ export default function SubscriptionScreen() {
               </Text>
               {subscription?.plan !== "free" && <Text style={[styles.currentMeta, { color: colors.mutedForeground }]}>Renews or ends {subscription?.endDate}</Text>}
             </View>
+            {Platform.OS === "ios" &&
+              hasPaidEntitlement &&
+              (subscription?.plan ?? "free") === "free" && (
+                <View style={[styles.stateCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+                  <Text style={[styles.stateTitle, { color: colors.primary }]}>Apple subscription detected</Text>
+                  <Text style={[styles.stateText, { color: colors.mutedForeground }]}>
+                    INNDOS is waiting for server verification before enabling the plan.
+                  </Text>
+                </View>
+              )}
             {(subscription?.featuredAllowance ?? 0) > 0 && (
               <View style={[styles.featureChooser, { backgroundColor: colors.card, borderColor: colors.border }]}>
                 <Text style={[styles.featureChooserTitle, { color: colors.foreground }]}>Choose featured listings</Text>
