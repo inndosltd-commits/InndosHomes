@@ -1,0 +1,162 @@
+Your iOS integration is very close to production-ready. The RevenueCat catalog itself does not need to be changed based on what you've checked.
+
+There are two code changes I would make before the next iOS/TestFlight build.
+
+1. Fix RevenueCat account switching/logout
+
+This is the most important issue.
+
+If User A logs into INNDOS, purchases Basic, then logs out and User B logs in, RevenueCat can remain associated with User A unless your app explicitly switches the RevenueCat customer.
+
+Your authentication lifecycle should effectively be:
+
+INNDOS Login
+   ↓
+RevenueCat logIn(user.id)
+   ↓
+Fetch offerings/customer info
+   ↓
+User purchases
+   ↓
+INNDOS Logout
+   ↓
+RevenueCat logOut()
+
+RevenueCat's customer identity should follow your application's authenticated user rather than simply being initialized repeatedly from the login token.
+
+Ask your developer/Coding Agent to fix this specifically.
+
+2. Add a client-side inndos_paid entitlement check
+
+Your server-side verification is useful and should remain.
+
+But the app should also check:
+
+customerInfo.entitlements.active["inndos_paid"]
+
+RevenueCat specifically recommends checking the active entitlement through CustomerInfo when determining whether the user has access.
+
+So the architecture should be:
+
+                RevenueCat
+                    │
+          ┌─────────┴─────────┐
+          ↓                   ↓
+      Mobile App            Server
+          │                   │
+  inndos_paid active?    Verify subscription
+          │                   │
+          └─────────┬─────────┘
+                    ↓
+             INNDOS Access
+
+Your server should remain the authoritative security check, while the app uses RevenueCat CustomerInfo for immediate UI/access state.
+
+3. Do NOT change your entitlement structure yet
+
+You currently have:
+
+inndos_paid
+ ├── Basic iOS
+ ├── Basic Android
+ ├── Pro iOS
+ └── Pro Android
+
+That's valid. RevenueCat allows multiple products to unlock the same entitlement.
+
+Your server already distinguishes:
+
+inndos_basic_monthly → BASIC
+inndos_pro_monthly   → PRO
+
+So I would keep your existing setup rather than creating separate Basic/Pro entitlements right now.
+
+4. Confirm the iOS API key without exposing it
+
+Your app expects:
+
+EXPO_PUBLIC_REVENUECAT_IOS_API_KEY
+
+You don't need to send me the key.
+
+Just verify that the EAS/production environment contains that variable and that the build actually receives it.
+
+Also verify:
+
+iOS Bundle ID
+com.inndos.app
+
+matches the iOS app configured in RevenueCat.
+
+5. Then build a real iOS test build
+
+This is important: don't use Expo Go for the real purchase test.
+
+RevenueCat's Expo documentation says Expo Go uses a preview/mock mode for the RevenueCat native functionality; real purchases require a development build or a distributed build.
+
+Since you already have INNDOS on TestFlight, the practical route is:
+
+Fix logout/login
+        ↓
+Add inndos_paid CustomerInfo check
+        ↓
+Verify EXPO_PUBLIC_REVENUECAT_IOS_API_KEY
+        ↓
+Build new iOS IPA
+        ↓
+Upload to App Store Connect
+        ↓
+TestFlight
+        ↓
+Test Basic purchase
+        ↓
+Test Pro purchase
+        ↓
+Test Restore Purchases
+        ↓
+Test cancellation/expiration
+        ↓
+Test switching accounts
+One important Apple detail
+
+Your RevenueCat statuses:
+
+Basic → Ready to Submit
+Pro → Waiting for Review
+
+don't by themselves mean your RevenueCat integration is broken. The products' App Store status is handled through Apple's App Store Connect workflow.
+
+Prompt you can give your coding agent
+
+Use this:
+
+Update the INNDOS iOS RevenueCat subscription integration without changing the existing RevenueCat product IDs, offering, packages, or entitlement configuration.
+
+Existing RevenueCat configuration:
+
+Offering: default
+Entitlement: inndos_paid
+iOS Basic product: inndos_basic_monthly
+iOS Pro product: inndos_pro_monthly
+Bundle ID: com.inndos.app
+API key environment variable: EXPO_PUBLIC_REVENUECAT_IOS_API_KEY
+
+Make these changes:
+
+Ensure RevenueCat customer identity follows the authenticated INNDOS user.
+When a user logs in, call the appropriate RevenueCat login/customer-identification method using the authenticated user's stable user.id.
+When the user logs out, explicitly log the RevenueCat customer out so another INNDOS account cannot inherit the previous customer's RevenueCat identity.
+Avoid unnecessary repeated RevenueCat configuration when the same authenticated user is already configured.
+After purchase and restore, read RevenueCat CustomerInfo.
+Check customerInfo.entitlements.active["inndos_paid"] and use that to update the local subscription/access state.
+Keep the existing server-side subscription verification as the authoritative backend check. Do not remove it.
+Continue identifying Basic vs Pro from the active product identifier exactly as the current server implementation does.
+Keep the existing default offering and Basic/Pro package mapping unchanged.
+Do not expose or hardcode the RevenueCat API key. Continue using EXPO_PUBLIC_REVENUECAT_IOS_API_KEY.
+Preserve restore purchases and cancellation handling.
+Add useful logging in development mode showing RevenueCat customer ID, active entitlement IDs, and active product ID, but never log API keys or sensitive purchase information.
+Make sure the implementation works in an actual EAS/TestFlight iOS build and does not rely on Expo Go mock purchases.
+
+After making the changes, show me the exact files changed and explain how login, logout, purchase, restore, and entitlement checking now work.
+
+Once that is done, the next thing I would test is an actual Basic subscription through TestFlight, followed by Pro. RevenueCat's CustomerInfo is designed to reflect the current subscription/entitlement state and is updated after purchases/restores.
