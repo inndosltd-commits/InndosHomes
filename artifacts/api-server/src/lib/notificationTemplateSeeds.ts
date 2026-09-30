@@ -33,8 +33,6 @@ const BOOKING_VARS = [
   { name: "guestName",      description: "Name of the person requesting the link-up" },
   { name: "ownerName",      description: "Property owner's name" },
   { name: "propertyTitle",  description: "Listing/property title" },
-  { name: "startDate",      description: "Booking start date" },
-  { name: "endDate",        description: "Booking end date" },
   { name: "dashboardUrl",   description: "Link to the dashboard" },
 ];
 

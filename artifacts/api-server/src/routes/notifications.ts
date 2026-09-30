@@ -4,6 +4,7 @@ import { notifications, bookings, properties, users } from "@workspace/db";
 import { eq, and } from "drizzle-orm";
 import { requireAuth } from "../lib/requireAuth";
 import { rewritePreviewUrls } from "../lib/appUrl";
+import { isLinkUpPlaceholderDateRange, stripLinkUpDates } from "../lib/linkupNotificationText";
 
 const router = Router();
 
@@ -33,10 +34,21 @@ router.get("/", async (req, res) => {
       .where(eq(notifications.userId, userId))
       .orderBy(notifications.createdAt);
 
-    res.json(rows.map((row) => ({
-      ...row,
-      message: rewritePreviewUrls(row.message),
-    })));
+    res.json(rows.map((row) => {
+      const hasPlaceholderDates = isLinkUpPlaceholderDateRange(row.bookingStartDate, row.bookingEndDate);
+      const isLinkUpNotification = [
+        "new_booking",
+        "booking_confirmed",
+        "booking_cancelled",
+        "booking_cancelled_by_guest",
+      ].includes(row.type);
+      return {
+        ...row,
+        message: rewritePreviewUrls(isLinkUpNotification ? stripLinkUpDates(row.message) : row.message),
+        bookingStartDate: hasPlaceholderDates ? null : row.bookingStartDate,
+        bookingEndDate: hasPlaceholderDates ? null : row.bookingEndDate,
+      };
+    }));
   } catch {
     res.json([]);
   }

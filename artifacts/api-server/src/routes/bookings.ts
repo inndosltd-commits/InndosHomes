@@ -143,7 +143,7 @@ router.post("/", async (req, res) => {
   const guestName = guest?.name ?? "A guest";
 
   try {
-    const bkVars = { guestName, propertyTitle: prop.title, startDate, endDate, dashboardUrl: getDashboardUrl() };
+    const bkVars = { guestName, propertyTitle: prop.title, dashboardUrl: getDashboardUrl() };
     const bkTmpl = await resolveTemplates(
       ["booking.new.owner.bell", "booking.new.owner.sms", "booking.new.admin.bell", "booking.new.admin.sms"],
       bkVars,
@@ -152,7 +152,8 @@ router.post("/", async (req, res) => {
         "booking.new.owner.sms":  `${guestName} sent a link-up request for "${prop.title}".`,
         "booking.new.admin.bell": `New link-up request: ${guestName} for "${prop.title}".`,
         "booking.new.admin.sms":  `New link-up request: ${guestName} for "${prop.title}".`,
-      }
+      },
+      { dateFreeLinkUp: true },
     );
     await db.insert(notifications).values({
       userId: prop.ownerId,
@@ -253,19 +254,18 @@ router.patch("/:id/cancel", async (req, res) => {
     const cancelVars = {
       guestName,
       propertyTitle: booking.propertyTitle ?? "your property",
-      startDate: booking.startDate,
-      endDate: booking.endDate,
       dashboardUrl: getDashboardUrl(),
     };
     const cancelTmpl = await resolveTemplates(
       ["booking.cancelled.owner.bell", "booking.cancelled.owner.sms", "booking.cancelled.admin.bell", "booking.cancelled.admin.sms"],
       cancelVars,
       {
-        "booking.cancelled.owner.bell": `${guestName} cancelled their link-up for "${booking.propertyTitle}" (${booking.startDate} → ${booking.endDate}).`,
-        "booking.cancelled.owner.sms":  `${guestName} cancelled their link-up for "${booking.propertyTitle}" (${booking.startDate} → ${booking.endDate}).`,
-        "booking.cancelled.admin.bell": `${guestName} cancelled their link-up for "${booking.propertyTitle}" (${booking.startDate} → ${booking.endDate}).`,
-        "booking.cancelled.admin.sms":  `${guestName} cancelled their link-up for "${booking.propertyTitle}" (${booking.startDate} → ${booking.endDate}).`,
-      }
+        "booking.cancelled.owner.bell": `${guestName} cancelled their link-up for "${booking.propertyTitle}".`,
+        "booking.cancelled.owner.sms":  `${guestName} cancelled their link-up for "${booking.propertyTitle}".`,
+        "booking.cancelled.admin.bell": `${guestName} cancelled their link-up for "${booking.propertyTitle}".`,
+        "booking.cancelled.admin.sms":  `${guestName} cancelled their link-up for "${booking.propertyTitle}".`,
+      },
+      { dateFreeLinkUp: true },
     );
 
     if (booking.ownerId) {
@@ -405,8 +405,6 @@ router.patch("/:id/status", async (req, res) => {
   const statusVars = {
     guestName: "there",
     propertyTitle: booking.propertyTitle,
-    startDate: booking.startDate ?? "",
-    endDate: booking.endDate ?? "",
     dashboardUrl: getDashboardUrl(),
   };
   const statusTmpl = await resolveTemplates(
@@ -415,7 +413,8 @@ router.patch("/:id/status", async (req, res) => {
     {
       [`${statusTmplKey}.bell`]: `Your link-up for "${booking.propertyTitle}" has been ${isConfirmed ? "confirmed" : "declined"}.`,
       [`${statusTmplKey}.sms`]:  `inndos: Your link-up for "${booking.propertyTitle}" has been ${isConfirmed ? "confirmed" : "declined"}.`,
-    }
+    },
+    { dateFreeLinkUp: true },
   );
   const notificationMessage = statusTmpl[`${statusTmplKey}.bell`];
 

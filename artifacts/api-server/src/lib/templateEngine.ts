@@ -8,8 +8,10 @@ import { db } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { rewritePreviewUrls } from "./appUrl";
+import { stripLinkUpDates } from "./linkupNotificationText";
 
 type Vars = Record<string, string | number>;
+type ResolveTemplateOptions = { dateFreeLinkUp?: boolean };
 
 /** Replace {{key}} placeholders with values from vars. */
 export function interpolate(template: string, vars: Vars): string {
@@ -53,12 +55,16 @@ export async function resolveTemplate(
 export async function resolveTemplates(
   keys: string[],
   vars: Vars,
-  fallbacks: Record<string, string> = {}
+  fallbacks: Record<string, string> = {},
+  options: ResolveTemplateOptions = {},
 ): Promise<Record<string, string>> {
   const resolved: Record<string, string> = {};
+  const render = (template: string) =>
+    interpolate(options.dateFreeLinkUp ? stripLinkUpDates(template) : template, vars);
+
   // Initialise with fallbacks
   for (const k of keys) {
-    resolved[k] = fallbacks[k] ? interpolate(fallbacks[k], vars) : `[Template '${k}' not found]`;
+    resolved[k] = fallbacks[k] ? render(fallbacks[k]) : `[Template '${k}' not found]`;
   }
   try {
     const result = await db.execute(
@@ -66,7 +72,7 @@ export async function resolveTemplates(
     );
     for (const row of result.rows as Record<string, unknown>[]) {
       if (typeof row.key === "string" && typeof row.body === "string" && row.body.trim()) {
-        resolved[row.key] = interpolate(row.body, vars);
+        resolved[row.key] = render(row.body);
       }
     }
   } catch (err) {
