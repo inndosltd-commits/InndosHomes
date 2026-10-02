@@ -549,7 +549,7 @@ export default function Login() {
                       {isSignUp && (
                         <div className="space-y-2">
                           <Label htmlFor={`name-${role}`}>Full Name</Label>
-                          <Input id={`name-${role}`} placeholder="John Doe" />
+                          <Input id={`name-${role}`} placeholder="Wayne Paul" />
                         </div>
                       )}
                       {isSignUp && role !== "tenant" && (

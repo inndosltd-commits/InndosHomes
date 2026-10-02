@@ -344,7 +344,7 @@ export default function SignupScreen() {
             <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>FULL NAME</Text>
             <TextInput
               style={[styles.input, { backgroundColor: colors.muted, borderColor: colors.border, color: colors.foreground }]}
-              placeholder="John Doe"
+              placeholder="Wayne Paul"
               placeholderTextColor={colors.mutedForeground}
               value={name}
               onChangeText={setName}

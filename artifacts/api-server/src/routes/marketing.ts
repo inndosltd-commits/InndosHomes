@@ -51,7 +51,7 @@ async function generateMarketerCode(): Promise<string> {
   return getNextMarketerCode(existingCodes.map(({ marketerCode }) => marketerCode));
 }
 
-/** Generate referral code from a user name, e.g. "John Doe" → "JOHN1234" */
+/** Generate referral code from a user name, e.g. "Wayne Paul" → "WAYN1234" */
 async function generateReferralCode(name: string): Promise<string> {
   const base = name.replace(/\s+/g, "").toUpperCase().slice(0, 4);
   for (let attempt = 0; attempt < 20; attempt++) {
