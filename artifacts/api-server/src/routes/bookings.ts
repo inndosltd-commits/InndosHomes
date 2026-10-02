@@ -150,8 +150,8 @@ router.post("/", async (req, res) => {
       {
         "booking.new.owner.bell": `${guestName} sent a link-up request for "${prop.title}".`,
         "booking.new.owner.sms":  `${guestName} sent a link-up request for "${prop.title}".`,
-        "booking.new.admin.bell": `New link-up request: ${guestName} for "${prop.title}".`,
-        "booking.new.admin.sms":  `New link-up request: ${guestName} for "${prop.title}".`,
+        "booking.new.admin.bell": `New link-up request — ${guestName} requested "${prop.title}".`,
+        "booking.new.admin.sms":  `📋 inndos Admin: New link-up request — ${guestName} requested "${prop.title}".`,
       },
       { dateFreeLinkUp: true },
     );

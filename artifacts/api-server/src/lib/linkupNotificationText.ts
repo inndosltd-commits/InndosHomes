@@ -30,3 +30,21 @@ function dateOnly(value: unknown): string | null {
 export function isLinkUpPlaceholderDateRange(startDate: unknown, endDate: unknown): boolean {
   return dateOnly(startDate) === "1970-01-01" && dateOnly(endDate) === "1970-01-02";
 }
+
+const LEGACY_ADMIN_LINK_UP_SMS_BODIES = new Set([
+  '📋 inndos Admin: New link-up — {{guestName}} booked "{{propertyTitle}}" ({{startDate}} → {{endDate}}).',
+  '📋 inndos Admin: New link-up — {{guestName}} booked "{{propertyTitle}}".',
+]);
+
+const CURRENT_ADMIN_LINK_UP_SMS_BODY =
+  '📋 inndos Admin: New link-up request — {{guestName}} requested "{{propertyTitle}}".';
+
+/**
+ * Migrate only the known built-in admin SMS wording. Custom templates are
+ * editable, so leave any body that differs from these legacy defaults alone.
+ */
+export function migrateLegacyAdminLinkUpSmsTemplate(body: string): string | null {
+  return LEGACY_ADMIN_LINK_UP_SMS_BODIES.has(body)
+    ? CURRENT_ADMIN_LINK_UP_SMS_BODY
+    : null;
+}

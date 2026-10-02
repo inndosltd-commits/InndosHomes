@@ -7,6 +7,7 @@ import { db, isMysql } from "@workspace/db";
 import { sql } from "drizzle-orm";
 import { logger } from "./logger";
 import { rewritePreviewUrls } from "./appUrl";
+import { migrateLegacyAdminLinkUpSmsTemplate } from "./linkupNotificationText";
 
 export interface TemplateSeed {
   key: string;
@@ -237,7 +238,7 @@ export const TEMPLATE_SEEDS: TemplateSeed[] = [
     key: "booking.new.admin.sms",
     category: "booking", channel: "sms",
     label: "New Link-Up — Admin Notification (SMS)",
-    body: "📋 inndos Admin: New link-up enquiry — {{guestName}} requested \"{{propertyTitle}}\".",
+    body: "📋 inndos Admin: New link-up request — {{guestName}} requested \"{{propertyTitle}}\".",
     variables: BOOKING_VARS,
   },
 
@@ -445,6 +446,33 @@ export async function seedNotificationTemplates(): Promise<void> {
       logger.warn({ err, key: tmpl.key }, "Failed to seed template");
       skipped++;
     }
+  }
+
+  // Update only the exact built-in templates from before Link-Ups were
+  // described as requests. Preserve any administrator-edited template body.
+  try {
+    const result = await db.execute(sql`
+      SELECT body FROM notification_templates
+      WHERE key = ${"booking.new.admin.sms"}
+      LIMIT 1
+    `);
+    const row = result.rows?.[0] as Record<string, unknown> | undefined;
+    if (typeof row?.body === "string") {
+      const migratedBody = migrateLegacyAdminLinkUpSmsTemplate(row.body);
+      if (migratedBody) {
+        await db.execute(sql`
+          UPDATE notification_templates
+          SET body = ${migratedBody}
+          WHERE key = ${"booking.new.admin.sms"} AND body = ${row.body}
+        `);
+        logger.info(
+          { key: "booking.new.admin.sms" },
+          "Migrated legacy admin Link-Up SMS wording",
+        );
+      }
+    }
+  } catch (err) {
+    logger.warn({ err }, "Could not migrate legacy admin Link-Up SMS wording");
   }
 
   logger.info({ seeded, skipped }, "Notification templates seeded");
