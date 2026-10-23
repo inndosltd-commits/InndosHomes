@@ -1,7 +1,7 @@
 import { useSignup } from "@workspace/api-client-react";
 import { Link, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Platform,
@@ -54,6 +54,7 @@ export default function SignupScreen() {
 
   // --- step tracking ---
   const [step, setStep] = useState<Step>("phone");
+  const [otpRequired, setOtpRequired] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -74,6 +75,20 @@ export default function SignupScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
   const { mutate: doSignup, isPending: signupPending } = useSignup();
+
+  useEffect(() => {
+    const baseUrl = getApiBaseUrl();
+    if (!baseUrl.startsWith("http")) return;
+    fetch(`${baseUrl}/api/auth/otp-policy`)
+      .then(async (response) => response.ok ? await response.json() as { required?: boolean } : null)
+      .then((policy) => {
+        if (typeof policy?.required === "boolean") {
+          setOtpRequired(policy.required);
+          if (!policy.required) setStep("details");
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   // ---------------------------------------------------------------------------
   // Step 1 → send OTP
@@ -176,7 +191,6 @@ export default function SignupScreen() {
           email: email.trim().toLowerCase(),
           password,
           role: role as "owner" | "tenant" | "admin" | "host" | "guest",
-          // @ts-expect-error phoneToken is required by API but not in generated type yet
           phoneToken,
         },
       },
@@ -208,6 +222,7 @@ export default function SignupScreen() {
   const styles = getStyles(colors);
   const bottomPad = isWeb ? 34 : insets.bottom;
   const busy = loading || signupPending;
+  const visibleSteps: Step[] = otpRequired ? ["phone", "otp", "details"] : ["details"];
 
   return (
     <KeyboardAwareScrollView
@@ -218,7 +233,7 @@ export default function SignupScreen() {
     >
       {/* Header */}
       <View style={styles.topSection}>
-        {step !== "phone" && (
+        {otpRequired && step !== "phone" && (
           <Pressable onPress={() => { setStep(step === "otp" ? "phone" : "otp"); setError(""); }} style={styles.backBtn}>
             <Feather name="arrow-left" size={20} color={colors.foreground} />
           </Pressable>
@@ -237,7 +252,7 @@ export default function SignupScreen() {
 
       {/* Step indicator */}
       <View style={styles.steps}>
-        {(["phone", "otp", "details"] as Step[]).map((s, i) => (
+        {visibleSteps.map((s, i) => (
           <View key={s} style={styles.stepRow}>
             <View
               style={[
@@ -267,7 +282,7 @@ export default function SignupScreen() {
       ) : null}
 
       {/* ---- STEP 1: Phone ---- */}
-      {step === "phone" && (
+      {otpRequired && step === "phone" && (
         <View style={styles.form}>
           <View>
             <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>PHONE NUMBER</Text>
@@ -298,7 +313,7 @@ export default function SignupScreen() {
       )}
 
       {/* ---- STEP 2: OTP ---- */}
-      {step === "otp" && (
+      {otpRequired && step === "otp" && (
         <View style={styles.form}>
           <View>
             <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>VERIFICATION CODE</Text>

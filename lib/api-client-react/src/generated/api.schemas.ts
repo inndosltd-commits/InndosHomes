@@ -97,12 +97,20 @@ export interface SignupInput {
   email: string;
   password: string;
   role?: SignupInputRole;
+  phoneToken?: string;
 }
 
-export interface LoginInput {
+export interface PasswordLoginInput {
   email: string;
   password: string;
 }
+
+export interface LoginOtpInput {
+  loginChallenge: string;
+  code: string;
+}
+
+export type LoginInput = PasswordLoginInput | LoginOtpInput;
 
 export type UserProfileRole =
   (typeof UserProfileRole)[keyof typeof UserProfileRole];
@@ -138,6 +146,18 @@ export interface UserProfile {
 export interface AuthResponse {
   token: string;
   user: UserProfile;
+}
+
+export interface LoginOtpChallenge {
+  otpRequired: boolean;
+  loginChallenge: string;
+  phoneHint: string;
+}
+
+export type AuthLoginResult = AuthResponse | LoginOtpChallenge;
+
+export interface AuthOtpPolicy {
+  required: boolean;
 }
 
 export type PropertyType = (typeof PropertyType)[keyof typeof PropertyType];

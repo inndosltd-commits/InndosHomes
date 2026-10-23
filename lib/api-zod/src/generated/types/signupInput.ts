@@ -12,4 +12,5 @@ export interface SignupInput {
   email: string;
   password: string;
   role?: SignupInputRole;
+  phoneToken?: string;
 }

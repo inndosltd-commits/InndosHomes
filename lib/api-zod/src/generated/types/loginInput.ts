@@ -5,8 +5,7 @@
  * INNDOS API specification
  * OpenAPI spec version: 0.2.0
  */
+import type { LoginOtpInput } from "./loginOtpInput";
+import type { PasswordLoginInput } from "./passwordLoginInput";
 
-export interface LoginInput {
-  email: string;
-  password: string;
-}
+export type LoginInput = PasswordLoginInput | LoginOtpInput;

@@ -18,6 +18,8 @@ import type {
 
 import type {
   AdminUserProfile,
+  AuthLoginResult,
+  AuthOtpPolicy,
   AuthResponse,
   BookedRange,
   Booking,
@@ -322,6 +324,81 @@ export const useSignup = <
 };
 
 /**
+ * @summary Get the current phone OTP policy
+ */
+export const getGetAuthOtpPolicyUrl = () => {
+  return `/api/auth/otp-policy`;
+};
+
+export const getAuthOtpPolicy = async (
+  options?: RequestInit,
+): Promise<AuthOtpPolicy> => {
+  return customFetch<AuthOtpPolicy>(getGetAuthOtpPolicyUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAuthOtpPolicyQueryKey = () => {
+  return [`/api/auth/otp-policy`] as const;
+};
+
+export const getGetAuthOtpPolicyQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAuthOtpPolicy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthOtpPolicy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAuthOtpPolicyQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAuthOtpPolicy>>
+  > = ({ signal }) => getAuthOtpPolicy({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthOtpPolicy>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAuthOtpPolicyQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAuthOtpPolicy>>
+>;
+export type GetAuthOtpPolicyQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get the current phone OTP policy
+ */
+
+export function useGetAuthOtpPolicy<
+  TData = Awaited<ReturnType<typeof getAuthOtpPolicy>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAuthOtpPolicy>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAuthOtpPolicyQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
  * @summary Log in
  */
 export const getLoginUrl = () => {
@@ -331,8 +408,8 @@ export const getLoginUrl = () => {
 export const login = async (
   loginInput: LoginInput,
   options?: RequestInit,
-): Promise<AuthResponse> => {
-  return customFetch<AuthResponse>(getLoginUrl(), {
+): Promise<AuthLoginResult> => {
+  return customFetch<AuthLoginResult>(getLoginUrl(), {
     ...options,
     method: "POST",
     headers: { "Content-Type": "application/json", ...options?.headers },

@@ -62,28 +62,56 @@ export const SignupBody = zod.object({
   email: zod.string(),
   password: zod.string(),
   role: zod.enum(["owner", "tenant", "admin", "host", "guest"]).optional(),
+  phoneToken: zod.string().optional(),
+});
+
+/**
+ * @summary Get the current phone OTP policy
+ */
+export const GetAuthOtpPolicyResponse = zod.object({
+  required: zod.boolean(),
 });
 
 /**
  * @summary Log in
  */
-export const LoginBody = zod.object({
-  email: zod.string(),
-  password: zod.string(),
-});
-
-export const LoginResponse = zod.object({
-  token: zod.string(),
-  user: zod.object({
-    id: zod.string(),
-    name: zod.string(),
+export const LoginBody = zod.union([
+  zod.object({
     email: zod.string(),
-    role: zod.enum(["owner", "tenant", "admin", "host", "guest", "developer"]),
-    status: zod.enum(["active", "pending", "suspended"]),
-    joinDate: zod.string(),
-    avatar: zod.string().nullish(),
+    password: zod.string(),
   }),
-});
+  zod.object({
+    loginChallenge: zod.string(),
+    code: zod.string(),
+  }),
+]);
+
+export const LoginResponse = zod.union([
+  zod.object({
+    token: zod.string(),
+    user: zod.object({
+      id: zod.string(),
+      name: zod.string(),
+      email: zod.string(),
+      role: zod.enum([
+        "owner",
+        "tenant",
+        "admin",
+        "host",
+        "guest",
+        "developer",
+      ]),
+      status: zod.enum(["active", "pending", "suspended"]),
+      joinDate: zod.string(),
+      avatar: zod.string().nullish(),
+    }),
+  }),
+  zod.object({
+    otpRequired: zod.literal(true),
+    loginChallenge: zod.string(),
+    phoneHint: zod.string(),
+  }),
+]);
 
 /**
  * @summary Get current user

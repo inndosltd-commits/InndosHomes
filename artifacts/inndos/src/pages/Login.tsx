@@ -53,6 +53,10 @@ export default function Login() {
   const [phoneToken, setPhoneToken]       = useState<string | null>(null);
   const [isSendingOtp, setIsSendingOtp]   = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
+  const [otpRequired, setOtpRequired] = useState(true);
+  const [pendingLoginChallenge, setPendingLoginChallenge] = useState("");
+  const [loginOtpCode, setLoginOtpCode] = useState("");
+  const [loginPhoneHint, setLoginPhoneHint] = useState("");
 
   // Google new-user phone verification
   const [pendingGoogleToken, setPendingGoogleToken] = useState<string | null>(null);
@@ -125,7 +129,13 @@ export default function Login() {
     }
   }, [location]);
 
-  useEffect(() => { resetOtpState(); }, [isSignUp]);
+  useEffect(() => { resetOtpState(); setPendingLoginChallenge(""); setLoginOtpCode(""); }, [isSignUp]);
+  useEffect(() => {
+    fetch("/api/auth/otp-policy")
+      .then(res => res.ok ? res.json() : null)
+      .then(data => { if (typeof data?.required === "boolean") setOtpRequired(data.required); })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (user) {
@@ -145,7 +155,25 @@ export default function Login() {
       const passwordEl = document.getElementById(`password-${role}`) as HTMLInputElement | null;
       const email    = emailEl?.value    || "";
       const password = passwordEl?.value || "";
-      await login(email, password);
+      const res = await fetch("/api/auth/login", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pendingLoginChallenge
+          ? { loginChallenge: pendingLoginChallenge, code: loginOtpCode }
+          : { email, password }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Sign in failed");
+      if (data.otpRequired && data.loginChallenge) {
+        setPendingLoginChallenge(data.loginChallenge);
+        setLoginPhoneHint(data.phoneHint || "your verified phone");
+        toast({ title: "Verification code sent", description: `Check ${data.phoneHint || "your verified phone"} for the sign-in code.` });
+      } else if (data.token) {
+        await login(email, "", data.token);
+        setPendingLoginChallenge("");
+        setLoginOtpCode("");
+      } else {
+        throw new Error("Unexpected sign-in response. Please try again.");
+      }
     } catch (err) {
       toast({ title: "Sign in failed", description: err instanceof Error ? err.message : "Invalid credentials.", variant: "destructive" });
     } finally {
@@ -214,7 +242,7 @@ export default function Login() {
       toast({ title: "Terms required", description: "Please agree to the Terms and Conditions before signing up.", variant: "destructive" });
       return;
     }
-    if (!phoneVerified || !phoneToken) {
+    if (otpRequired && (!phoneVerified || !phoneToken)) {
       toast({ title: "Phone verification required", description: "Please verify your phone number before creating an account.", variant: "destructive" });
       return;
     }
@@ -233,7 +261,7 @@ export default function Login() {
       const extraOpts: Record<string, unknown> = { ...(role === "host" ? { isRegisteredFirm, firmType: isRegisteredFirm ? firmType : undefined } : {}) };
       if (businessName.trim() && role !== "tenant") extraOpts.businessName = businessName.trim();
       if (referralCode) extraOpts.referralCode = referralCode;
-      await signup(role, name, email, password, phoneToken, extraOpts as any);
+      await signup(role, name, email, password, phoneToken ?? undefined, extraOpts as any);
       // clear referral code after successful signup
       sessionStorage.removeItem("inndos_ref");
     } catch (err) {
@@ -263,10 +291,13 @@ export default function Login() {
         isNewUser: boolean;
       };
       if (isNewUser) {
-        // New account — require phone verification before granting access
-        setPendingGoogleToken(token);
-        setPendingGoogleEmail(googleUser.email);
-        setShowGooglePhoneModal(true);
+        if (!otpRequired) {
+          await login(googleUser.email, "", token);
+        } else {
+          setPendingGoogleToken(token);
+          setPendingGoogleEmail(googleUser.email);
+          setShowGooglePhoneModal(true);
+        }
       } else {
         await login(googleUser.email, "", token);
       }
@@ -546,7 +577,7 @@ export default function Login() {
                 {(isSignUp ? SIGNUP_ROLES : LOGIN_ROLES).map((role) => (
                   <TabsContent key={role} value={role}>
                     <div className="space-y-4" key={isSignUp ? "signup" : "login"}>
-                      {isSignUp && (
+                      {isSignUp && otpRequired && (
                         <div className="space-y-2">
                           <Label htmlFor={`name-${role}`}>Full Name</Label>
                           <Input id={`name-${role}`} placeholder="Wayne Paul" />
@@ -595,7 +626,7 @@ export default function Login() {
                           )}
                         </div>
                       )}
-                      {isSignUp && otpSent && !phoneVerified && (
+                      {isSignUp && otpRequired && otpSent && !phoneVerified && (
                         <div className="space-y-2">
                           <Label htmlFor={`otp-${role}`}>Verification Code</Label>
                           <div className="flex gap-2">
@@ -706,6 +737,27 @@ export default function Login() {
                           </button>
                         </div>
                       </div>
+                      {!isSignUp && pendingLoginChallenge && (
+                        <div className="space-y-2">
+                          <Label htmlFor={`login-otp-${role}`}>Sign-in verification code</Label>
+                          <p className="text-xs text-muted-foreground">Enter the code sent to {loginPhoneHint || "your verified phone"}.</p>
+                          <Input
+                            id={`login-otp-${role}`}
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={loginOtpCode}
+                            onChange={e => setLoginOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                            placeholder="6-digit code"
+                          />
+                          <button
+                            type="button"
+                            className="text-xs text-muted-foreground underline"
+                            onClick={() => { setPendingLoginChallenge(""); setLoginOtpCode(""); }}
+                          >
+                            Send a new code
+                          </button>
+                        </div>
+                      )}
                        <Button
                          className="w-full"
                         onClick={() => isSignUp ? handleSignUp(role) : handleLogin(role)}
@@ -715,7 +767,7 @@ export default function Login() {
                           ? (isSignUp ? "Signing up..." : "Signing in...")
                           : (isSignUp
                             ? `Sign up as ${ROLE_LABELS[role]}`
-                            : `Sign in as ${ROLE_LABELS[role]}`)}
+                            : pendingLoginChallenge ? "Verify code and sign in" : `Sign in as ${ROLE_LABELS[role]}`)}
                       </Button>
 
                       {/* ── Social Sign-In ── */}

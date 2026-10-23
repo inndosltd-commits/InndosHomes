@@ -128,6 +128,19 @@ paths:
         "409":
           description: Email already in use
 
+  /auth/otp-policy:
+    get:
+      operationId: getAuthOtpPolicy
+      tags: [auth]
+      summary: Get the current phone OTP policy
+      responses:
+        "200":
+          description: Whether phone OTP is required for signup and password login
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthOtpPolicy"
+
   /auth/login:
     post:
       operationId: login
@@ -145,7 +158,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AuthResponse"
+                $ref: "#/components/schemas/AuthLoginResult"
         "401":
           description: Invalid credentials
 
@@ -1211,21 +1224,59 @@ components:
         role:
           type: string
           enum: [owner, tenant, admin, host, guest]
+        phoneToken:
+          type: string
       required:
         - name
         - email
         - password
 
     LoginInput:
+      oneOf:
+        - $ref: "#/components/schemas/PasswordLoginInput"
+        - $ref: "#/components/schemas/LoginOtpInput"
+
+    PasswordLoginInput:
       type: object
       properties:
         email:
           type: string
         password:
           type: string
-      required:
-        - email
-        - password
+      required: [email, password]
+
+    LoginOtpInput:
+      type: object
+      properties:
+        loginChallenge:
+          type: string
+        code:
+          type: string
+      required: [loginChallenge, code]
+
+    AuthLoginResult:
+      oneOf:
+        - $ref: "#/components/schemas/AuthResponse"
+        - $ref: "#/components/schemas/LoginOtpChallenge"
+
+    LoginOtpChallenge:
+      type: object
+      properties:
+        otpRequired:
+          type: boolean
+          enum: [true]
+        loginChallenge:
+          type: string
+        phoneHint:
+          type: string
+      required: [otpRequired, loginChallenge, phoneHint]
+
+    AuthOtpPolicy:
+      type: object
+      properties:
+        required:
+          type: boolean
+      required: [required]
 
     AuthResponse:
       type: object

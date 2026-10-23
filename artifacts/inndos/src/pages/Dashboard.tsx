@@ -1030,7 +1030,7 @@ export default function Dashboard() {
   const [settingsForm, setSettingsForm] = useState({ pesapalConsumerKey: "", pesapalConsumerSecret: "", pesapalMode: "live" });
   const [pesapalIpnIdInput, setPesapalIpnIdInput] = useState("");
   const [isSavingSettings, setIsSavingSettings] = useState(false);
-  const [smsSettings, setSmsSettings] = useState<{ senderId: string; provider: string; username: string; passwordSet: boolean; apiKeySet: boolean; configured: boolean } | null>(null);
+  const [smsSettings, setSmsSettings] = useState<{ senderId: string; provider: string; username: string; passwordSet: boolean; apiKeySet: boolean; configured: boolean; otpRequired: boolean } | null>(null);
   const [smsForm, setSmsForm] = useState({ provider: "airtouch", senderId: "", username: "", password: "", apiKey: "" });
   const [isLoadingSmsSettings, setIsLoadingSmsSettings] = useState(false);
   const [isSavingSmsSettings, setIsSavingSmsSettings] = useState(false);
@@ -5663,15 +5663,36 @@ export default function Dashboard() {
                     </div>
                   )}
 
+                  <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 space-y-3">
+                    <label className="flex items-start gap-3 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={smsSettings?.otpRequired ?? true}
+                        onChange={e => setSmsSettings(current => current ? { ...current, otpRequired: e.target.checked } : current)}
+                        className="mt-1 h-4 w-4 accent-zinc-900"
+                      />
+                      <span>
+                        <span className="block text-sm font-semibold text-gray-900">Require OTP for password login and signup</span>
+                        <span className="block text-xs text-gray-600 mt-1">
+                          When off, users can sign in with email and password and create accounts without phone verification.
+                        </span>
+                      </span>
+                    </label>
+                    <p className="text-xs text-amber-700">
+                      Turning this off reduces account security. Save settings to apply immediately, then turn it back on after App Review.
+                    </p>
+                  </div>
+
                   <Button
                     className="bg-zinc-900 hover:bg-zinc-800 text-white w-full sm:w-auto gap-2"
                     disabled={isSavingSmsSettings}
                     onClick={async () => {
                       setIsSavingSmsSettings(true);
                       try {
-                        const body: Record<string, string | undefined> = {
+                        const body: Record<string, string | boolean | undefined> = {
                           provider: smsForm.provider,
                           senderId: smsForm.senderId,
+                          otpRequired: smsSettings?.otpRequired ?? true,
                         };
                         if (smsForm.provider === 'airtouch') {
                           body.username = smsForm.username;

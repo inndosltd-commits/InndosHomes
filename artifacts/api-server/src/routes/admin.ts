@@ -1244,7 +1244,7 @@ router.get("/sms-settings", async (req, res) => {
   const adminId = await requireAdmin(req, res);
   if (!adminId) return;
 
-  const SMS_KEYS = ["sms_api_key", "sms_sender_id", "sms_provider", "sms_username", "sms_password"];
+  const SMS_KEYS = ["sms_api_key", "sms_sender_id", "sms_provider", "sms_username", "sms_password", "auth_otp_required"];
   const rows = await db.select({ key: settings.key, value: settings.value }).from(settings)
     .where(inArray(settings.key, SMS_KEYS));
 
@@ -1262,6 +1262,7 @@ router.get("/sms-settings", async (req, res) => {
     passwordSet: !!map["sms_password"],
     apiKeySet:   !!map["sms_api_key"],
     configured:  provider === "africastalking" ? configuredAt : configuredAirtouch,
+    otpRequired: map["auth_otp_required"] !== "false",
   });
 });
 
@@ -1269,9 +1270,9 @@ router.put("/sms-settings", async (req, res) => {
   const adminId = await requireAdmin(req, res);
   if (!adminId) return;
 
-  const { senderId, username, password, provider, apiKey } = req.body as {
+  const { senderId, username, password, provider, apiKey, otpRequired } = req.body as {
     senderId?: string; username?: string; password?: string;
-    provider?: string; apiKey?: string;
+    provider?: string; apiKey?: string; otpRequired?: boolean;
   };
 
   const updates: { key: string; value: string }[] = [];
@@ -1280,6 +1281,7 @@ router.put("/sms-settings", async (req, res) => {
   if (password  !== undefined && password  !== "") updates.push({ key: "sms_password", value: password });
   if (apiKey    !== undefined && apiKey    !== "") updates.push({ key: "sms_api_key",  value: apiKey });
   if (provider  !== undefined) updates.push({ key: "sms_provider",  value: provider });
+  if (typeof otpRequired === "boolean") updates.push({ key: "auth_otp_required", value: String(otpRequired) });
 
   for (const u of updates) {
     await db.insert(settings).values({ key: u.key, value: u.value, updatedAt: new Date() })
