@@ -242,3 +242,17 @@ mtime_ms = 1789427541976
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/004cc0a2-08c9-49d7-8941-d9a07d54b71f/a808c41e-06c3-430c-9239-706ff0ae6052"
 storage_version_token = "1789427549619786"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "eJl-UC7dTBejx5qMmeane"
+uri = "file://attached_assets/inndos_pro_monthly_promo_1024.png"
+type = "image"
+title = "INNDOS Pro Monthly Promo Image"
+description = "1024 × 1024 PNG with large, readable INNDOS PRO and 15 LISTINGS text, designed for the App Store subscription image."
+logical_id = "7f1ba02f-6220-4078-97e5-da2388e97b90"
+content_hash = "sha256:79e955adc02a6c543aa8c5ccb2590da33a9d0e01a608d0fbec152d351247171d"
+size = 518844
+mtime_ms = 1792778305953
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/7f1ba02f-6220-4078-97e5-da2388e97b90/acd7d816-639f-40d0-a966-9b2aa4c6d8ef"
+storage_version_token = "1792778331039345"
+content_type = "image/png"
