@@ -577,10 +577,10 @@ export default function Login() {
                 {(isSignUp ? SIGNUP_ROLES : LOGIN_ROLES).map((role) => (
                   <TabsContent key={role} value={role}>
                     <div className="space-y-4" key={isSignUp ? "signup" : "login"}>
-                      {isSignUp && otpRequired && (
+                      {isSignUp && (
                         <div className="space-y-2">
                           <Label htmlFor={`name-${role}`}>Full Name</Label>
-                          <Input id={`name-${role}`} placeholder="Wayne Paul" />
+                          <Input id={`name-${role}`} placeholder="Wayne Paul" autoComplete="name" required />
                         </div>
                       )}
                       {isSignUp && role !== "tenant" && (
