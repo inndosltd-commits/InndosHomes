@@ -54,9 +54,6 @@ export default function Login() {
   const [isSendingOtp, setIsSendingOtp]   = useState(false);
   const [isVerifyingOtp, setIsVerifyingOtp] = useState(false);
   const [otpRequired, setOtpRequired] = useState(true);
-  const [pendingLoginChallenge, setPendingLoginChallenge] = useState("");
-  const [loginOtpCode, setLoginOtpCode] = useState("");
-  const [loginPhoneHint, setLoginPhoneHint] = useState("");
 
   // Google new-user phone verification
   const [pendingGoogleToken, setPendingGoogleToken] = useState<string | null>(null);
@@ -129,7 +126,7 @@ export default function Login() {
     }
   }, [location]);
 
-  useEffect(() => { resetOtpState(); setPendingLoginChallenge(""); setLoginOtpCode(""); }, [isSignUp]);
+  useEffect(() => { resetOtpState(); }, [isSignUp]);
   useEffect(() => {
     fetch("/api/auth/otp-policy")
       .then(res => res.ok ? res.json() : null)
@@ -157,20 +154,12 @@ export default function Login() {
       const password = passwordEl?.value || "";
       const res = await fetch("/api/auth/login", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pendingLoginChallenge
-          ? { loginChallenge: pendingLoginChallenge, code: loginOtpCode }
-          : { email, password }),
+        body: JSON.stringify({ email, password }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Sign in failed");
-      if (data.otpRequired && data.loginChallenge) {
-        setPendingLoginChallenge(data.loginChallenge);
-        setLoginPhoneHint(data.phoneHint || "your verified phone");
-        toast({ title: "Verification code sent", description: `Check ${data.phoneHint || "your verified phone"} for the sign-in code.` });
-      } else if (data.token) {
+      if (data.token) {
         await login(email, "", data.token);
-        setPendingLoginChallenge("");
-        setLoginOtpCode("");
       } else {
         throw new Error("Unexpected sign-in response. Please try again.");
       }
@@ -737,27 +726,6 @@ export default function Login() {
                           </button>
                         </div>
                       </div>
-                      {!isSignUp && pendingLoginChallenge && (
-                        <div className="space-y-2">
-                          <Label htmlFor={`login-otp-${role}`}>Sign-in verification code</Label>
-                          <p className="text-xs text-muted-foreground">Enter the code sent to {loginPhoneHint || "your verified phone"}.</p>
-                          <Input
-                            id={`login-otp-${role}`}
-                            inputMode="numeric"
-                            maxLength={6}
-                            value={loginOtpCode}
-                            onChange={e => setLoginOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                            placeholder="6-digit code"
-                          />
-                          <button
-                            type="button"
-                            className="text-xs text-muted-foreground underline"
-                            onClick={() => { setPendingLoginChallenge(""); setLoginOtpCode(""); }}
-                          >
-                            Send a new code
-                          </button>
-                        </div>
-                      )}
                        <Button
                          className="w-full"
                         onClick={() => isSignUp ? handleSignUp(role) : handleLogin(role)}
@@ -767,7 +735,7 @@ export default function Login() {
                           ? (isSignUp ? "Signing up..." : "Signing in...")
                           : (isSignUp
                             ? `Sign up as ${ROLE_LABELS[role]}`
-                            : pendingLoginChallenge ? "Verify code and sign in" : `Sign in as ${ROLE_LABELS[role]}`)}
+                            : `Sign in as ${ROLE_LABELS[role]}`)}
                       </Button>
 
                       {/* ── Social Sign-In ── */}

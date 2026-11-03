@@ -31,9 +31,6 @@ export default function LoginScreen() {
   const [isForgotPassword, setIsForgotPassword] = useState(false);
   const [forgotEmailSent, setForgotEmailSent] = useState(false);
   const [isSendingReset, setIsSendingReset] = useState(false);
-  const [loginChallenge, setLoginChallenge] = useState("");
-  const [loginOtp, setLoginOtp] = useState("");
-  const [phoneHint, setPhoneHint] = useState("");
   const [isPending, setIsPending] = useState(false);
 
   const handleLogin = async () => {
@@ -49,17 +46,11 @@ export default function LoginScreen() {
       const response = await fetch(`${getApiBaseUrl()}/api/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(loginChallenge
-          ? { loginChallenge, code: loginOtp }
-          : { email: email.trim().toLowerCase(), password }),
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
-      const data = await response.json() as { error?: string; otpRequired?: boolean; loginChallenge?: string; phoneHint?: string; token?: string; user?: any };
+      const data = await response.json() as { error?: string; token?: string; user?: any };
       if (!response.ok) throw new Error(data.error || "Sign in failed");
-      if (data.otpRequired && data.loginChallenge) {
-        setLoginChallenge(data.loginChallenge);
-        setPhoneHint(data.phoneHint ?? "your verified phone");
-        setError("");
-      } else if (data.token && data.user) {
+      if (data.token && data.user) {
         await login(data.token, data.user);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         router.dismissAll();
@@ -227,24 +218,6 @@ export default function LoginScreen() {
             </View>
           </View>
 
-          {loginChallenge ? (
-            <View>
-              <Text style={[styles.inputLabel, { color: colors.mutedForeground }]}>VERIFICATION CODE SENT TO {phoneHint.toUpperCase()}</Text>
-              <TextInput
-                style={[styles.input, { backgroundColor: colors.muted, borderColor: colors.border, color: colors.foreground, letterSpacing: 8, fontSize: 20 }]}
-                placeholder="6-digit code"
-                placeholderTextColor={colors.mutedForeground}
-                value={loginOtp}
-                onChangeText={(value) => setLoginOtp(value.replace(/\D/g, "").slice(0, 6))}
-                keyboardType="number-pad"
-                maxLength={6}
-              />
-              <Pressable onPress={() => { setLoginChallenge(""); setLoginOtp(""); }} style={styles.backLink}>
-                <Text style={[styles.footerLink, { color: colors.foreground }]}>Send a new code</Text>
-              </Pressable>
-            </View>
-          ) : null}
-
           <Pressable
             style={[styles.loginBtn, { backgroundColor: colors.primary }, isPending && { opacity: 0.6 }]}
             onPress={handleLogin}
@@ -253,7 +226,7 @@ export default function LoginScreen() {
             {isPending ? (
               <ActivityIndicator size="small" color={colors.primaryForeground} />
             ) : (
-              <Text style={[styles.loginBtnText, { color: colors.primaryForeground }]}>{loginChallenge ? "Verify & Sign In" : "Sign In"}</Text>
+              <Text style={[styles.loginBtnText, { color: colors.primaryForeground }]}>Sign In</Text>
             )}
           </Pressable>
           <Pressable onPress={() => { setIsForgotPassword(true); setError(""); }} style={styles.forgotLink}>

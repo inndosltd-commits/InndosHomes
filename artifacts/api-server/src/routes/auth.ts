@@ -14,7 +14,6 @@ import { getWebsiteUrl } from "../lib/appUrl";
 
 const router = Router();
 const OTP_SETTING_KEY = "auth_otp_required";
-const loginOtpFailures = new Map<string, { attempts: number; expiresAt: number }>();
 
 async function isOtpRequired() {
   const [row] = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, OTP_SETTING_KEY)).limit(1);
@@ -273,53 +272,7 @@ router.post("/signup", async (req, res) => {
 });
 
 router.post("/login", async (req, res) => {
-  const { email, password, loginChallenge, code } = req.body as {
-    email?: string; password?: string; loginChallenge?: string; code?: string;
-  };
-  if (loginChallenge && code) {
-    let challenge: { userId?: string; phone?: string; otpId?: string; purpose?: string };
-    try {
-      challenge = jwt.verify(loginChallenge, JWT_SECRET) as typeof challenge;
-    } catch {
-      res.status(401).json({ error: "Login verification expired. Please sign in again." });
-      return;
-    }
-    if (challenge.purpose !== "login_otp" || !challenge.userId || !challenge.phone || !challenge.otpId) {
-      res.status(401).json({ error: "Invalid login verification challenge." });
-      return;
-    }
-    const failureState = loginOtpFailures.get(loginChallenge);
-    if (failureState && failureState.expiresAt > Date.now() && failureState.attempts >= 5) {
-      res.status(429).json({ error: "Too many incorrect codes. Please sign in again to request a new code." });
-      return;
-    }
-    const [otp] = await db.select().from(otpCodes)
-      .where(and(
-        eq(otpCodes.id, challenge.otpId),
-        eq(otpCodes.phone, challenge.phone),
-        eq(otpCodes.code, code.trim()),
-        eq(otpCodes.used, false),
-      ))
-      .limit(1);
-    if (!otp || Date.now() > otp.expiresAt.getTime()) {
-      const previous = failureState?.expiresAt && failureState.expiresAt > Date.now() ? failureState.attempts : 0;
-      loginOtpFailures.set(loginChallenge, { attempts: previous + 1, expiresAt: Date.now() + 10 * 60 * 1000 });
-      res.status(401).json({ error: "Invalid or expired verification code." });
-      return;
-    }
-    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otp.id));
-    loginOtpFailures.delete(loginChallenge);
-    const [verifiedUser] = await db.select().from(users).where(eq(users.id, challenge.userId));
-    if (!verifiedUser || verifiedUser.phone !== challenge.phone || !verifiedUser.phoneVerified) {
-      res.status(401).json({ error: "This account's verified phone has changed. Sign in again." });
-      return;
-    }
-    const token = signToken(verifiedUser.id);
-    const { password: _pw, ...safeUser } = verifiedUser;
-    const [marketer] = await db.select({ id: marketers.id }).from(marketers).where(eq(marketers.userId, verifiedUser.id)).limit(1);
-    res.json({ token, user: { ...safeUser, isMarketer: Boolean(marketer) } });
-    return;
-  }
+  const { email, password } = req.body as { email?: string; password?: string };
   if (!email || !password) {
     res.status(400).json({ error: "Email and password are required" });
     return;
@@ -334,42 +287,6 @@ router.post("/login", async (req, res) => {
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) {
     res.status(401).json({ error: "Invalid credentials" });
-    return;
-  }
-
-  if (await isOtpRequired()) {
-    if (!user.phone || !user.phoneVerified) {
-      res.status(403).json({ error: "Phone verification is required for sign-in, but this account has no verified phone. Contact an administrator." });
-      return;
-    }
-    const tenMinAgo = new Date(Date.now() - 10 * 60 * 1000);
-    const recent = await db.select({ id: otpCodes.id }).from(otpCodes)
-      .where(and(eq(otpCodes.phone, user.phone), gt(otpCodes.createdAt, tenMinAgo)));
-    if (recent.length >= 3) {
-      res.status(429).json({ error: "Too many verification codes requested. Please wait 10 minutes before trying again." });
-      return;
-    }
-    const otpCode = String(Math.floor(100000 + Math.random() * 900000));
-    const otpId = crypto.randomUUID();
-    await db.insert(otpCodes).values({
-      id: otpId,
-      phone: user.phone,
-      code: otpCode,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000),
-    });
-    try {
-      await sendSms(user.phone, `Your inndos sign-in code is: ${otpCode}. Valid for 10 minutes. Do not share this code.`);
-    } catch (err) {
-      logger.error({ err }, "Failed to send sign-in OTP");
-      res.status(502).json({ error: "Could not send a sign-in code. Please try again." });
-      return;
-    }
-    const challenge = jwt.sign(
-      { userId: user.id, phone: user.phone, otpId, purpose: "login_otp" },
-      JWT_SECRET,
-      { expiresIn: "10m" },
-    );
-    res.json({ otpRequired: true, loginChallenge: challenge, phoneHint: `${user.phone.slice(0, 4)}••••${user.phone.slice(-2)}` });
     return;
   }
 

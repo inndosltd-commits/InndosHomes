@@ -5672,14 +5672,14 @@ export default function Dashboard() {
                         className="mt-1 h-4 w-4 accent-zinc-900"
                       />
                       <span>
-                        <span className="block text-sm font-semibold text-gray-900">Require OTP for password login and signup</span>
+                        <span className="block text-sm font-semibold text-gray-900">Require phone verification for new registrations</span>
                         <span className="block text-xs text-gray-600 mt-1">
-                          When off, users can sign in with email and password and create accounts without phone verification.
+                          This setting applies only when creating a new account. Existing users sign in with email and password.
                         </span>
                       </span>
                     </label>
                     <p className="text-xs text-amber-700">
-                      Turning this off reduces account security. Save settings to apply immediately, then turn it back on after App Review.
+                      Turning this off allows new accounts to be created without phone verification.
                     </p>
                   </div>
 
