@@ -36,19 +36,3 @@ packages = ["eas-cli", "ffmpeg"]
 
 [objectStorage]
 defaultBucketID = "replit-objstore-038548c3-302c-485c-aa95-da068a8bf8ef"
-
-[[ports]]
-localPort = 8080
-externalPort = 8080
-
-[[ports]]
-localPort = 8081
-externalPort = 80
-
-[[ports]]
-localPort = 21995
-externalPort = 3000
-
-[[ports]]
-localPort = 25756
-externalPort = 3001
