@@ -7,6 +7,7 @@ import {
   getGetPropertyQueryKey,
 } from "@workspace/api-client-react";
 import { getImageUrl } from "@/utils/imageUrl";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { getApiBaseUrl } from "@/utils/api";
 import { useAuth } from "@/context/AuthContext";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -15,7 +16,6 @@ import {
   ActivityIndicator,
   Dimensions,
   FlatList,
-  Image,
   Linking,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -289,10 +289,9 @@ export default function BookingDetailScreen() {
               onMomentumScrollEnd={handleCarouselScroll}
               keyExtractor={(_, i) => String(i)}
               renderItem={({ item }) => (
-                <Image
-                  source={{ uri: getImageUrl(item) }}
+                <PropertyPhoto
+                  uri={getImageUrl(item)}
                   style={{ width: SCREEN_WIDTH, height: 280 }}
-                  resizeMode="cover"
                 />
               )}
             />

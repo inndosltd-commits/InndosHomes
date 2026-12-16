@@ -9,7 +9,6 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Platform,
   Pressable,
   RefreshControl,
@@ -23,6 +22,7 @@ import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import { getImageUrl } from "@/utils/imageUrl";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { getApiBaseUrl } from "@/utils/api";
 import { formatPropertyPrice } from "@/utils/price";
 
@@ -84,10 +84,11 @@ function ListingCard({
       ]}
     >
       <View style={styles.imageContainer}>
-        <Image
-          source={{ uri: getImageUrl(property.image) }}
+        <PropertyPhoto
+          uri={getImageUrl(property.images?.[0] ?? property.image)}
           style={[styles.image, isPending && styles.imagePending]}
-          resizeMode="cover"
+          fallbackIcon="home"
+          fallbackIconSize={30}
         />
         <View style={styles.badgeRow}>
           <View style={[styles.typeBadge, { backgroundColor: colors.primary }]}>

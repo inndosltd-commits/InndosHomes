@@ -11,7 +11,6 @@ import { getImageUrl } from "@/utils/imageUrl";
 import { useAuth } from "@/context/AuthContext";
 import React from "react";
 import {
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -19,6 +18,7 @@ import {
   ActivityIndicator,
   useWindowDimensions,
 } from "react-native";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { useColors } from "@/hooks/useColors";
 import { resolveAmenityLabel } from "@/utils/amenities";
 import { Feather } from "@expo/vector-icons";
@@ -100,17 +100,12 @@ export function PropertyCard({ property }: PropertyCardProps) {
       onPress={() => router.push({ pathname: "/property/[id]", params: { id: property.id } })}
     >
       <View style={styles.imageContainer}>
-        {previewImageUrl ? (
-          <Image
-            source={{ uri: previewImageUrl }}
-            style={styles.image}
-            resizeMode="cover"
-          />
-        ) : (
-          <View style={[styles.image, { alignItems: "center", justifyContent: "center", backgroundColor: colors.muted }]}>
-            <Feather name="home" size={30} color={colors.mutedForeground} />
-          </View>
-        )}
+        <PropertyPhoto
+          uri={previewImageUrl}
+          style={styles.image}
+          fallbackIcon="home"
+          fallbackIconSize={30}
+        />
         <View style={styles.imageOverlay} />
         <View style={styles.badgeRow}>
           <View style={[styles.typeBadge, { backgroundColor: colors.primary }]}>

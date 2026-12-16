@@ -12,7 +12,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   Linking,
   Platform,
   Pressable,
@@ -22,6 +21,7 @@ import {
   View,
 } from "react-native";
 import { getImageUrl } from "@/utils/imageUrl";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
@@ -305,17 +305,11 @@ export default function BookingsScreen() {
                 style={[styles.bookingCard, { backgroundColor: colors.card, borderColor: colors.border }]}
                 onPress={() => router.push(`/booking/${item.id}` as never)}
               >
-                {imageUrl ? (
-                  <Image
-                    source={{ uri: imageUrl }}
-                    style={styles.thumbnail}
-                    resizeMode="cover"
-                  />
-                ) : (
-                  <View style={[styles.thumbnailPlaceholder, { backgroundColor: colors.border }]}>
-                    <Feather name="image" size={24} color={colors.mutedForeground} />
-                  </View>
-                )}
+                <PropertyPhoto
+                  uri={imageUrl}
+                  style={styles.thumbnail}
+                  fallbackIconSize={24}
+                />
                 <View style={styles.bookingHeader}>
                   <View style={styles.bookingTitleRow}>
                     <Text style={[styles.bookingProperty, { color: colors.foreground }]} numberOfLines={1}>

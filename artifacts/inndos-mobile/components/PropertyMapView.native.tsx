@@ -13,6 +13,7 @@ import {
 import MapView, { Marker, PROVIDER_GOOGLE, type Region } from "react-native-maps";
 import * as Location from "expo-location";
 import Constants from "expo-constants";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { useColors } from "@/hooks/useColors";
 import { getImageUrl } from "@/utils/imageUrl";
 import { Feather } from "@expo/vector-icons";
@@ -89,17 +90,12 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
   const router = useRouter();
   const mapRef = useRef<MapView>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [thumbError, setThumbError] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [mapTimedOut, setMapTimedOut] = useState(false);
   const [mapRetryKey, setMapRetryKey] = useState(0);
   const [trackMarkerChanges, setTrackMarkerChanges] = useState(Platform.OS === "android");
   const googleMapsConfigured = Constants.expoConfig?.extra?.googleMapsConfigured !== false;
   const mapAvailable = googleMapsConfigured || Platform.OS === "ios";
-
-  useEffect(() => {
-    setThumbError(false);
-  }, [selectedId]);
 
   useEffect(() => {
     if (mapReady || !mapAvailable) return;
@@ -286,20 +282,12 @@ export function PropertyMapView({ properties, onSearchArea, focusRegion }: Prope
             })
           }
         >
-          {selectedPreview && !thumbError ? (
-            <Image
-              source={{ uri: getImageUrl(selectedPreview) }}
-              style={styles.calloutThumb}
-              resizeMode="cover"
-              onError={() => setThumbError(true)}
-            />
-          ) : (
-            <View
-              style={[styles.calloutThumbFallback, { backgroundColor: colors.muted }]}
-            >
-              <Feather name="map-pin" size={22} color={colors.mutedForeground} />
-            </View>
-          )}
+          <PropertyPhoto
+            uri={getImageUrl(selectedPreview)}
+            style={styles.calloutThumb}
+            fallbackIcon="map-pin"
+            fallbackIconSize={22}
+          />
           <View style={styles.calloutContent}>
             <Text
               style={[styles.calloutTitle, { color: colors.foreground }]}

@@ -11,6 +11,7 @@ import {
 } from "@workspace/api-client-react";
 import { getListBookingsQueryKey } from "@workspace/api-client-react";
 import { getImageUrl } from "@/utils/imageUrl";
+import { PropertyPhoto } from "@/components/PropertyPhoto";
 import { resolveAmenityLabel } from "@/utils/amenities";
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import * as Haptics from "expo-haptics";
@@ -20,7 +21,6 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Image,
   Linking,
   Modal,
   NativeScrollEvent,
@@ -562,10 +562,10 @@ export default function PropertyDetailScreen() {
             keyExtractor={(_, i) => String(i)}
             renderItem={({ item }) => (
               <View style={{ width: windowWidth, justifyContent: "center", alignItems: "center" }}>
-                <Image
-                  source={{ uri: getImageUrl(item) }}
+                <PropertyPhoto
+                  uri={getImageUrl(item)}
                   style={{ width: windowWidth, height: windowWidth }}
-                  resizeMode="contain"
+                  contentFit="contain"
                 />
               </View>
             )}
@@ -593,10 +593,9 @@ export default function PropertyDetailScreen() {
                     { borderColor: idx === lightboxIndex ? "#fff" : "transparent" },
                   ]}
                 >
-                  <Image
-                    source={{ uri: getImageUrl(photo) }}
+                  <PropertyPhoto
+                    uri={getImageUrl(photo)}
                     style={{ width: "100%", height: "100%" }}
-                    resizeMode="cover"
                   />
                 </Pressable>
               ))}
@@ -634,16 +633,15 @@ export default function PropertyDetailScreen() {
                   }}
                 >
                   {item.type === "photo" ? (
-                    <Image
-                      source={{ uri: item.uri }}
+                    <PropertyPhoto
+                      uri={item.uri}
                       style={{ width: "100%", height: "100%" }}
-                      resizeMode="cover"
                     />
                   ) : item.poster ? (
-                    <Image
-                      source={{ uri: item.poster }}
+                    <PropertyPhoto
+                      uri={item.poster}
                       style={{ width: "100%", height: "100%" }}
-                      resizeMode="cover"
+                      fallbackIcon="video"
                     />
                   ) : (
                     <View style={styles.videoHeroFallback}>
@@ -768,7 +766,12 @@ export default function PropertyDetailScreen() {
                 }}
               >
                 {item.type === "photo" || item.poster ? (
-                  <Image source={{ uri: item.type === "photo" ? item.uri : item.poster }} style={styles.mediaThumbImage} resizeMode="cover" />
+                  <PropertyPhoto
+                    uri={item.type === "photo" ? item.uri : item.poster}
+                    style={styles.mediaThumbImage}
+                    fallbackIcon={item.type === "video" ? "video" : "image"}
+                    fallbackIconSize={20}
+                  />
                 ) : (
                   <Feather name="video" size={20} color={colors.mutedForeground} />
                 )}
