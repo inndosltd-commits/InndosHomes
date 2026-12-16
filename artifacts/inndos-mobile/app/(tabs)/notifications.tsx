@@ -18,7 +18,7 @@ import { Feather } from "@expo/vector-icons";
 import Constants from "expo-constants";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
-import { getApiBaseUrl } from "@/utils/api";
+import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 
 type Notification = {
   id: string;
@@ -64,7 +64,7 @@ export default function NotificationsScreen() {
     const base = getApiBaseUrl();
     try {
       setError(null);
-      const res = await fetch(`${base}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetchAuthenticated(`${base}/api/notifications`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setNotifications(await res.json());
     } catch (e) {
@@ -86,7 +86,7 @@ export default function NotificationsScreen() {
   const markAsRead = async (id: string) => {
     const base = getApiBaseUrl();
     try {
-      await fetch(`${base}/api/notifications/${id}/read`, {
+      await fetchAuthenticated(`${base}/api/notifications/${id}/read`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token ?? ""}` },
       });
@@ -97,7 +97,7 @@ export default function NotificationsScreen() {
   const markAllRead = async () => {
     const base = getApiBaseUrl();
     try {
-      await fetch(`${base}/api/notifications/mark-all-read`, {
+      await fetchAuthenticated(`${base}/api/notifications/mark-all-read`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token ?? ""}` },
       });
@@ -124,6 +124,7 @@ export default function NotificationsScreen() {
         <View style={styles.center}>
           <Feather name="alert-circle" size={36} color={colors.mutedForeground} />
           <Text style={[styles.emptyTitle, { color: colors.foreground }]}>Could not load notifications</Text>
+          {!!error && <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>{error}</Text>}
           <Pressable style={[styles.retryBtn, { borderColor: colors.border }]} onPress={handleRefresh}>
             <Text style={[styles.retryText, { color: colors.foreground }]}>Retry</Text>
           </Pressable>

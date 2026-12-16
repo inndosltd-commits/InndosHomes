@@ -15,7 +15,7 @@ import { Feather } from "@expo/vector-icons";
 import { useAuth } from "@/context/AuthContext";
 import { useColors } from "@/hooks/useColors";
 import { useSubscription } from "@/lib/revenuecat";
-import { getApiBaseUrl } from "@/utils/api";
+import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 import type { PurchasesPackage } from "react-native-purchases";
 
 type Plan = {
@@ -75,23 +75,29 @@ export default function SubscriptionScreen() {
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [purchaseMessage, setPurchaseMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [ownedProperties, setOwnedProperties] = useState<OwnedProperty[]>([]);
   const [featureBusy, setFeatureBusy] = useState<Record<string, boolean>>({});
 
   const load = useCallback(async () => {
     if (!token) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const headers = { Authorization: `Bearer ${token}` };
       const canManageListings = user?.role === "owner" || user?.role === "host";
       const [plansResponse, subscriptionResponse, propertiesResponse] = await Promise.all([
-        fetch(`${getApiBaseUrl()}/api/subscriptions/plans`, { headers }),
-        fetch(`${getApiBaseUrl()}/api/subscriptions/me`, { headers }),
+        fetchAuthenticated(`${getApiBaseUrl()}/api/subscriptions/plans`, { headers }),
+        fetchAuthenticated(`${getApiBaseUrl()}/api/subscriptions/me`, { headers }),
         canManageListings
-          ? fetch(`${getApiBaseUrl()}/api/properties?ownerId=${encodeURIComponent(user.id)}`, { headers })
+          ? fetchAuthenticated(`${getApiBaseUrl()}/api/properties?ownerId=${encodeURIComponent(user.id)}`, { headers })
           : Promise.resolve(null),
       ]);
-      if (!plansResponse.ok || !subscriptionResponse.ok) throw new Error("Unable to load subscription details");
+      if (!plansResponse.ok || !subscriptionResponse.ok) {
+        const failedResponse = !plansResponse.ok ? plansResponse : subscriptionResponse;
+        const body = await failedResponse.json().catch(() => null) as { error?: string } | null;
+        throw new Error(body?.error ?? `The server could not load subscription details (HTTP ${failedResponse.status}).`);
+      }
       setPlans(await plansResponse.json());
       setSubscription(await subscriptionResponse.json());
       if (propertiesResponse?.ok) {
@@ -100,8 +106,10 @@ export default function SubscriptionScreen() {
       } else if (!canManageListings) {
         setOwnedProperties([]);
       }
-    } catch {
-      Alert.alert("Could not load plans", "Check your connection and try again.");
+    } catch (error) {
+      setLoadError(error instanceof Error
+        ? error.message
+        : "Could not reach the server. Check your connection and try again.");
     } finally {
       setLoading(false);
     }
@@ -155,7 +163,7 @@ export default function SubscriptionScreen() {
     );
     setFeatureBusy((current) => ({ ...current, [property.id]: true }));
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/properties/${property.id}/feature`, {
+      const response = await fetchAuthenticated(`${getApiBaseUrl()}/api/properties/${property.id}/feature`, {
         method: isCurrentlyFeatured ? "DELETE" : "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -193,6 +201,18 @@ export default function SubscriptionScreen() {
         {purchaseMessage && (
           <View style={[styles.stateCard, { borderColor: colors.primary, backgroundColor: colors.card }]}>
             <Text style={[styles.stateTitle, { color: colors.primary }]}>{purchaseMessage}</Text>
+          </View>
+        )}
+        {loadError && (
+          <View style={[styles.stateCard, { borderColor: colors.border, backgroundColor: colors.card }]}>
+            <Text style={[styles.stateTitle, { color: colors.foreground }]}>Could not load subscription details</Text>
+            <Text style={[styles.stateText, { color: colors.mutedForeground }]}>{loadError}</Text>
+            <Pressable
+              style={[styles.planButton, { backgroundColor: colors.primary }]}
+              onPress={() => void load()}
+            >
+              <Text style={[styles.planButtonText, { color: colors.primaryForeground }]}>Try again</Text>
+            </Pressable>
           </View>
         )}
         {loading || isRevenueCatLoading ? <ActivityIndicator size="large" color={colors.primary} style={{ marginTop: 40 }} /> : (

@@ -22,7 +22,7 @@ import {
   View,
 } from "react-native";
 import { getImageUrl } from "@/utils/imageUrl";
-import { getApiBaseUrl } from "@/utils/api";
+import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
@@ -116,7 +116,7 @@ export default function BookingsScreen() {
 
     setBookingActionId(id);
     try {
-      const response = await fetch(`${getApiBaseUrl()}/api/bookings/${id}/status`, {
+      const response = await fetchAuthenticated(`${getApiBaseUrl()}/api/bookings/${id}/status`, {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -242,6 +242,9 @@ export default function BookingsScreen() {
           <Feather name="alert-circle" size={32} color={colors.mutedForeground} />
           <Text style={[styles.errorText, { color: colors.mutedForeground }]}>
             Could not load link-ups
+          </Text>
+          <Text style={[styles.errorText, { color: colors.mutedForeground, textAlign: "center" }]}>
+            {visibleError instanceof Error ? visibleError.message : "Check your connection and try again."}
           </Text>
           <Pressable
             style={[styles.retryBtn, { backgroundColor: colors.primary }]}

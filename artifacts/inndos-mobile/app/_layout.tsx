@@ -8,7 +8,7 @@ import {
 import { setBaseUrl } from "@workspace/api-client-react";
 import { setImageBaseUrl } from "@/utils/imageUrl";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { Stack, usePathname, useRouter } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import React, { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -16,7 +16,7 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { AuthProvider } from "@/context/AuthContext";
+import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { getApiBaseUrl } from "@/utils/api";
 import { SubscriptionProvider } from "@/lib/revenuecat";
@@ -37,6 +37,21 @@ SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const { isLoading, sessionExpired } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  useEffect(() => {
+    if (
+      !isLoading &&
+      sessionExpired &&
+      !pathname.startsWith("/(auth)") &&
+      !pathname.endsWith("/login")
+    ) {
+      router.replace("/(auth)/login" as never);
+    }
+  }, [isLoading, pathname, router, sessionExpired]);
+
   return (
     <Stack screenOptions={{ headerBackTitle: "Back" }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

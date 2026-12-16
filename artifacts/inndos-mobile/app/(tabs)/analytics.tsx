@@ -22,7 +22,7 @@ import { useRouter } from "expo-router";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
-import { getApiBaseUrl } from "@/utils/api";
+import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 
 // ── Stat card (display only — not Pressable) ──────────────────────────────────
 function StatCard({ label, value, icon, color, sub, colors }: {
@@ -114,7 +114,7 @@ export default function AnalyticsScreen() {
     const endpoint = isAdmin ? "/api/admin/stats" : isOwnerOrHost ? "/api/owner-analytics" : "/api/tenant-analytics";
     try {
       setError(null);
-      const res = await fetch(`${base}${endpoint}`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetchAuthenticated(`${base}${endpoint}`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       setData(await res.json());
     } catch (e) {

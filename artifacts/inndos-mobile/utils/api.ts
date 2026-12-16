@@ -1,5 +1,33 @@
 import Constants from "expo-constants";
 
+export type UnauthorizedHandler = (token: string) => void | Promise<void>;
+
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+export function setUnauthorizedHandler(handler: UnauthorizedHandler | null): void {
+  unauthorizedHandler = handler;
+}
+
+/** Fetch helper for authenticated requests made outside the generated API client. */
+export async function fetchAuthenticated(
+  input: RequestInfo | URL,
+  init: RequestInit = {},
+): Promise<Response> {
+  const headers = new Headers(init.headers);
+  const token = /^Bearer\s+(.+)$/i.exec(headers.get("authorization") ?? "")?.[1];
+  const response = await fetch(input, { ...init, headers });
+
+  if (response.status === 401 && token && unauthorizedHandler) {
+    try {
+      await unauthorizedHandler(token);
+    } catch {
+      // Keep the original response available to the screen's error handling.
+    }
+  }
+
+  return response;
+}
+
 /**
  * The mobile app runs outside the web reverse proxy, so requests must always
  * use an absolute origin. The domain can be supplied with or without https.

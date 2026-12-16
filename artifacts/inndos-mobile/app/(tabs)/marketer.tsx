@@ -22,7 +22,7 @@ import { useColors } from "@/hooks/useColors";
 import { useAuth } from "@/context/AuthContext";
 import * as Clipboard from "expo-clipboard";
 import * as Haptics from "expo-haptics";
-import { getApiBaseUrl } from "@/utils/api";
+import { fetchAuthenticated, getApiBaseUrl } from "@/utils/api";
 
 type Tab = "dashboard" | "link" | "referrals";
 type ReferralFilter = "all" | "today" | "yesterday" | "week" | "month" | "active" | "inactive";
@@ -77,7 +77,7 @@ export default function MarketerScreen() {
 
   const fetchProfile = useCallback(async () => {
     if (!user || !token) return;
-    const response = await fetch(`${getApiBaseUrl()}/api/marketing/me`, { headers });
+    const response = await fetchAuthenticated(`${getApiBaseUrl()}/api/marketing/me`, { headers });
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { error?: string };
       throw new Error(body.error ?? "Your marketer dashboard is unavailable.");
@@ -94,7 +94,7 @@ export default function MarketerScreen() {
       if (search.trim()) params.set("search", search.trim());
       if (dateFrom.trim()) params.set("dateFrom", dateFrom.trim());
       if (dateTo.trim()) params.set("dateTo", dateTo.trim());
-      const response = await fetch(`${getApiBaseUrl()}/api/marketing/me/referrals?${params}`, { headers });
+      const response = await fetchAuthenticated(`${getApiBaseUrl()}/api/marketing/me/referrals?${params}`, { headers });
       if (!response.ok) throw new Error("Unable to load referrals.");
       const data = await response.json() as { data: Referral[]; total: number };
       setReferrals(data.data);
