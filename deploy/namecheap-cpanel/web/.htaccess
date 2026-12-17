@@ -1,0 +1,20 @@
+Options -Indexes
+RewriteEngine On
+
+# The API is hosted separately on its own subdomain.
+# Do not let the SPA fallback return index.html for a missed API request.
+RewriteRule ^api(/|$) - [L]
+
+# Serve real files (Vite assets, icons, and images) directly.
+RewriteCond %{REQUEST_FILENAME} -f [OR]
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Support direct loads and refreshes for client-side routes.
+RewriteRule ^ index.html [L]
+
+<IfModule mod_headers.c>
+  <FilesMatch "^(index\.html|namecheap-config\.js)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+</IfModule>

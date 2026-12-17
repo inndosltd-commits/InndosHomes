@@ -1,0 +1,17 @@
+{
+  "name": "inndos-namecheap-api",
+  "version": "1.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "@google-cloud/storage": "^7.19.0",
+    "mysql2": "^3.24.4",
+    "pg": "^8.20.0",
+    "sharp": "^0.34.5"
+  }
+}

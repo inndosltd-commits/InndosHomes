@@ -31,6 +31,7 @@ node_modules
 /.sass-cache
 /connect.lock
 /coverage
+/generated-artifacts/
 /playwright-report
 /test-results
 /libpeerconnection.log

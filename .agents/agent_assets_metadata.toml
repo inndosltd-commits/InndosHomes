@@ -256,3 +256,17 @@ mtime_ms = 1792778305953
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/7f1ba02f-6220-4078-97e5-da2388e97b90/acd7d816-639f-40d0-a966-9b2aa4c6d8ef"
 storage_version_token = "1792778331039345"
 content_type = "image/png"
+
+[[outputs]]
+id = "inveTRSRukx3f7hB_hbzq"
+uri = "file://generated-artifacts/namecheap-cpanel-staging.zip"
+type = "unspecified"
+title = "INNDOS Namecheap cPanel staging bundle"
+description = "Web and API deployment files, a 28-table MySQL schema, and a staged migration checklist. No credentials, production data, or DNS changes are included."
+logical_id = "0c7e1827-61aa-486b-b370-b8bfe0285147"
+content_hash = "sha256:22a06b239ad748d1ca7466a23807582196c51aa7398ea325f293ccbf99dfaf4c"
+size = 7348349
+mtime_ms = 1797543153914
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:14b22c6c-04e0-4206-89e6-db9a136f81d4/0c7e1827-61aa-486b-b370-b8bfe0285147/608cce55-4b9a-4658-8468-e484dfb016ea"
+storage_version_token = "1797543179382959"
+content_type = "application/octet-stream"

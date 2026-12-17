@@ -1,6 +1,6 @@
 /** MySQL dialect schema. PostgreSQL schema files remain unchanged. */
 import { randomUUID } from "node:crypto";
-import { mysqlTable, text, varchar, int, boolean, timestamp, decimal, json, index, uniqueIndex } from "drizzle-orm/mysql-core";
+import { mysqlTable, text, varchar, int, bigint, boolean, timestamp, decimal, json, index, uniqueIndex } from "drizzle-orm/mysql-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -546,6 +546,46 @@ export const insertListingDraftSchema = createInsertSchema(listingDrafts).omit({
 
 export type InsertListingDraft = z.infer<typeof insertListingDraftSchema>;
 export type ListingDraft = typeof listingDrafts.$inferSelect;
+
+export const notificationTemplates = mysqlTable("notification_templates", {
+  id: varchar("id", { length: 255 }).primaryKey().$defaultFn(() => randomUUID()),
+  key: varchar("key", { length: 255 }).notNull().unique(),
+  category: text("category").notNull(),
+  channel: text("channel").notNull(),
+  label: text("label").notNull(),
+  subject: text("subject"),
+  body: text("body").notNull().default(""),
+  ctaLabel: text("cta_label"),
+  defaultSubject: text("default_subject"),
+  defaultBody: text("default_body").notNull().default(""),
+  defaultCtaLabel: text("default_cta_label"),
+  variables: json("variables").$type<string[]>().notNull().default([]),
+  isActive: boolean("is_active").notNull().default(true),
+  updatedBy: varchar("updated_by", { length: 255 }),
+  updatedAt: timestamp("updated_at"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const videoProcessingLeases = mysqlTable("video_processing_leases", {
+  userId: varchar("user_id", { length: 255 })
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: varchar("token", { length: 36 }).notNull(),
+  leaseUntil: timestamp("lease_until").notNull(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow(),
+});
+
+export const videoProcessingEvents = mysqlTable(
+  "video_processing_events",
+  {
+    id: bigint("id", { mode: "number", unsigned: true }).autoincrement().primaryKey(),
+    userId: varchar("user_id", { length: 255 })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("video_processing_events_user_created_at_idx").on(table.userId, table.createdAt)],
+);
 
 // conversations.ts
 
