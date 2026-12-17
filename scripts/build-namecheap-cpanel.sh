@@ -7,7 +7,7 @@ PACKAGE="$OUTPUT/package"
 API_DIR="$PACKAGE/api"
 
 rm -rf "$OUTPUT"
-mkdir -p "$PACKAGE/public_html" "$API_DIR/dist" "$PACKAGE/mysql-schema"
+mkdir -p "$PACKAGE/public_html" "$API_DIR/dist" "$PACKAGE/mysql-schema" "$PACKAGE/source-tools"
 
 echo "Building the static website without Replit-provided browser keys or URLs..."
 env -u REPLIT_INTERNAL_APP_DOMAIN -u REPLIT_DEV_DOMAIN \
@@ -29,7 +29,9 @@ printf 'User-agent: *\nDisallow: /\n' > "$PACKAGE/public_html/robots.txt"
 cp "$ROOT/deploy/namecheap-cpanel/api/app.js" "$API_DIR/app.js"
 cp "$ROOT/deploy/namecheap-cpanel/api/package.json" "$API_DIR/package.json"
 cp "$ROOT/deploy/namecheap-cpanel/api/.env.example" "$API_DIR/.env.example"
+cp "$ROOT/deploy/namecheap-cpanel/api/import-json-export.mjs" "$API_DIR/import-json-export.mjs"
 cp "$ROOT/artifacts/api-server/dist/"*.mjs "$API_DIR/dist/"
+cp "$ROOT/artifacts/api-server/copy-replit-storage-to-gcs.mjs" "$PACKAGE/source-tools/"
 
 echo "Generating an initial MySQL schema snapshot..."
 DB_DIALECT=mysql \
